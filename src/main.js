@@ -137,11 +137,11 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-072130',
+  version: 'v20261227-072734',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
-    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,

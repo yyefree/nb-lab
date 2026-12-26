@@ -29,6 +29,8 @@ const SP = {
   na2so4:   { n: '硫酸钠溶液',   f: 'Na₂SO₄',   c: null,      g: '液体' },
   bacl2:    { n: '氯化钡溶液',   f: 'BaCl₂',    c: null,      g: '液体' },
   hno3:     { n: '稀硝酸',       f: 'HNO₃',     c: null,      g: '液体' },
+  /* 氯化铜溶液：蓝绿色，电解时阴极析出红色铜、阳极放出黄绿色氯气，蓝色逐渐变浅 */
+  cucl2:    { n: '氯化铜溶液',   f: 'CuCl₂',    c: '#2f86c8', g: '液体' },
   // 固体药品
   zn:       { n: '锌粒',         f: 'Zn',       c: '#c3ccd6', s: 1, g: '固体' },
   fe:       { n: '铁钉',         f: 'Fe',       c: '#8c96a1', s: 1, g: '固体' },
@@ -52,7 +54,9 @@ const SP = {
   o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
   co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
   h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
-  so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' }
+  so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' },
+  /* 电解产物气体（不入库，只在容器里出现） */
+  cl2:      { n: '氯气',         f: 'Cl₂',      c: null, gas: 1, hidden: 1, g: '气体' }
 };
 const PROD = {
   caco3p: { n: '碳酸钙',   c: '#eef2f5' },

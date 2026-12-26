@@ -73,7 +73,11 @@ const RIG = {
   /* 石棉网：垫在容器与火焰之间，把火焰热量分散开，使容器受热均匀 */
   gauze:   { w: 104, h: 14,  baseY: 14,  name: '石棉网' },
   /* 移液管：单刻度吸管，中部球泡上方一条 25 mL 刻度线，只能准确量取一次的体积 */
-  pipette: { w: 20,  h: 150, baseY: 150, name: '移液管' }
+  pipette: { w: 20,  h: 150, baseY: 150, name: '移液管' },
+  /* 石墨电极：插入溶液中的导电棒，接电源正极/负极（阳极/阴极）；电解时两极分别冒气、析出金属 */
+  electrode: { w: 18, h: 132, baseY: 132, name: '石墨电极' },
+  /* 直流电源：给电解池供电，面板上有 ＋ / − 两个接线柱 */
+  battery: { w: 88, h: 58, baseY: 58, name: '直流电源' }
 };
 function geomOf(v) {
   const k = typeof v === 'string' ? v : v.kind;

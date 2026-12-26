@@ -474,6 +474,13 @@ function liquidStyleRaw(v) {
     return { fill: `rgb(${r},${gg},${b})`, alpha: (.22 + .72 * k).toFixed(2), note: '血红色溶液（Fe(SCN)₃）' };
   }
 
+  /* 电解氯化铜溶液：蓝色随 Cu²⁺ 减少而变浅，接近无色 */
+  if (v.vol > 0.5 && (v.ely || (v.solutes && v.solutes.cucl2))) {
+    const k = Math.min(1, (v.solutes.cucl2 || 0) / Math.max(1, v.vol));
+    if (v.ely) return { fill: '#2f86c8', alpha: (0.16 + 0.66 * k).toFixed(2),
+      note: k < .2 ? '几乎无色的溶液（Cu²⁺ 已基本电解完）' : k < .7 ? '浅蓝色溶液（Cu²⁺ 正在减少）' : '蓝绿色溶液' };
+    return { fill: '#2f86c8', alpha: .74, note: '蓝绿色溶液（CuCl₂）' };
+  }
   const phv = phOf(v);
   const acid = has(v, 'hcl') || has(v, 'h2so4') || !!(phv && phv.kind === 'acid');
   const base = has(v, 'naoh') || has(v, 'caoh2') || !!(phv && phv.kind === 'base');
@@ -810,5 +817,64 @@ function ionReport(v) {
   return { ions: out, fake, any: out.length > 0 };
 }
 
-export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, gasDeliver, has, igniteAir, ionReport,
+/* ===================== 电解：石墨电极 + 直流电源 ===================== */
+/* 判定哪些电极插在这个容器的溶液里（电极中心 x 落在容器范围内、电极下端低于容器口、高于容器底） */
+function electrodesOf(v) {
+  if (!v || !VESSELS[v.kind]) return [];
+  const G = geomOf(v);
+  const x0 = v.x + 6, x1 = v.x + G.w - 6;
+  const yTop = v.y + 8, yBottom = v.y + G.h + 24;   /* 电极下端要伸进容器口以下（允许略低于容器底） */
+  return C.items.filter(o => {
+    if (o.kind !== 'electrode') return false;
+    const OG = geomOf(o);
+    const cx = o.x + OG.w / 2, bottom = o.y + OG.baseY;
+    return cx > x0 && cx < x1 && bottom > yTop && bottom <= yBottom;
+  }).sort((a, b) => a.x - b.x);
+}
+function powerOn() { return C.items.some(o => o.kind === 'battery'); }
+
+/* 电解一段时间（秒）：CuCl₂ —电解→ Cu（阴极，红色析出）+ Cl₂↑（阳极，黄绿色气泡） */
+function electrolyze(v, sec) {
+  if (!v || !VESSELS[v.kind]) return { err: 'no_vessel' };
+  const els = electrodesOf(v);
+  if (els.length < 2) return { err: 'need_electrode' };
+  if (!powerOn()) return { err: 'no_power' };
+  if ((v.vol || 0) < 2) return { err: 'no_liq' };
+  const cu = v.solutes.cucl2 || 0;
+  if (cu < 0.02) { v.elyDone = true; return { err: 'spent' }; }
+  const s = Math.max(1, Math.min(120, +sec || 10));
+  const n = Math.min(cu, s * 0.22);          /* 每秒约 0.22 单位 CuCl₂ 被电解 */
+  v.solutes.cucl2 = cu - n;
+  if (v.solutes.cucl2 < 0.02) delete v.solutes.cucl2;
+  if (!v.ely) v.ely = { t: 0, cl2: 0, cu: 0 };
+  v.ely.t += s; v.ely.cl2 += n; v.ely.cu += n;
+  v.elyOn = true;
+  v.gas = true; v.gasType = 'cl2';
+  v.cuDep = v.ely.cu;                        /* 电极表面析出的铜（供渲染红色镀层） */
+  els[0].cuDep = v.ely.cu; els[0].pole = '-';   /* 左边接负极＝阴极，析出铜 */
+  els[1].pole = '+';                            /* 右边接正极＝阳极，放氯气 */
+  v.temp = Math.min(70, (v.temp || 22) + 1.2);
+  if (!v.elyLogged) {
+    v.elyLogged = true;
+    logIt('hot', '<b>接通直流电源</b>后，溶液中的离子发生<b>定向移动</b>：Cu²⁺、Cl⁻ 分别移向阴极和阳极，两极上发生氧化还原反应',
+      'CuCl₂ —通电→ Cu + Cl₂↑');
+    logIt('precip', '<b>阴极（接 −）</b>：Cu²⁺ + 2e⁻ → Cu，<b>红色固体铜</b>逐渐附着在电极上', 'Cu²⁺ + 2e⁻ → Cu');
+    logIt('gas', '<b>阳极（接 ＋）</b>：2Cl⁻ − 2e⁻ → Cl₂↑，电极附近不断冒出<b>黄绿色气泡</b>，有刺激性气味', '2Cl⁻ − 2e⁻ → Cl₂↑');
+  }
+  logIt('', `继续电解 ${s} s：已生成 Cl₂ ${num(v.ely.cl2, 1)} 份、析出 Cu ${num(v.ely.cu, 1)} 份，溶液蓝色逐渐变浅`);
+  react(v);
+  const done = !((v.solutes.cucl2 || 0) > 0.02);
+  if (done) v.elyDone = true;
+  return { ok: true, sec: s, cl2: +v.ely.cl2.toFixed(2), cu: +v.ely.cu.toFixed(2),
+    left: +(v.solutes.cucl2 || 0).toFixed(2), t: +v.ely.t.toFixed(0), done };
+}
+/* 断开电源：气泡停止 */
+function electrolyzeStop(v) {
+  if (!v) return { err: 'no_vessel' };
+  v.elyOn = false;
+  v.gas = false;
+  return { ok: true };
+}
+
+export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, gasDeliver, has, igniteAir, ionReport,
   layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, pourUpper, react, settleLayers, shakeExtract, stir, suck };

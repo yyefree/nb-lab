@@ -922,7 +922,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-072130</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-072734</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1221,6 +1221,8 @@ const SP = {
   na2so4:   { n: '硫酸钠溶液',   f: 'Na₂SO₄',   c: null,      g: '液体' },
   bacl2:    { n: '氯化钡溶液',   f: 'BaCl₂',    c: null,      g: '液体' },
   hno3:     { n: '稀硝酸',       f: 'HNO₃',     c: null,      g: '液体' },
+  /* 氯化铜溶液：蓝绿色，电解时阴极析出红色铜、阳极放出黄绿色氯气，蓝色逐渐变浅 */
+  cucl2:    { n: '氯化铜溶液',   f: 'CuCl₂',    c: '#2f86c8', g: '液体' },
   // 固体药品
   zn:       { n: '锌粒',         f: 'Zn',       c: '#c3ccd6', s: 1, g: '固体' },
   fe:       { n: '铁钉',         f: 'Fe',       c: '#8c96a1', s: 1, g: '固体' },
@@ -1244,7 +1246,9 @@ const SP = {
   o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
   co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
   h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
-  so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' }
+  so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' },
+  /* 电解产物气体（不入库，只在容器里出现） */
+  cl2:      { n: '氯气',         f: 'Cl₂',      c: null, gas: 1, hidden: 1, g: '气体' }
 };
 const PROD = {
   caco3p: { n: '碳酸钙',   c: '#eef2f5' },
@@ -1375,7 +1379,11 @@ const RIG = {
   /* 石棉网：垫在容器与火焰之间，把火焰热量分散开，使容器受热均匀 */
   gauze:   { w: 104, h: 14,  baseY: 14,  name: '石棉网' },
   /* 移液管：单刻度吸管，中部球泡上方一条 25 mL 刻度线，只能准确量取一次的体积 */
-  pipette: { w: 20,  h: 150, baseY: 150, name: '移液管' }
+  pipette: { w: 20,  h: 150, baseY: 150, name: '移液管' },
+  /* 石墨电极：插入溶液中的导电棒，接电源正极/负极（阳极/阴极）；电解时两极分别冒气、析出金属 */
+  electrode: { w: 18, h: 132, baseY: 132, name: '石墨电极' },
+  /* 直流电源：给电解池供电，面板上有 ＋ / − 两个接线柱 */
+  battery: { w: 88, h: 58, baseY: 58, name: '直流电源' }
 };
 function geomOf(v) {
   const k = typeof v === 'string' ? v : v.kind;
@@ -1480,7 +1488,9 @@ const TOOLS = [
   { kind: 'fsep', cat: 'vessel', label: '分液漏斗', icon: '<path d="M15,4 h10 v6 q9,5 9,15 q0,17 -14,20 q-14,-3 -14,-20 q0,-10 9,-15 z" fill="none" stroke="#8fb0cc" stroke-width="1.8"/><path d="M20,45 v6" stroke="#8fb0cc" stroke-width="2.4"/><circle cx="20" cy="41" r="3.4" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1.2"/><path d="M8,22 q12,5 24,0 v8 q-12,5 -24,0 z" fill="#8e4bb5" opacity=".55"/><path d="M8,14 q12,4 24,0 v8 q-12,4 -24,0 z" fill="#d9b06a" opacity=".5"/>' },
   { kind: 'burette', cat: 'vessel', label: '滴定管', icon: '<path d="M16,3 h8 v29 l-4,4 l-4,-4 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M16,14 h8 v18 l-4,4 l-4,-4 z" fill="#cbe6f7" opacity=".85"/><path d="M25,11 h5 M25,17 h4 M25,23 h5 M25,29 h4" stroke="#b9cfe2" stroke-width=".9"/><circle cx="20" cy="33" r="3" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1"/>' },
   { kind: 'cflask', cat: 'vessel', label: '容量瓶', icon: '<path d="M17,3 h6 v8 l7,9 q2,3 2,7 v12 q0,4 -4,4 h-16 q-4,0 -4,-4 v-12 q0,-4 2,-7 l7,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M12,26 q8,4 16,0 v13 q0,3 -3,3 h-10 q-3,0 -3,-3 z" fill="#cbe6f7" opacity=".8"/><path d="M15,11 h10" stroke="#ff8a8a" stroke-width="1.2"/>' },
-  { kind: 'pipette', cat: 'aux', label: '移液管', icon: '<path d="M18,2 h4 v12 q6,4 6,9 q0,6 -5,8 v15 l-3,3 l-3,-3 v-15 q-5,-2 -5,-8 q0,-5 6,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.5"/><path d="M17,24 q3,3 6,0 v22 l-3,3 l-3,-3 z" fill="#cbe6f7" opacity=".85"/><path d="M22,10 h5" stroke="#ff8a8a" stroke-width="1.2"/>' }
+  { kind: 'pipette', cat: 'aux', label: '移液管', icon: '<path d="M18,2 h4 v12 q6,4 6,9 q0,6 -5,8 v15 l-3,3 l-3,-3 v-15 q-5,-2 -5,-8 q0,-5 6,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.5"/><path d="M17,24 q3,3 6,0 v22 l-3,3 l-3,-3 z" fill="#cbe6f7" opacity=".85"/><path d="M22,10 h5" stroke="#ff8a8a" stroke-width="1.2"/>' },
+  { kind: 'electrode', cat: 'aux', label: '石墨电极', icon: '<rect x="16" y="2" width="8" height="6" rx="2" fill="#c9a227" stroke="#8a6f18" stroke-width=".8"/><rect x="14" y="6" width="12" height="34" rx="3" fill="#3b4149" stroke="#22262b" stroke-width="1.2"/><rect x="17" y="12" width="2.5" height="22" fill="#4d545d" opacity=".8"/><rect x="14" y="32" width="12" height="8" rx="3" fill="#c0562a" opacity=".8"/>' },
+  { kind: 'battery', cat: 'aux', label: '直流电源', icon: '<rect x="3" y="8" width="34" height="26" rx="5" fill="#2c3a46" stroke="#5c6b7a" stroke-width="1.4"/><rect x="8" y="13" width="24" height="9" rx="2" fill="#16222c" stroke="#3d4f5e" stroke-width=".9"/><text x="20" y="21" text-anchor="middle" font-size="6" fill="#7ff0c0" font-family="monospace">6.0V</text><circle cx="11" cy="29" r="3.6" fill="#c0392b"/><circle cx="29" cy="29" r="3.6" fill="#2b3b48" stroke="#16222c" stroke-width=".9"/>' }
 ];
 const CATS = [
   { id: 'all', name: '全部' }, { id: 'vessel', name: '反应容器' }, { id: 'aux', name: '辅助器材' },
@@ -1494,7 +1504,7 @@ const SP_PY = { hcl:'X', h2so4:'X', naoh:'Q', caoh2:'C', cuso4:'L', fecl3:'L', n
   h2o2:'G', h2o:'Z', etoh:'J', iwater:'D', ccl4:'S', benzene:'B', litmus:'Z', phenol:'W', zn:'X', fe:'T', caco3:'D', cuo:'Y', mno2:'E', cu:'T',
   o2:'Y', co2:'E', kscn:'L', na2s2o3:'L', kmno4:'G', nahco3:'T', mg:'M', carbon:'M', sulfur:'L',
   h2:'Q', so2:'E', mgo:'Y', fe3o4:'S', nacl:'L', sand:'H', chips:'F',
-  naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X' };
+  naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X', cucl2:'L' };
 
 function renderChemLib() {
   const q = chemQ.trim().toLowerCase();
@@ -1860,6 +1870,34 @@ function lampSVG(v) {
 }
 
 /* ---- 拼装件渲染：铁架台 / 导管 / 橡皮塞 ---- */
+/* 石墨电极：深灰棒体 + 顶部接线柱；电解时下端附着一层红色铜 */
+function electrodeSVG(v) {
+  const G = RIG.electrode;
+  const dep = Math.min(1, (v.cuDep || 0) / 12);
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="6" y="0" width="6" height="14" rx="2" fill="#c9a227" stroke="#8a6f18" stroke-width=".8"/>
+    <rect x="4" y="10" width="10" height="${G.h - 18}" rx="3" fill="#3b4149" stroke="#22262b" stroke-width="1.2"/>
+    <rect x="5.5" y="18" width="3" height="${G.h - 30}" rx="1.5" fill="#4d545d" opacity=".8"/>
+    ${dep > .02 ? `<rect x="4" y="${G.h - 46}" width="10" height="38" rx="3" fill="#c0562a" opacity="${(0.25 + 0.7 * dep).toFixed(2)}"/>` : ''}
+    ${v.pole ? `<text x="9" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="${v.pole === '-' ? '#8fd0ff' : '#ff9a8a'}">${v.pole}</text>` : `<text x="9" y="${G.h - 52}" text-anchor="middle" font-size="8" fill="#8f99a4">电极</text>`}
+  </g>`;
+}
+/* 直流电源：面板 + ＋/− 接线柱 + 通断指示 */
+function batterySVG(v) {
+  const G = RIG.battery;
+  const on = powerOn();
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="4" y="6" width="${G.w - 8}" height="${G.h - 12}" rx="8" fill="#2c3a46" stroke="#5c6b7a" stroke-width="1.6"/>
+    <rect x="12" y="14" width="${G.w - 24}" height="18" rx="4" fill="#16222c" stroke="#3d4f5e" stroke-width="1"/>
+    <text x="${G.w / 2}" y="27" text-anchor="middle" font-size="10" fill="${on ? '#7ff0c0' : '#5b7684'}" font-family="monospace">${on ? 'DC 6.0 V' : 'DC ----'}</text>
+    <circle cx="26" cy="${G.h - 16}" r="6.5" fill="#c0392b" stroke="#7d2016" stroke-width="1.2"/>
+    <text x="26" y="${G.h - 12}" text-anchor="middle" font-size="9" fill="#fff">＋</text>
+    <circle cx="${G.w - 26}" cy="${G.h - 16}" r="6.5" fill="#2b3b48" stroke="#16222c" stroke-width="1.2"/>
+    <text x="${G.w - 26}" y="${G.h - 12}" text-anchor="middle" font-size="9" fill="#cfe0ec">−</text>
+    <text x="${G.w / 2}" y="${G.h - 3}" text-anchor="middle" font-size="7.5" fill="#7c8b99">直流电源</text>
+  </g>`;
+}
+
 function standSVG(v) {
   const W = RIG.stand.w, H = RIG.stand.h;
   const ringY = H - 40;
@@ -2170,7 +2208,7 @@ const BENCH = `
 
 function renderChem() {
   const svg = $('#chem-svg');
-  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' ? 2 : v.kind === 'stopper' ? 2 : 1);
   const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
   const body = C.items.length
     ? ordered.map(v => {
@@ -2186,6 +2224,8 @@ function renderChem() {
         if (v.kind === 'thermo') return thermoSVG(v);
         if (v.kind === 'gauze') return gauzeSVG(v);
         if (v.kind === 'pipette') return pipetteSVG(v);
+        if (v.kind === 'electrode') return electrodeSVG(v);
+        if (v.kind === 'battery') return batterySVG(v);
         if (v.kind === 'spoon') return spoonSVG(v);
         return vesselSVG(v);
       }).join('')
@@ -2440,6 +2480,17 @@ function renderInspector() {
     ${v.kind === 'funnel' ? `<div class="kv"><span class="k">滤纸</span><span class="v">${v.paper ? '已垫好（用水润湿贴壁）' : '未垫'}</span></div>` : ''}
     ${v.kind === 'funnel' && Object.keys(v.residue || {}).length ? `<div class="kv"><span class="k">滤渣</span><span class="v">${Object.keys(v.residue).map(k => (SP[k] && SP[k].n) || (PROD[k] && PROD[k].n) || k).join('、')}</span></div>` : ''}
     ${v.phTest ? `<div class="kv"><span class="k">pH 试纸</span><span class="v"><i style="display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:5px;background:${v.phTest.fill}"></i>≈ ${v.phTest.ph}（${v.phTest.name}）</span></div>` : ''}
+    ${(() => {
+      const els = electrodesOf(v);
+      if (!els.length) return '';
+      const e = v.ely || { t: 0, cl2: 0, cu: 0 };
+      return `<div class="kv"><span class="k">插入电极</span><span class="v">${els.length} 支（左 − 阴极 / 右 ＋ 阳极）</span></div>
+      <div class="kv"><span class="k">直流电源</span><span class="v">${powerOn() ? '已就位' : '未放置'}</span></div>
+      <div class="kv"><span class="k">电源状态</span><span class="v">${v.elyOn ? '⚡ 正在电解' : '未通电'}</span></div>
+      ${v.ely ? `<div class="kv"><span class="k">电解时间</span><span class="v">${num(e.t, 0)} s</span></div>
+      <div class="kv"><span class="k">阳极 Cl₂</span><span class="v">${num(e.cl2, 1)}（黄绿色气泡）</span></div>
+      <div class="kv"><span class="k">阴极 Cu</span><span class="v">${num(e.cu, 1)}（红色固体）</span></div>` : ''}`;
+    })()}
     <div class="kv"><span class="k">外观</span><span class="v">${v.kind === 'fsep'
       ? ((v.layers || []).length > 1 ? '两层液体：' + (() => { const ls = layerSummary(v); const hasOrg = ls.some(l => l.tint === '#8e4bb5' || l.tint === '#7c3fa8'); return hasOrg ? '下层紫红色（含碘）、上层褪色' : (v.settled ? '已分层' : '混浊，两层未分开'); })() : '一层液体')
       : (v.vol > 0.5 ? st.note : (gases.length ? '瓶中气体：' + gases.map(k => SP[k].n).join('、') : (soli.length ? '固体' : '空')))}</span></div>
@@ -2478,6 +2529,9 @@ function renderInspector() {
       <button class="btn sm" data-act="tit" data-n="5">滴 5 滴</button>
       <button class="btn sm" data-act="tit" data-n="1">滴 1 滴</button>
       <button class="btn sm" data-act="tit" data-n="0.5">加半滴</button>` : ''}
+      ${electrodesOf(v).length >= 2 ? `<button class="btn sm primary" data-act="ely" data-sec="10">⚡ 电解 10 s</button>
+      <button class="btn sm" data-act="ely" data-sec="30">⚡ 电解 30 s</button>
+      <button class="btn sm" data-act="elyStop">⏹ 断开电源</button>` : ''}
       ${v.kind === 'fsep' ? `<button class="btn sm primary" data-act="shake">🌀 振荡萃取</button>
       <button class="btn sm" data-act="settle">⏳ 静置分层</button>
       <button class="btn sm" data-act="lower">⬇ 放出下层液体</button>
@@ -2936,6 +2990,20 @@ function bindInsp(box, v) {
       if (act === 'pipDrop') {
         v.pip = null;
         logIt('', '把<b>移液管</b>里剩下的液体排空');
+        renderChem(); renderInspector();
+      }
+      if (act === 'ely') {
+        const r = electrolyze(v, +b.dataset.sec || 10);
+        if (r.err === 'need_electrode') { toast('要插入两支石墨电极（分别接电源正负极）'); return; }
+        if (r.err === 'no_power') { toast('先从器材库取一个直流电源'); return; }
+        if (r.err === 'no_liq') { toast('容器里要有氯化铜溶液'); return; }
+        if (r.err === 'spent') { toast('CuCl₂ 已经电解完了，溶液几乎无色'); return; }
+        if (r.done) logIt('hot', 'CuCl₂ 全部电解完：<b>蓝色完全褪去</b>，阴极上积了一层红色的铜', 'CuCl₂ —通电→ Cu + Cl₂↑');
+        renderChem(); renderInspector();
+      }
+      if (act === 'elyStop') {
+        electrolyzeStop(v);
+        logIt('', '断开电源：两极不再冒气泡，析出的铜留在电极上');
         renderChem(); renderInspector();
       }
       if (act === 'qadd') { addReagent(v, b.dataset.id); renderChem(); renderInspector(); }
@@ -3568,6 +3636,13 @@ function liquidStyleRaw(v) {
     return { fill: `rgb(${r},${gg},${b})`, alpha: (.22 + .72 * k).toFixed(2), note: '血红色溶液（Fe(SCN)₃）' };
   }
 
+  /* 电解氯化铜溶液：蓝色随 Cu²⁺ 减少而变浅，接近无色 */
+  if (v.vol > 0.5 && (v.ely || (v.solutes && v.solutes.cucl2))) {
+    const k = Math.min(1, (v.solutes.cucl2 || 0) / Math.max(1, v.vol));
+    if (v.ely) return { fill: '#2f86c8', alpha: (0.16 + 0.66 * k).toFixed(2),
+      note: k < .2 ? '几乎无色的溶液（Cu²⁺ 已基本电解完）' : k < .7 ? '浅蓝色溶液（Cu²⁺ 正在减少）' : '蓝绿色溶液' };
+    return { fill: '#2f86c8', alpha: .74, note: '蓝绿色溶液（CuCl₂）' };
+  }
   const phv = phOf(v);
   const acid = has(v, 'hcl') || has(v, 'h2so4') || !!(phv && phv.kind === 'acid');
   const base = has(v, 'naoh') || has(v, 'caoh2') || !!(phv && phv.kind === 'base');
@@ -3902,6 +3977,65 @@ function ionReport(v) {
   if ((v.precip.ag2co3 || 0) > 0.05) fake.push('Ag₂CO₃（白色，溶于稀硝酸并冒气泡，不是 Cl⁻ 的证据）');
   if ((v.precip.baco3 || 0) > 0.05) fake.push('BaCO₃（白色，溶于稀硝酸并冒气泡，不是 SO₄²⁻ 的证据）');
   return { ions: out, fake, any: out.length > 0 };
+}
+
+/* ===================== 电解：石墨电极 + 直流电源 ===================== */
+/* 判定哪些电极插在这个容器的溶液里（电极中心 x 落在容器范围内、电极下端低于容器口、高于容器底） */
+function electrodesOf(v) {
+  if (!v || !VESSELS[v.kind]) return [];
+  const G = geomOf(v);
+  const x0 = v.x + 6, x1 = v.x + G.w - 6;
+  const yTop = v.y + 8, yBottom = v.y + G.h + 24;   /* 电极下端要伸进容器口以下（允许略低于容器底） */
+  return C.items.filter(o => {
+    if (o.kind !== 'electrode') return false;
+    const OG = geomOf(o);
+    const cx = o.x + OG.w / 2, bottom = o.y + OG.baseY;
+    return cx > x0 && cx < x1 && bottom > yTop && bottom <= yBottom;
+  }).sort((a, b) => a.x - b.x);
+}
+function powerOn() { return C.items.some(o => o.kind === 'battery'); }
+
+/* 电解一段时间（秒）：CuCl₂ —电解→ Cu（阴极，红色析出）+ Cl₂↑（阳极，黄绿色气泡） */
+function electrolyze(v, sec) {
+  if (!v || !VESSELS[v.kind]) return { err: 'no_vessel' };
+  const els = electrodesOf(v);
+  if (els.length < 2) return { err: 'need_electrode' };
+  if (!powerOn()) return { err: 'no_power' };
+  if ((v.vol || 0) < 2) return { err: 'no_liq' };
+  const cu = v.solutes.cucl2 || 0;
+  if (cu < 0.02) { v.elyDone = true; return { err: 'spent' }; }
+  const s = Math.max(1, Math.min(120, +sec || 10));
+  const n = Math.min(cu, s * 0.22);          /* 每秒约 0.22 单位 CuCl₂ 被电解 */
+  v.solutes.cucl2 = cu - n;
+  if (v.solutes.cucl2 < 0.02) delete v.solutes.cucl2;
+  if (!v.ely) v.ely = { t: 0, cl2: 0, cu: 0 };
+  v.ely.t += s; v.ely.cl2 += n; v.ely.cu += n;
+  v.elyOn = true;
+  v.gas = true; v.gasType = 'cl2';
+  v.cuDep = v.ely.cu;                        /* 电极表面析出的铜（供渲染红色镀层） */
+  els[0].cuDep = v.ely.cu; els[0].pole = '-';   /* 左边接负极＝阴极，析出铜 */
+  els[1].pole = '+';                            /* 右边接正极＝阳极，放氯气 */
+  v.temp = Math.min(70, (v.temp || 22) + 1.2);
+  if (!v.elyLogged) {
+    v.elyLogged = true;
+    logIt('hot', '<b>接通直流电源</b>后，溶液中的离子发生<b>定向移动</b>：Cu²⁺、Cl⁻ 分别移向阴极和阳极，两极上发生氧化还原反应',
+      'CuCl₂ —通电→ Cu + Cl₂↑');
+    logIt('precip', '<b>阴极（接 −）</b>：Cu²⁺ + 2e⁻ → Cu，<b>红色固体铜</b>逐渐附着在电极上', 'Cu²⁺ + 2e⁻ → Cu');
+    logIt('gas', '<b>阳极（接 ＋）</b>：2Cl⁻ − 2e⁻ → Cl₂↑，电极附近不断冒出<b>黄绿色气泡</b>，有刺激性气味', '2Cl⁻ − 2e⁻ → Cl₂↑');
+  }
+  logIt('', `继续电解 ${s} s：已生成 Cl₂ ${num(v.ely.cl2, 1)} 份、析出 Cu ${num(v.ely.cu, 1)} 份，溶液蓝色逐渐变浅`);
+  react(v);
+  const done = !((v.solutes.cucl2 || 0) > 0.02);
+  if (done) v.elyDone = true;
+  return { ok: true, sec: s, cl2: +v.ely.cl2.toFixed(2), cu: +v.ely.cu.toFixed(2),
+    left: +(v.solutes.cucl2 || 0).toFixed(2), t: +v.ely.t.toFixed(0), done };
+}
+/* 断开电源：气泡停止 */
+function electrolyzeStop(v) {
+  if (!v) return { err: 'no_vessel' };
+  v.elyOn = false;
+  v.gas = false;
+  return { ok: true };
 }
 
 
@@ -9446,6 +9580,42 @@ const EXPS = {
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
       ]},
+    { name:'电解氯化铜溶液：阴极析铜、阳极冒氯气', tag:'九年级下 · 电解（电化学入门）',
+      desc:'把两支石墨电极插进氯化铜溶液，分别接直流电源的负极和正极。通电后溶液中的 Cu²⁺ 移向阴极、Cl⁻ 移向阳极：阴极上析出红色铜，阳极上冒出黄绿色氯气，蓝色溶液逐渐变浅直到无色。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 150; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'cucl2'); addReagent(bk, 'cucl2');
+        const e1 = addItem('electrode'); e1.x = bk.x + 22; e1.y = bk.y - 12;
+        const e2 = addItem('electrode'); e2.x = bk.x + 60; e2.y = bk.y - 12;
+        const bt = addItem('battery'); bt.x = 330; bt.y = 468 - 58;
+        renderChem();
+        setStatus('烧杯里是氯化铜溶液，两支石墨电极已插入、旁边是直流电源。选中烧杯点「⚡ 电解 10 s」观察两极现象');
+      },
+      steps:[
+        { t:'往烧杯里加入氯化铜溶液', c:()=>anyV(v=>v.kind==='beaker' && has(v,'cucl2')) },
+        { t:'插入两支石墨电极，接通直流电源', c:()=>anyV(v=>v.kind==='beaker' && electrodesOf(v).length >= 2 && C.items.some(o=>o.kind==='battery')) },
+        { t:'阴极析出红色铜', c:()=>anyV(v=>(v.ely && v.ely.cu > 0.5) || 0) },
+        { t:'阳极冒出黄绿色氯气', c:()=>anyV(v=>v.gasType === 'cl2' && v.gas) },
+        { t:'继续电解，蓝色溶液逐渐变浅', c:()=>anyV(v=>v.ely && v.ely.t >= 40) }
+      ]},
+    { name:'电解到什么程度蓝色才褪去：Cu²⁺ 浓度与颜色', tag:'九年级下 · 电解（电分析）',
+      desc:'溶液的颜色深浅取决于 Cu²⁺ 的浓度。电解时间越长，Cu²⁺ 越少，蓝色越浅；当 CuCl₂ 基本电解完时溶液几乎无色，阴极上则积了一层红色的铜。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 150; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'cucl2');
+        const e1 = addItem('electrode'); e1.x = bk.x + 22; e1.y = bk.y - 12;
+        const e2 = addItem('electrode'); e2.x = bk.x + 60; e2.y = bk.y - 12;
+        const bt = addItem('battery'); bt.x = 340; bt.y = 468 - 58;
+        renderChem();
+        setStatus('同一杯氯化铜溶液，连续点「⚡ 电解 30 s」：注意记录里"蓝色变浅"的提示，直到溶液几乎无色');
+      },
+      steps:[
+        { t:'电解 30 s：溶液开始变浅', c:()=>anyV(v=>v.ely && v.ely.t >= 30) },
+        { t:'累计电解 60 s：蓝色明显变浅', c:()=>anyV(v=>v.ely && v.ely.t >= 60) },
+        { t:'CuCl₂ 电解完，溶液几乎无色、电极上积满铜', c:()=>anyV(v=>v.elyDone || (v.ely && !(v.solutes.cucl2 > 0.02))) }
+      ]},
     { name:'检验氯离子 Cl⁻：AgNO₃ + 稀硝酸', tag:'九年级下 · 离子的检验',
       desc:'左管是氯化钠溶液，右管是碳酸钠溶液（对照）。先滴加硝酸银：两管都出白色沉淀——都是白色，光看颜色分不出来。再加稀硝酸：氯化银不溶解（证明含 Cl⁻），碳酸银溶解并冒气泡（说明是 CO₃²⁻ 造成的假象）。',
       build(){
@@ -13962,11 +14132,11 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-072130',
+  version: 'v20261227-072734',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
-    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,

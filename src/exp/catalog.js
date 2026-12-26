@@ -1,5 +1,5 @@
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
-import { C, addItem, addReagent, buretteFill, buretteRead, has } from '../chem/engine.js';
+import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, has } from '../chem/engine.js';
 import { LAMP, VESSELS } from '../chem/geom.js';
 import { lampPlace, renderChem, setStatus } from '../chem/view.js';
 import { clamp } from '../core/util.js';
@@ -102,6 +102,42 @@ const EXPS = {
         { t:'观察左管：液面在 0 刻度，读数 0.00 mL', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) >= 49.9) },
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
+      ]},
+    { name:'电解氯化铜溶液：阴极析铜、阳极冒氯气', tag:'九年级下 · 电解（电化学入门）',
+      desc:'把两支石墨电极插进氯化铜溶液，分别接直流电源的负极和正极。通电后溶液中的 Cu²⁺ 移向阴极、Cl⁻ 移向阳极：阴极上析出红色铜，阳极上冒出黄绿色氯气，蓝色溶液逐渐变浅直到无色。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 150; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'cucl2'); addReagent(bk, 'cucl2');
+        const e1 = addItem('electrode'); e1.x = bk.x + 22; e1.y = bk.y - 12;
+        const e2 = addItem('electrode'); e2.x = bk.x + 60; e2.y = bk.y - 12;
+        const bt = addItem('battery'); bt.x = 330; bt.y = 468 - 58;
+        renderChem();
+        setStatus('烧杯里是氯化铜溶液，两支石墨电极已插入、旁边是直流电源。选中烧杯点「⚡ 电解 10 s」观察两极现象');
+      },
+      steps:[
+        { t:'往烧杯里加入氯化铜溶液', c:()=>anyV(v=>v.kind==='beaker' && has(v,'cucl2')) },
+        { t:'插入两支石墨电极，接通直流电源', c:()=>anyV(v=>v.kind==='beaker' && electrodesOf(v).length >= 2 && C.items.some(o=>o.kind==='battery')) },
+        { t:'阴极析出红色铜', c:()=>anyV(v=>(v.ely && v.ely.cu > 0.5) || 0) },
+        { t:'阳极冒出黄绿色氯气', c:()=>anyV(v=>v.gasType === 'cl2' && v.gas) },
+        { t:'继续电解，蓝色溶液逐渐变浅', c:()=>anyV(v=>v.ely && v.ely.t >= 40) }
+      ]},
+    { name:'电解到什么程度蓝色才褪去：Cu²⁺ 浓度与颜色', tag:'九年级下 · 电解（电分析）',
+      desc:'溶液的颜色深浅取决于 Cu²⁺ 的浓度。电解时间越长，Cu²⁺ 越少，蓝色越浅；当 CuCl₂ 基本电解完时溶液几乎无色，阴极上则积了一层红色的铜。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 150; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'cucl2');
+        const e1 = addItem('electrode'); e1.x = bk.x + 22; e1.y = bk.y - 12;
+        const e2 = addItem('electrode'); e2.x = bk.x + 60; e2.y = bk.y - 12;
+        const bt = addItem('battery'); bt.x = 340; bt.y = 468 - 58;
+        renderChem();
+        setStatus('同一杯氯化铜溶液，连续点「⚡ 电解 30 s」：注意记录里"蓝色变浅"的提示，直到溶液几乎无色');
+      },
+      steps:[
+        { t:'电解 30 s：溶液开始变浅', c:()=>anyV(v=>v.ely && v.ely.t >= 30) },
+        { t:'累计电解 60 s：蓝色明显变浅', c:()=>anyV(v=>v.ely && v.ely.t >= 60) },
+        { t:'CuCl₂ 电解完，溶液几乎无色、电极上积满铜', c:()=>anyV(v=>v.elyDone || (v.ely && !(v.solutes.cucl2 > 0.02))) }
       ]},
     { name:'检验氯离子 Cl⁻：AgNO₃ + 稀硝酸', tag:'九年级下 · 离子的检验',
       desc:'左管是氯化钠溶液，右管是碳酸钠溶液（对照）。先滴加硝酸银：两管都出白色沉淀——都是白色，光看颜色分不出来。再加稀硝酸：氯化银不溶解（证明含 Cl⁻），碳酸银溶解并冒气泡（说明是 CO₃²⁻ 造成的假象）。',

@@ -1,6 +1,6 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
 import { PROD, SP } from './data.js';
-import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, flaskConc, flaskEye, flaskFill, flaskShake, ionReport, pipDeliver, pipFill, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
+import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, ionReport, pipDeliver, pipFill, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -292,6 +292,34 @@ function lampSVG(v) {
 }
 
 /* ---- 拼装件渲染：铁架台 / 导管 / 橡皮塞 ---- */
+/* 石墨电极：深灰棒体 + 顶部接线柱；电解时下端附着一层红色铜 */
+function electrodeSVG(v) {
+  const G = RIG.electrode;
+  const dep = Math.min(1, (v.cuDep || 0) / 12);
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="6" y="0" width="6" height="14" rx="2" fill="#c9a227" stroke="#8a6f18" stroke-width=".8"/>
+    <rect x="4" y="10" width="10" height="${G.h - 18}" rx="3" fill="#3b4149" stroke="#22262b" stroke-width="1.2"/>
+    <rect x="5.5" y="18" width="3" height="${G.h - 30}" rx="1.5" fill="#4d545d" opacity=".8"/>
+    ${dep > .02 ? `<rect x="4" y="${G.h - 46}" width="10" height="38" rx="3" fill="#c0562a" opacity="${(0.25 + 0.7 * dep).toFixed(2)}"/>` : ''}
+    ${v.pole ? `<text x="9" y="32" text-anchor="middle" font-size="10" font-weight="700" fill="${v.pole === '-' ? '#8fd0ff' : '#ff9a8a'}">${v.pole}</text>` : `<text x="9" y="${G.h - 52}" text-anchor="middle" font-size="8" fill="#8f99a4">电极</text>`}
+  </g>`;
+}
+/* 直流电源：面板 + ＋/− 接线柱 + 通断指示 */
+function batterySVG(v) {
+  const G = RIG.battery;
+  const on = powerOn();
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="4" y="6" width="${G.w - 8}" height="${G.h - 12}" rx="8" fill="#2c3a46" stroke="#5c6b7a" stroke-width="1.6"/>
+    <rect x="12" y="14" width="${G.w - 24}" height="18" rx="4" fill="#16222c" stroke="#3d4f5e" stroke-width="1"/>
+    <text x="${G.w / 2}" y="27" text-anchor="middle" font-size="10" fill="${on ? '#7ff0c0' : '#5b7684'}" font-family="monospace">${on ? 'DC 6.0 V' : 'DC ----'}</text>
+    <circle cx="26" cy="${G.h - 16}" r="6.5" fill="#c0392b" stroke="#7d2016" stroke-width="1.2"/>
+    <text x="26" y="${G.h - 12}" text-anchor="middle" font-size="9" fill="#fff">＋</text>
+    <circle cx="${G.w - 26}" cy="${G.h - 16}" r="6.5" fill="#2b3b48" stroke="#16222c" stroke-width="1.2"/>
+    <text x="${G.w - 26}" y="${G.h - 12}" text-anchor="middle" font-size="9" fill="#cfe0ec">−</text>
+    <text x="${G.w / 2}" y="${G.h - 3}" text-anchor="middle" font-size="7.5" fill="#7c8b99">直流电源</text>
+  </g>`;
+}
+
 function standSVG(v) {
   const W = RIG.stand.w, H = RIG.stand.h;
   const ringY = H - 40;
@@ -602,7 +630,7 @@ const BENCH = `
 
 function renderChem() {
   const svg = $('#chem-svg');
-  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' ? 2 : v.kind === 'stopper' ? 2 : 1);
   const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
   const body = C.items.length
     ? ordered.map(v => {
@@ -618,6 +646,8 @@ function renderChem() {
         if (v.kind === 'thermo') return thermoSVG(v);
         if (v.kind === 'gauze') return gauzeSVG(v);
         if (v.kind === 'pipette') return pipetteSVG(v);
+        if (v.kind === 'electrode') return electrodeSVG(v);
+        if (v.kind === 'battery') return batterySVG(v);
         if (v.kind === 'spoon') return spoonSVG(v);
         return vesselSVG(v);
       }).join('')
@@ -872,6 +902,17 @@ function renderInspector() {
     ${v.kind === 'funnel' ? `<div class="kv"><span class="k">滤纸</span><span class="v">${v.paper ? '已垫好（用水润湿贴壁）' : '未垫'}</span></div>` : ''}
     ${v.kind === 'funnel' && Object.keys(v.residue || {}).length ? `<div class="kv"><span class="k">滤渣</span><span class="v">${Object.keys(v.residue).map(k => (SP[k] && SP[k].n) || (PROD[k] && PROD[k].n) || k).join('、')}</span></div>` : ''}
     ${v.phTest ? `<div class="kv"><span class="k">pH 试纸</span><span class="v"><i style="display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:5px;background:${v.phTest.fill}"></i>≈ ${v.phTest.ph}（${v.phTest.name}）</span></div>` : ''}
+    ${(() => {
+      const els = electrodesOf(v);
+      if (!els.length) return '';
+      const e = v.ely || { t: 0, cl2: 0, cu: 0 };
+      return `<div class="kv"><span class="k">插入电极</span><span class="v">${els.length} 支（左 − 阴极 / 右 ＋ 阳极）</span></div>
+      <div class="kv"><span class="k">直流电源</span><span class="v">${powerOn() ? '已就位' : '未放置'}</span></div>
+      <div class="kv"><span class="k">电源状态</span><span class="v">${v.elyOn ? '⚡ 正在电解' : '未通电'}</span></div>
+      ${v.ely ? `<div class="kv"><span class="k">电解时间</span><span class="v">${num(e.t, 0)} s</span></div>
+      <div class="kv"><span class="k">阳极 Cl₂</span><span class="v">${num(e.cl2, 1)}（黄绿色气泡）</span></div>
+      <div class="kv"><span class="k">阴极 Cu</span><span class="v">${num(e.cu, 1)}（红色固体）</span></div>` : ''}`;
+    })()}
     <div class="kv"><span class="k">外观</span><span class="v">${v.kind === 'fsep'
       ? ((v.layers || []).length > 1 ? '两层液体：' + (() => { const ls = layerSummary(v); const hasOrg = ls.some(l => l.tint === '#8e4bb5' || l.tint === '#7c3fa8'); return hasOrg ? '下层紫红色（含碘）、上层褪色' : (v.settled ? '已分层' : '混浊，两层未分开'); })() : '一层液体')
       : (v.vol > 0.5 ? st.note : (gases.length ? '瓶中气体：' + gases.map(k => SP[k].n).join('、') : (soli.length ? '固体' : '空')))}</span></div>
@@ -910,6 +951,9 @@ function renderInspector() {
       <button class="btn sm" data-act="tit" data-n="5">滴 5 滴</button>
       <button class="btn sm" data-act="tit" data-n="1">滴 1 滴</button>
       <button class="btn sm" data-act="tit" data-n="0.5">加半滴</button>` : ''}
+      ${electrodesOf(v).length >= 2 ? `<button class="btn sm primary" data-act="ely" data-sec="10">⚡ 电解 10 s</button>
+      <button class="btn sm" data-act="ely" data-sec="30">⚡ 电解 30 s</button>
+      <button class="btn sm" data-act="elyStop">⏹ 断开电源</button>` : ''}
       ${v.kind === 'fsep' ? `<button class="btn sm primary" data-act="shake">🌀 振荡萃取</button>
       <button class="btn sm" data-act="settle">⏳ 静置分层</button>
       <button class="btn sm" data-act="lower">⬇ 放出下层液体</button>
@@ -1368,6 +1412,20 @@ function bindInsp(box, v) {
       if (act === 'pipDrop') {
         v.pip = null;
         logIt('', '把<b>移液管</b>里剩下的液体排空');
+        renderChem(); renderInspector();
+      }
+      if (act === 'ely') {
+        const r = electrolyze(v, +b.dataset.sec || 10);
+        if (r.err === 'need_electrode') { toast('要插入两支石墨电极（分别接电源正负极）'); return; }
+        if (r.err === 'no_power') { toast('先从器材库取一个直流电源'); return; }
+        if (r.err === 'no_liq') { toast('容器里要有氯化铜溶液'); return; }
+        if (r.err === 'spent') { toast('CuCl₂ 已经电解完了，溶液几乎无色'); return; }
+        if (r.done) logIt('hot', 'CuCl₂ 全部电解完：<b>蓝色完全褪去</b>，阴极上积了一层红色的铜', 'CuCl₂ —通电→ Cu + Cl₂↑');
+        renderChem(); renderInspector();
+      }
+      if (act === 'elyStop') {
+        electrolyzeStop(v);
+        logIt('', '断开电源：两极不再冒气泡，析出的铜留在电极上');
         renderChem(); renderInspector();
       }
       if (act === 'qadd') { addReagent(v, b.dataset.id); renderChem(); renderInspector(); }

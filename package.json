@@ -1,6 +1,6 @@
 {
   "name": "nb-lab",
-  "version": "2026.1227.072130",
+  "version": "2026.1227.072734",
   "private": true,
   "type": "module",
   "description": "网页版 NB 虚拟实验室（化学 + 物理电学）",
