@@ -103,6 +103,42 @@ const EXPS = {
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
       ]},
+    { name:'配制一定浓度的溶液：移液管 + 容量瓶', tag:'高中必修一 · 一定物质的量浓度溶液的配制',
+      desc:'要配 100 mL 准确浓度的溶液：先用 25.00 mL 移液管准确移取待测液，全部转入 100 mL 容量瓶，加水到接近刻度后改用胶头滴管定容到刻度线，最后盖塞倒转摇匀。c = n/V，所以体积必须准到刻度线。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 120; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'naoh'); addReagent(bk, 'naoh');
+        const cf = addItem('cflask');
+        cf.x = 330; cf.y = 468 - VESSELS.cflask.baseY;
+        const pp = addItem('pipette');
+        pp.x = 200; pp.y = 300; pp.rot = -22;
+        renderChem();
+        setStatus('先「用待测液润洗」移液管 → 「吸取 25.00 mL」→「放入容量瓶」→ 容量瓶「加蒸馏水到接近刻度」→「胶头滴管定容」→「🔄 摇匀」');
+      },
+      steps:[
+        { t:'用待测液把移液管润洗 2～3 次', c:()=>anyV(v=>v.kind==='pipette' && !!v.rinsed) },
+        { t:'移液管准确吸取 25.00 mL 待测液', c:()=>anyV(v=>v.kind==='pipette' && !!v.pip && Math.abs(v.pip.vol - 25) < 0.01) },
+        { t:'25.00 mL 全部转入容量瓶（管尖残留液不能吹）', c:()=>anyV(v=>v.kind==='cflask' && (v.vol||0) >= 24.9) },
+        { t:'加水到接近刻度线', c:()=>anyV(v=>v.kind==='cflask' && (v.vol||0) >= 88) },
+        { t:'改用胶头滴管定容：凹液面最低处与刻度线相切', c:()=>anyV(v=>v.kind==='cflask' && Math.abs((v.vol||0) - 100) < 0.2) },
+        { t:'盖塞、倒转摇匀', c:()=>anyV(v=>v.kind==='cflask' && !!v.mixed) }
+      ]},
+    { name:'定容误差：仰视与俯视刻度线', tag:'高中必修一 · 误差分析',
+      desc:'定容时眼睛不在刻度线同一水平面上就会读错：仰视把"水多"看成"正好"，浓度偏低；俯视把"水少"看成"正好"，浓度偏高。只有平视（凹液面最低处与刻度线相切）才准确。',
+      build(){
+        const c1 = addItem('cflask'); c1.x = 120; c1.y = 468 - VESSELS.cflask.baseY;
+        const c2 = addItem('cflask'); c2.x = 260; c2.y = 468 - VESSELS.cflask.baseY;
+        const c3 = addItem('cflask'); c3.x = 400; c3.y = 468 - VESSELS.cflask.baseY;
+        [c1, c2, c3].forEach(c => { addReagent(c, 'naoh'); });
+        renderChem();
+        setStatus('分别选中三个容量瓶：左瓶点「👁 仰视定容」、中瓶点「👁 俯视定容」、右瓶「正好到刻度线」，比较三瓶的浓度');
+      },
+      steps:[
+        { t:'仰视定容：液面实际高于刻度线，浓度偏低', c:()=>anyV(v=>v.kind==='cflask' && v.eye==='up' && (v.vol||0) > 100.5) },
+        { t:'俯视定容：液面实际低于刻度线，浓度偏高', c:()=>anyV(v=>v.kind==='cflask' && v.eye==='down' && (v.vol||0) < 99.5) },
+        { t:'平视定容：凹液面最低处与刻度线相切，浓度准确', c:()=>anyV(v=>v.kind==='cflask' && v.eye==='level' && Math.abs((v.vol||0) - 100) < 0.2) }
+      ]},
     { name:'蒸馏：分离酒精和水的混合液', tag:'九年级下 · 常见的酸和碱',
       desc:'乙醇沸点约 78 ℃、水 100 ℃。加热混合液时酒精先汽化，蒸气经冷凝管冷凝成液体收集起来，这就是利用沸点差异分离液体的蒸馏。',
       build(){

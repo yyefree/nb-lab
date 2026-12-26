@@ -45,7 +45,11 @@ const VESSELS = {
   /* 滴定管：细长刻度管 + 下端旋塞，刻度 0 在最上、往下增大（读数越大放出的液体越多） */
   burette: { name: '滴定管', w: 30, h: 210, cap: 50, levelH: 150, baseY: 190,
     inner: 'M11,14 H19 V188 L15,206 L11,188 Z',
-    outer: 'M9,8 H21 V188 L15,206 L9,188' }
+    outer: 'M9,8 H21 V188 L15,206 L9,188' },
+  /* 容量瓶：平底瓶身 + 细长颈，全瓶只有一条 100 mL 刻度线（在瓶颈上） */
+  cflask: { name: '容量瓶', w: 82, h: 156, cap: 100, levelH: 120, baseY: 152,
+    inner: 'M29,12 H53 V34 L68,70 Q74,80 74,96 V142 Q74,152 66,152 H16 Q8,152 8,142 V96 Q8,80 14,70 L29,34 Z',
+    outer: 'M31,8 H51 M29,10 H53 V34 L68,70 Q74,80 74,96 V144 Q74,152 66,152 H16 Q8,152 8,144 V96 Q8,80 14,70 L29,34 Z' }
 };
 const LAMP = { w: 66, h: 68, baseY: 68 };
 
@@ -67,7 +71,9 @@ const RIG = {
   /* 温度计：插入容器底部液体或蒸气中读数；蒸馏时水银球要与支管口齐平，测的是蒸气温度 */
   thermo:  { w: 16,  h: 150, baseY: 150, name: '温度计' },
   /* 石棉网：垫在容器与火焰之间，把火焰热量分散开，使容器受热均匀 */
-  gauze:   { w: 104, h: 14,  baseY: 14,  name: '石棉网' }
+  gauze:   { w: 104, h: 14,  baseY: 14,  name: '石棉网' },
+  /* 移液管：单刻度吸管，中部球泡上方一条 25 mL 刻度线，只能准确量取一次的体积 */
+  pipette: { w: 20,  h: 150, baseY: 150, name: '移液管' }
 };
 function geomOf(v) {
   const k = typeof v === 'string' ? v : v.kind;
@@ -124,6 +130,11 @@ function liquidGeom(kind, topY) {
     /* 滴定管：液柱从液面一直填到管底（管径均匀，直接按刻度换算） */
     const t = clamp(topY, 40, 188);
     return { d: `M11,${t.toFixed(1)} H19 V188 L15,202 L11,188 Z`, x1: 11, x2: 19 };
+  }
+  if (kind === 'cflask') {
+    /* 容量瓶：只画一个大矩形，真正形状由视图层用瓶颈内壁 clipPath 剪裁 */
+    const t = clamp(topY, 12, 148);
+    return { d: `M8,${t.toFixed(1)} H74 V148 H8 Z`, x1: 8, x2: 74 };
   }
   if (kind === 'cylinder') {
     const t = clamp(topY, 14, 134);

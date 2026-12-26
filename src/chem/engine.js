@@ -677,5 +677,90 @@ function buretteDrop(v, dst, amount, isDrops) {
   return { ok: true, id, added: +want.toFixed(3), used: +v.used.toFixed(2), read: +buretteRead(v).toFixed(2) };
 }
 
-export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, gasDeliver, has, igniteAir,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck };
+/* ===================== 容量瓶：配制一定物质的量浓度的溶液 ===================== */
+/* 溶质的量用"1 mol/L 储备液的毫升数"表示，即 mmol；c = n(mmol) / V(mL) */
+function flaskConc(v) {
+  const n = Object.keys(v.solutes || {}).reduce((a, k) => {
+    const sp = SP[k];
+    if (k === 'h2o' || (sp && sp.ind)) return a;   /* 水与指示剂不计入溶质的量 */
+    return a + (v.solutes[k] || 0);
+  }, 0);
+  const vol = v.vol || 0;
+  return { n: +n.toFixed(2), vol: +vol.toFixed(2), c: vol > 1 ? +(n / vol).toFixed(4) : 0 };
+}
+/* 加蒸馏水：mode = approx（加到接近刻度）| drip（一滴一滴，0.05 mL）| exact（正好到刻度） */
+function flaskFill(v, mode) {
+  if (v.kind !== 'cflask') return { err: 'not_cflask' };
+  const cap = VESSELS.cflask.cap;
+  if (mode === 'exact') {
+    const add = Math.max(0, cap - (v.vol || 0));
+    v.vol = cap; v.over = false; v.eye = 'level';
+    v.solutes.h2o = (v.solutes.h2o || 0) + add;
+  } else if (mode === 'drip') {
+    const room = cap * 1.06 - v.vol;
+    if (room < 0.02) return { err: 'over' };
+    v.vol += 0.05;
+    v.solutes.h2o = (v.solutes.h2o || 0) + 0.05;
+    if (v.vol > cap + 0.15) v.over = true;
+  } else {
+    if (v.vol >= cap - 1) return { err: 'near' };
+    const add = Math.min(cap - 8 - v.vol, 40);
+    v.vol += add; v.solutes.h2o = (v.solutes.h2o || 0) + add;
+    v.over = false;
+  }
+  return { ok: true, vol: +v.vol.toFixed(2), over: !!v.over };
+}
+/* 定容时的视线误差：仰视看成正好 → 实际加水偏多；俯视 → 偏少 */
+function flaskEye(v, eye) {
+  if (v.kind !== 'cflask') return { err: 'not_cflask' };
+  const cap = VESSELS.cflask.cap;
+  const target = eye === 'up' ? cap * 1.02 : eye === 'down' ? cap * 0.98 : cap;
+  const add = target - v.vol;
+  v.vol = target;
+  v.solutes.h2o = (v.solutes.h2o || 0) + Math.max(0, add);
+  v.eye = eye; v.over = eye === 'up';
+  return { ok: true, vol: +v.vol.toFixed(2), ...flaskConc(v) };
+}
+function flaskShake(v) {
+  if (v.kind !== 'cflask') return { err: 'not_cflask' };
+  if (v.vol < VESSELS.cflask.cap * 0.9) return { err: 'not_full' };
+  v.mixed = true; v.shakeT = 14;
+  return { ok: true, c: flaskConc(v).c };
+}
+/* ===================== 移液管：准确移取一定体积 ===================== */
+function pipFill(p, src, ml) {
+  if (!p || p.kind !== 'pipette') return { err: 'not_pipette' };
+  if (!src || !VESSELS[src.kind]) return { err: 'no_src' };
+  const take = ml || 25;
+  if ((src.vol || 0) < take + 0.5) return { err: 'src_short' };
+  const frac = take / src.vol;
+  const cut = {};
+  Object.keys(src.solutes || {}).forEach(k => {
+    const amt = (src.solutes[k] || 0) * frac;
+    src.solutes[k] = Math.max(0, (src.solutes[k] || 0) - amt);
+    if (src.solutes[k] < 0.005) delete src.solutes[k];
+    if (amt > 0.005) cut[k] = amt;
+  });
+  src.vol = Math.max(0, src.vol - take);
+  p.pip = { src: src.id, vol: take, solutes: cut, conc: src.conc || 1 };
+  return { ok: true, take, from: src.kind, solutes: cut };
+}
+function pipDeliver(p, dst) {
+  if (!p || p.kind !== 'pipette') return { err: 'not_pipette' };
+  if (!p.pip || !p.pip.vol) return { err: 'empty' };
+  if (!dst || !VESSELS[dst.kind]) return { err: 'no_dst' };
+  const DG = VESSELS[dst.kind];
+  if ((dst.vol || 0) + p.pip.vol > DG.cap + 2) return { err: 'dst_full' };
+  dst.vol = (dst.vol || 0) + p.pip.vol;
+  Object.keys(p.pip.solutes).forEach(k => {
+    dst.solutes[k] = (dst.solutes[k] || 0) + p.pip.solutes[k];
+  });
+  if (dst.conc === undefined) dst.conc = p.pip.conc || 1;
+  const moved = p.pip.vol;
+  p.pip = null; p.delivered = (p.delivered || 0) + moved;
+  if (dst.kind === 'cflask') p.intoFlask = true;
+  return { ok: true, moved, ...(dst.kind === 'cflask' ? flaskConc(dst) : {}) };
+}
+
+export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, gasDeliver, has, igniteAir,
+  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, pourUpper, react, settleLayers, shakeExtract, stir, suck };

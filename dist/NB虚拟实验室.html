@@ -922,7 +922,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-071004</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-071710</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1329,7 +1329,11 @@ const VESSELS = {
   /* 滴定管：细长刻度管 + 下端旋塞，刻度 0 在最上、往下增大（读数越大放出的液体越多） */
   burette: { name: '滴定管', w: 30, h: 210, cap: 50, levelH: 150, baseY: 190,
     inner: 'M11,14 H19 V188 L15,206 L11,188 Z',
-    outer: 'M9,8 H21 V188 L15,206 L9,188' }
+    outer: 'M9,8 H21 V188 L15,206 L9,188' },
+  /* 容量瓶：平底瓶身 + 细长颈，全瓶只有一条 100 mL 刻度线（在瓶颈上） */
+  cflask: { name: '容量瓶', w: 82, h: 156, cap: 100, levelH: 120, baseY: 152,
+    inner: 'M29,12 H53 V34 L68,70 Q74,80 74,96 V142 Q74,152 66,152 H16 Q8,152 8,142 V96 Q8,80 14,70 L29,34 Z',
+    outer: 'M31,8 H51 M29,10 H53 V34 L68,70 Q74,80 74,96 V144 Q74,152 66,152 H16 Q8,152 8,144 V96 Q8,80 14,70 L29,34 Z' }
 };
 const LAMP = { w: 66, h: 68, baseY: 68 };
 
@@ -1351,7 +1355,9 @@ const RIG = {
   /* 温度计：插入容器底部液体或蒸气中读数；蒸馏时水银球要与支管口齐平，测的是蒸气温度 */
   thermo:  { w: 16,  h: 150, baseY: 150, name: '温度计' },
   /* 石棉网：垫在容器与火焰之间，把火焰热量分散开，使容器受热均匀 */
-  gauze:   { w: 104, h: 14,  baseY: 14,  name: '石棉网' }
+  gauze:   { w: 104, h: 14,  baseY: 14,  name: '石棉网' },
+  /* 移液管：单刻度吸管，中部球泡上方一条 25 mL 刻度线，只能准确量取一次的体积 */
+  pipette: { w: 20,  h: 150, baseY: 150, name: '移液管' }
 };
 function geomOf(v) {
   const k = typeof v === 'string' ? v : v.kind;
@@ -1409,6 +1415,11 @@ function liquidGeom(kind, topY) {
     const t = clamp(topY, 40, 188);
     return { d: `M11,${t.toFixed(1)} H19 V188 L15,202 L11,188 Z`, x1: 11, x2: 19 };
   }
+  if (kind === 'cflask') {
+    /* 容量瓶：只画一个大矩形，真正形状由视图层用瓶颈内壁 clipPath 剪裁 */
+    const t = clamp(topY, 12, 148);
+    return { d: `M8,${t.toFixed(1)} H74 V148 H8 Z`, x1: 8, x2: 74 };
+  }
   if (kind === 'cylinder') {
     const t = clamp(topY, 14, 134);
     return { d: `M13,${t.toFixed(1)} V134 Q13,140 18,140 H26 Q31,140 31,134 V${t.toFixed(1)} Z`, x1: 13, x2: 31 };
@@ -1449,7 +1460,9 @@ const TOOLS = [
   { kind: 'thermo', cat: 'aux', label: '温度计', icon: '<rect x="16" y="4" width="8" height="26" rx="4" fill="#e6f1fb" stroke="#9fb5cb" stroke-width="1.2"/><circle cx="20" cy="31" r="3.6" fill="#c9413a"/><rect x="19.2" y="14" width="1.8" height="17" fill="#d1453b"/><path d="M24,9 h3 M24,14 h2.4 M24,19 h3 M24,24 h2.4" stroke="#8fb4d2" stroke-width=".9"/>' },
   { kind: 'gauze', cat: 'aux', label: '石棉网', icon: '<rect x="2" y="15" width="36" height="8" rx="2" fill="#c3ccd6" stroke="#8e9aa8" stroke-width="1"/><path d="M4,18 h32 M4,20 h32" stroke="#8e9aa8" stroke-width=".7"/><path d="M10,15 v8 M20,15 v8 M30,15 v8" stroke="#8e9aa8" stroke-width=".7" opacity=".6"/>' },
   { kind: 'fsep', cat: 'vessel', label: '分液漏斗', icon: '<path d="M15,4 h10 v6 q9,5 9,15 q0,17 -14,20 q-14,-3 -14,-20 q0,-10 9,-15 z" fill="none" stroke="#8fb0cc" stroke-width="1.8"/><path d="M20,45 v6" stroke="#8fb0cc" stroke-width="2.4"/><circle cx="20" cy="41" r="3.4" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1.2"/><path d="M8,22 q12,5 24,0 v8 q-12,5 -24,0 z" fill="#8e4bb5" opacity=".55"/><path d="M8,14 q12,4 24,0 v8 q-12,4 -24,0 z" fill="#d9b06a" opacity=".5"/>' },
-  { kind: 'burette', cat: 'vessel', label: '滴定管', icon: '<path d="M16,3 h8 v29 l-4,4 l-4,-4 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M16,14 h8 v18 l-4,4 l-4,-4 z" fill="#cbe6f7" opacity=".85"/><path d="M25,11 h5 M25,17 h4 M25,23 h5 M25,29 h4" stroke="#b9cfe2" stroke-width=".9"/><circle cx="20" cy="33" r="3" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1"/>' }
+  { kind: 'burette', cat: 'vessel', label: '滴定管', icon: '<path d="M16,3 h8 v29 l-4,4 l-4,-4 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M16,14 h8 v18 l-4,4 l-4,-4 z" fill="#cbe6f7" opacity=".85"/><path d="M25,11 h5 M25,17 h4 M25,23 h5 M25,29 h4" stroke="#b9cfe2" stroke-width=".9"/><circle cx="20" cy="33" r="3" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1"/>' },
+  { kind: 'cflask', cat: 'vessel', label: '容量瓶', icon: '<path d="M17,3 h6 v8 l7,9 q2,3 2,7 v12 q0,4 -4,4 h-16 q-4,0 -4,-4 v-12 q0,-4 2,-7 l7,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M12,26 q8,4 16,0 v13 q0,3 -3,3 h-10 q-3,0 -3,-3 z" fill="#cbe6f7" opacity=".8"/><path d="M15,11 h10" stroke="#ff8a8a" stroke-width="1.2"/>' },
+  { kind: 'pipette', cat: 'aux', label: '移液管', icon: '<path d="M18,2 h4 v12 q6,4 6,9 q0,6 -5,8 v15 l-3,3 l-3,-3 v-15 q-5,-2 -5,-8 q0,-5 6,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.5"/><path d="M17,24 q3,3 6,0 v22 l-3,3 l-3,-3 z" fill="#cbe6f7" opacity=".85"/><path d="M22,10 h5" stroke="#ff8a8a" stroke-width="1.2"/>' }
 ];
 const CATS = [
   { id: 'all', name: '全部' }, { id: 'vessel', name: '反应容器' }, { id: 'aux', name: '辅助器材' },
@@ -1641,6 +1654,18 @@ function fsepLiquidSVG(v, G) {
     <g clip-path="url(#fsclip${v.id})">${bands}${mix}</g>`;
 }
 
+function cflaskLiquidSVG(v, G) {
+  if (v.vol < 0.15) return '';
+  const st = liquidStyle(v) || {};
+  const t = clamp(G.baseY - G.levelH * (v.vol / G.cap), 12, 150);
+  const hgt = G.baseY - t + 2;
+  return `<clipPath id="cfclip${v.id}"><path d="${G.inner}"/></clipPath>
+    <g clip-path="url(#cfclip${v.id})">
+      <rect x="0" y="${t.toFixed(1)}" width="${G.w}" height="${hgt.toFixed(1)}" fill="${st.fill || '#cbe6f7'}" opacity="${st.alpha || .8}"/>
+      <rect x="0" y="${t.toFixed(1)}" width="${G.w}" height="${hgt.toFixed(1)}" fill="url(#gLiqShade)"/>
+    </g>`;
+}
+
 function vesselSVG(v) {
   const G = VESSELS[v.kind];
   const st = liquidStyle(v);
@@ -1728,6 +1753,20 @@ function vesselSVG(v) {
       <text x="15" y="${(40 + (50 - v.vol) * 3 - 3.6).toFixed(1)}" font-size="6.8" fill="#8fe0ff" font-weight="700" text-anchor="middle">${(50 - v.vol).toFixed(2)}</text>`
         : ''}`;
   }
+  if (v.kind === 'cflask') {
+    /* 容量瓶：瓶颈上唯一一条 100 mL 刻度线 + 液面读数 + 定容视线（仰视/俯视） */
+    const conc = flaskConc(v);
+    const ly = clamp(G.baseY - G.levelH * (v.vol / G.cap), 12, 150);
+    const eyeY = v.eye === 'up' ? ly + 16 : (v.eye === 'down' ? ly - 16 : ly);
+    deco = `<line x1="26" y1="32" x2="56" y2="32" stroke="#ff8a8a" stroke-width="1.5" opacity=".95"/>
+      <text x="59" y="34" font-size="6.2" fill="#e58c8c">100 mL</text>
+      <text x="${(G.w / 2).toFixed(1)}" y="5" font-size="6" fill="#9fb5cb" text-anchor="middle">容量瓶</text>
+      <line x1="-16" y1="${eyeY.toFixed(1)}" x2="10" y2="${ly.toFixed(1)}" stroke="#7fd4ff" stroke-width="1"
+        stroke-dasharray="4 3" opacity="${v.eye && v.eye !== 'level' ? '.95' : '.5'}"/>
+      <circle cx="-19" cy="${eyeY.toFixed(1)}" r="3" fill="#dff2ff" stroke="#7fd4ff" stroke-width="1"/>
+      ${v.over ? `<text x="${(G.w / 2).toFixed(1)}" y="-6" font-size="6.4" fill="#ff9d9d" text-anchor="middle">液面高于刻度</text>` : ''}
+      ${v.mixed ? `<text x="${(G.w / 2).toFixed(1)}" y="-6" font-size="6.4" fill="#8fe0ff" text-anchor="middle">已摇匀 c = ${conc.c.toFixed(3)} mol/L</text>` : ''}`;
+  }
   if (v.kind === 'funnel') {
     const cx = G.w / 2;
     deco = `<path d="M${cx},53 V${G.baseY}" stroke="#9fb5cb" stroke-width="6" stroke-linecap="round" fill="none" opacity=".9"/>
@@ -1749,7 +1788,7 @@ function vesselSVG(v) {
       return `<circle cx="${39 + p[0]}" cy="${42 + p[1]}" r="2.6" fill="${col}" stroke="#a89373" stroke-width=".5"/>`;
     }).join('')}</g>` : ''}
   </g>` : ''}
-  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : (lg ? `
+  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : (lg ? `
     <path class="liq" data-fill="${st.note || ''}" d="${lg.d}" fill="${st.fill}" opacity="${st.alpha}"/>
     <path d="${lg.d}" fill="url(#gLiqShade)"/>
     <line x1="${(lg.x1 + 2).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(lg.x2 - 2).toFixed(1)}" y2="${topY.toFixed(1)}"
@@ -1938,6 +1977,27 @@ function rodSVG(v) {
 }
 
 /* ---- 胶头滴管：胶头 + 玻璃细管，管内液柱随吸取量升降 ---- */
+function pipetteSVG(v) {
+  const G = RIG.pipette;
+  const pip = v.pip || null;
+  const liq = pip
+    ? `<path d="M7.5,40 H12.5 V66 Q17,74 17,84 Q17,96 10,100 Q3,96 3,84 Q3,74 7.5,66 Z M7.5,100 H12.5 V140 H7.5 Z"
+        fill="#cbe6f7" opacity=".85"/>`
+    : '';
+  const inDrop = pip ? `<text x="10" y="24" font-size="6.2" fill="#8fe0ff" text-anchor="middle">${num(pip.vol, 2)}</text>` : '';
+  return `<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},10,${G.baseY})">
+  <rect class="sel-ring" x="-5" y="-5" width="${G.w + 10}" height="${G.h + 10}" rx="8" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <path d="M6,8 H14 V64 Q18,74 18,84 Q18,97 10,101 Q2,97 2,84 Q2,74 6,64 Z M6,101 H14 V146 L10,150 L6,146 Z"
+    fill="url(#gGlass)" stroke="#cfe0ef" stroke-width="1.1" opacity=".95"/>
+  ${liq}
+  <line x1="14" y1="40" x2="19" y2="40" stroke="#ff8a8a" stroke-width="1.2"/>
+  <text x="19.6" y="42" font-size="5.6" fill="#e58c8c">25</text>
+  ${inDrop}
+  ${v.delivered ? `<text x="10" y="-8" font-size="6" fill="#7fd4ff" text-anchor="middle">已放出 ${num(v.delivered, 2)} mL</text>` : ''}
+</g>`;
+}
+
 function dropperSVG(v) {
   const G = RIG.dropper;
   const held = v.held ? v.held.vol : 0;
@@ -2091,7 +2151,7 @@ const BENCH = `
 
 function renderChem() {
   const svg = $('#chem-svg');
-  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' ? 2 : v.kind === 'stopper' ? 2 : 1);
   const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
   const body = C.items.length
     ? ordered.map(v => {
@@ -2106,6 +2166,7 @@ function renderChem() {
         if (v.kind === 'condenser') return condenserSVG(v);
         if (v.kind === 'thermo') return thermoSVG(v);
         if (v.kind === 'gauze') return gauzeSVG(v);
+        if (v.kind === 'pipette') return pipetteSVG(v);
         if (v.kind === 'spoon') return spoonSVG(v);
         return vesselSVG(v);
       }).join('')
@@ -2257,6 +2318,26 @@ function renderInspector() {
           ${host ? `<button class="btn sm" data-act="thermOut">拔出</button>` : ''}
           <button class="btn sm danger" data-act="remove">移出台面</button>
         </div>`;
+    } else if (rk === 'pipette') {
+      const pip = v.pip || null;
+      const src = pip ? C.items.find(x => x.id === pip.src) : null;
+      const cand = nearestVessel(v, o => o.kind !== 'cflask' && (o.vol || 0) >= 26, 360);
+      const flask = nearestVessel(v, o => o.kind === 'cflask', 360);
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">移液管</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">规格</span><span class="v">25.00 mL 单刻度</span></div>
+        <div class="kv"><span class="k">管内</span><span class="v">${pip ? num(pip.vol, 2) + ' mL（来自' + nameOf(src ? src.kind : 'beaker') + '）' : '空'}</span></div>
+        <div class="kv"><span class="k">已移出</span><span class="v">${num(v.delivered || 0, 2)} mL</span></div>
+        <div class="kv"><span class="k">润洗</span><span class="v">${v.rinsed ? '已用待测液润洗 2～3 次' : '未润洗'}</span></div>
+        <div class="hint-box">移液管只有<b>一条刻度线</b>，只能准确量取它标定的体积（这里是 25.00 mL）。用前先用待测液<b>润洗 2～3 次</b>，吸液时<b>用洗耳球</b>、管尖插入液面下 1～2 cm，液面升到刻度线以上后提起、垂直放液到<b>凹液面最低处与刻度线相切</b>；残留在管尖的液体<b>不能吹出</b>。</div>
+        <div class="insp-actions">
+          <button class="btn sm ${v.rinsed ? '' : 'primary'}" data-act="pipRinse">用待测液润洗</button>
+          <button class="btn sm primary" data-act="pipFill" ${cand ? '' : 'disabled'}>吸取 25.00 mL</button>
+          <button class="btn sm" data-act="pipOut" ${flask ? '' : 'disabled'}>放入容量瓶</button>
+          <button class="btn sm" data-act="pipDrop" ${pip ? '' : 'disabled'}>管内排空</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
     } else if (rk === 'gauze') {
       const under = v.under ? C.items.find(x => x.id === v.under) : null;
       const cand = nearestVessel(v, o => o.kind === 'distflask' || o.kind === 'flask' || o.kind === 'beaker' || o.kind === 'dish', 320);
@@ -2318,6 +2399,15 @@ function renderInspector() {
         : (rd.eye === 'up' ? '仰视：读数偏小 ' + Math.abs(rd.err) + ' mL' : '俯视：读数偏大 ' + rd.err + ' mL')}</span></div>`;
     })() : ''}
     ${v.vol > 0.5 && v.kind !== 'fsep' ? `<div class="kv"><span class="k">溶液浓度</span><span class="v">${(v.conc || 1).toFixed(1)} mol/L</span></div>` : ''}
+    ${v.kind === 'cflask' ? (() => {
+      const c = flaskConc(v);
+      return `<div class="kv"><span class="k">刻度线</span><span class="v">100 mL（瓶颈上唯一一条）</span></div>
+      <div class="kv"><span class="k">溶质</span><span class="v">${num(c.n, 2)} mmol</span></div>
+      <div class="kv"><span class="k">浓度 c = n/V</span><span class="v">${c.c.toFixed(4)} mol/L</span></div>
+      <div class="kv"><span class="k">定容</span><span class="v">${v.over ? '⚠ 液面高于刻度线（水加多了，浓度偏低）' : (Math.abs(v.vol - G.cap) < 0.2 ? '已到刻度线（正确）' : (v.vol > G.cap - 12 ? '接近刻度线，改用胶头滴管' : '未到刻度线'))}</span></div>
+      <div class="kv"><span class="k">摇匀</span><span class="v">${v.mixed ? '已摇匀' : '未摇匀'}</span></div>
+      ${v.eye && v.eye !== 'level' ? `<div class="kv"><span class="k">视线</span><span class="v">${v.eye === 'up' ? '仰视刻度线：实际液面偏高，浓度偏低' : '俯视刻度线：实际液面偏低，浓度偏高'}</span></div>` : ''}`;
+    })() : ''}
     ${v.kind === 'burette' ? `<div class="kv"><span class="k">读数</span><span class="v">${buretteRead(v).toFixed(2)} mL（0 在上）</span></div>
     <div class="kv"><span class="k">已放出</span><span class="v">${num(v.used || 0, 2)} mL</span></div>
     <div class="kv"><span class="k">旋塞</span><span class="v">${v.cocked ? '打开（正在放液）' : '关闭'}</span></div>` : ''}
@@ -2366,15 +2456,23 @@ function renderInspector() {
       ${v.kind === 'cylinder' ? `<button class="btn sm ${(v.eye || 'level') === 'level' ? 'primary' : ''}" data-act="eye" data-eye="level">👁 平视读数</button>
       <button class="btn sm ${v.eye === 'up' ? 'primary' : ''}" data-act="eye" data-eye="up">👁 仰视读数</button>
       <button class="btn sm ${v.eye === 'down' ? 'primary' : ''}" data-act="eye" data-eye="down">👁 俯视读数</button>` : ''}
+      ${v.kind === 'cflask' ? `<button class="btn sm primary" data-act="cfApprox">加蒸馏水到接近刻度</button>
+      <button class="btn sm" data-act="cfDrip">胶头滴管定容（1 滴）</button>
+      <button class="btn sm" data-act="cfExact">正好到刻度线</button>
+      <button class="btn sm" data-act="cfEye" data-eye="up">👁 仰视定容</button>
+      <button class="btn sm" data-act="cfEye" data-eye="down">👁 俯视定容</button>
+      <button class="btn sm primary" data-act="cfShake">🔄 摇匀</button>` : ''}
       <button class="btn sm" data-act="rotate">旋转 15°</button>
-      ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'burette' ? '' : `<button class="btn sm" data-act="dilute">加水稀释</button>
+      ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'burette' || v.kind === 'cflask' ? '' : `<button class="btn sm" data-act="dilute">加水稀释</button>
       <button class="btn sm" data-act="conc" data-c="0.5">0.5 mol/L</button>
       <button class="btn sm" data-act="conc" data-c="1">1 mol/L</button>
       <button class="btn sm" data-act="conc" data-c="2">2 mol/L</button>`}
       <button class="btn sm" data-act="empty">倒空洗净</button>
       <button class="btn sm danger" data-act="remove">移出台面</button>
     </div>
-    <div class="hint-box">${v.kind === 'spoon'
+    <div class="hint-box">${v.kind === 'cflask'
+      ? '容量瓶<b>只用来配制确定浓度的溶液</b>，不能加热、不能长期存放、更不能直接溶解固体。加水到<b>接近</b>刻度线后改用<b>胶头滴管</b>逐滴加到<b>凹液面最低处与刻度线相切</b>，然后盖塞<b>倒转摇匀</b>。定容时<b>仰视</b>刻度线会加水偏多，浓度<b>偏低</b>；<b>俯视</b>则加少，浓度<b>偏高</b>。'
+      : v.kind === 'spoon'
       ? '燃烧匙只能放<b>少量固体</b>。先在右侧药品库点药品加到勺里，再点「🔥 在空气中点燃」，观察火焰颜色与生成物。'
       : v.kind === 'trough'
       ? '水槽用于<b>排水法集气</b>：先点「💧 注满水」，再用集气瓶的「🔄 倒扣进水里」，最后把导管口对准瓶口。'
@@ -2756,6 +2854,57 @@ function bindInsp(box, v) {
         } else {
           toast(`已放出 ${num(r.added, 2)} mL，读数 ${r.read.toFixed(2)} mL`);
         }
+        renderChem(); renderInspector();
+      }
+      if (act === 'cfApprox' || act === 'cfDrip' || act === 'cfExact') {
+        const mode = act === 'cfApprox' ? 'approx' : act === 'cfDrip' ? 'drip' : 'exact';
+        const r = flaskFill(v, mode);
+        if (r.err === 'near') { toast('已经接近刻度线了，改用胶头滴管逐滴加'); return; }
+        if (r.err === 'over') { toast('液面已经超过刻度线，只能重新配制'); return; }
+        if (mode === 'drip') logIt('', `用<b>胶头滴管</b>向<b>容量瓶</b>中逐滴加蒸馏水，液面 ${num(r.vol, 2)} mL`);
+        else if (mode === 'exact') logIt('', `加到<b>刻度线</b>：凹液面最低处与瓶颈上的刻度线相切（${num(r.vol, 2)} mL）`);
+        else logIt('', `沿玻璃棒向<b>容量瓶</b>中加水到<b>接近刻度线</b>（${num(r.vol, 2)} mL），不要一次加满`);
+        if (r.over) logIt('warn', '⚠ 液面已<b>高于刻度线</b>：水加多了，溶液体积偏大，浓度<b>偏低</b>，只能倒掉重配');
+        renderChem(); renderInspector();
+      }
+      if (act === 'cfEye') {
+        const eye = b.dataset.eye;
+        const r = flaskEye(v, eye);
+        logIt(eye === 'up' ? 'warn' : 'warn', eye === 'up'
+          ? `定容时<b>仰视</b>刻度线：眼看液面"正好"，实际液面已<b>高于</b>刻度（${r.vol} mL），浓度偏低`
+          : `定容时<b>俯视</b>刻度线：眼看液面"正好"，实际液面还<b>没到</b>刻度（${r.vol} mL），浓度偏高`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'cfShake') {
+        const r = flaskShake(v);
+        if (r.err === 'not_full') { toast('先定容到刻度线，再摇匀'); return; }
+        logIt('', `盖好瓶塞，用食指顶住塞子、另一手托住瓶底，<b>倒转摇匀</b>：溶液浓度 ${num(r.c, 4)} mol/L`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'pipRinse') {
+        v.rinsed = true;
+        logIt('', `用<b>待测液</b>把<b>移液管</b>润洗 2～3 次（既不润洗会稀释、用蒸馏水润洗又会稀释，都不行）`);
+        renderInspector();
+      }
+      if (act === 'pipFill') {
+        const src = nearestVessel(v, o => o.kind !== 'cflask' && (o.vol || 0) >= 26, 360);
+        const r = pipFill(v, src, 25);
+        if (r.err === 'src_short') { toast('待测液不够 25 mL'); return; }
+        if (r.err === 'no_src') { toast('旁边要先放一杯待测液'); return; }
+        logIt('', `用洗耳球把待测液吸进<b>移液管</b>，液面升到刻度线以上，再缓缓放出到<b>凹液面最低处与刻度线相切</b>：准确移取 25.00 mL`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'pipOut') {
+        const dst = nearestVessel(v, o => o.kind === 'cflask', 360);
+        const r = pipDeliver(v, dst);
+        if (r.err === 'empty') { toast('移液管里没有液体'); return; }
+        if (r.err === 'dst_full') { toast('容量瓶装不下了'); return; }
+        logIt('', `移液管<b>垂直悬空</b>伸入容量瓶口，让液体自然流下（管尖残留液<b>不能吹</b>）：${num(r.moved, 2)} mL 全部转入，容量瓶里现为 ${num(r.vol, 2)} mL`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'pipDrop') {
+        v.pip = null;
+        logIt('', '把<b>移液管</b>里剩下的液体排空');
         renderChem(); renderInspector();
       }
       if (act === 'fstop') {
@@ -3588,6 +3737,91 @@ function buretteDrop(v, dst, amount, isDrops) {
     }
   }
   return { ok: true, id, added: +want.toFixed(3), used: +v.used.toFixed(2), read: +buretteRead(v).toFixed(2) };
+}
+
+/* ===================== 容量瓶：配制一定物质的量浓度的溶液 ===================== */
+/* 溶质的量用"1 mol/L 储备液的毫升数"表示，即 mmol；c = n(mmol) / V(mL) */
+function flaskConc(v) {
+  const n = Object.keys(v.solutes || {}).reduce((a, k) => {
+    const sp = SP[k];
+    if (k === 'h2o' || (sp && sp.ind)) return a;   /* 水与指示剂不计入溶质的量 */
+    return a + (v.solutes[k] || 0);
+  }, 0);
+  const vol = v.vol || 0;
+  return { n: +n.toFixed(2), vol: +vol.toFixed(2), c: vol > 1 ? +(n / vol).toFixed(4) : 0 };
+}
+/* 加蒸馏水：mode = approx（加到接近刻度）| drip（一滴一滴，0.05 mL）| exact（正好到刻度） */
+function flaskFill(v, mode) {
+  if (v.kind !== 'cflask') return { err: 'not_cflask' };
+  const cap = VESSELS.cflask.cap;
+  if (mode === 'exact') {
+    const add = Math.max(0, cap - (v.vol || 0));
+    v.vol = cap; v.over = false; v.eye = 'level';
+    v.solutes.h2o = (v.solutes.h2o || 0) + add;
+  } else if (mode === 'drip') {
+    const room = cap * 1.06 - v.vol;
+    if (room < 0.02) return { err: 'over' };
+    v.vol += 0.05;
+    v.solutes.h2o = (v.solutes.h2o || 0) + 0.05;
+    if (v.vol > cap + 0.15) v.over = true;
+  } else {
+    if (v.vol >= cap - 1) return { err: 'near' };
+    const add = Math.min(cap - 8 - v.vol, 40);
+    v.vol += add; v.solutes.h2o = (v.solutes.h2o || 0) + add;
+    v.over = false;
+  }
+  return { ok: true, vol: +v.vol.toFixed(2), over: !!v.over };
+}
+/* 定容时的视线误差：仰视看成正好 → 实际加水偏多；俯视 → 偏少 */
+function flaskEye(v, eye) {
+  if (v.kind !== 'cflask') return { err: 'not_cflask' };
+  const cap = VESSELS.cflask.cap;
+  const target = eye === 'up' ? cap * 1.02 : eye === 'down' ? cap * 0.98 : cap;
+  const add = target - v.vol;
+  v.vol = target;
+  v.solutes.h2o = (v.solutes.h2o || 0) + Math.max(0, add);
+  v.eye = eye; v.over = eye === 'up';
+  return { ok: true, vol: +v.vol.toFixed(2), ...flaskConc(v) };
+}
+function flaskShake(v) {
+  if (v.kind !== 'cflask') return { err: 'not_cflask' };
+  if (v.vol < VESSELS.cflask.cap * 0.9) return { err: 'not_full' };
+  v.mixed = true; v.shakeT = 14;
+  return { ok: true, c: flaskConc(v).c };
+}
+/* ===================== 移液管：准确移取一定体积 ===================== */
+function pipFill(p, src, ml) {
+  if (!p || p.kind !== 'pipette') return { err: 'not_pipette' };
+  if (!src || !VESSELS[src.kind]) return { err: 'no_src' };
+  const take = ml || 25;
+  if ((src.vol || 0) < take + 0.5) return { err: 'src_short' };
+  const frac = take / src.vol;
+  const cut = {};
+  Object.keys(src.solutes || {}).forEach(k => {
+    const amt = (src.solutes[k] || 0) * frac;
+    src.solutes[k] = Math.max(0, (src.solutes[k] || 0) - amt);
+    if (src.solutes[k] < 0.005) delete src.solutes[k];
+    if (amt > 0.005) cut[k] = amt;
+  });
+  src.vol = Math.max(0, src.vol - take);
+  p.pip = { src: src.id, vol: take, solutes: cut, conc: src.conc || 1 };
+  return { ok: true, take, from: src.kind, solutes: cut };
+}
+function pipDeliver(p, dst) {
+  if (!p || p.kind !== 'pipette') return { err: 'not_pipette' };
+  if (!p.pip || !p.pip.vol) return { err: 'empty' };
+  if (!dst || !VESSELS[dst.kind]) return { err: 'no_dst' };
+  const DG = VESSELS[dst.kind];
+  if ((dst.vol || 0) + p.pip.vol > DG.cap + 2) return { err: 'dst_full' };
+  dst.vol = (dst.vol || 0) + p.pip.vol;
+  Object.keys(p.pip.solutes).forEach(k => {
+    dst.solutes[k] = (dst.solutes[k] || 0) + p.pip.solutes[k];
+  });
+  if (dst.conc === undefined) dst.conc = p.pip.conc || 1;
+  const moved = p.pip.vol;
+  p.pip = null; p.delivered = (p.delivered || 0) + moved;
+  if (dst.kind === 'cflask') p.intoFlask = true;
+  return { ok: true, moved, ...(dst.kind === 'cflask' ? flaskConc(dst) : {}) };
 }
 
 
@@ -9132,6 +9366,42 @@ const EXPS = {
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
       ]},
+    { name:'配制一定浓度的溶液：移液管 + 容量瓶', tag:'高中必修一 · 一定物质的量浓度溶液的配制',
+      desc:'要配 100 mL 准确浓度的溶液：先用 25.00 mL 移液管准确移取待测液，全部转入 100 mL 容量瓶，加水到接近刻度后改用胶头滴管定容到刻度线，最后盖塞倒转摇匀。c = n/V，所以体积必须准到刻度线。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 120; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'naoh'); addReagent(bk, 'naoh');
+        const cf = addItem('cflask');
+        cf.x = 330; cf.y = 468 - VESSELS.cflask.baseY;
+        const pp = addItem('pipette');
+        pp.x = 200; pp.y = 300; pp.rot = -22;
+        renderChem();
+        setStatus('先「用待测液润洗」移液管 → 「吸取 25.00 mL」→「放入容量瓶」→ 容量瓶「加蒸馏水到接近刻度」→「胶头滴管定容」→「🔄 摇匀」');
+      },
+      steps:[
+        { t:'用待测液把移液管润洗 2～3 次', c:()=>anyV(v=>v.kind==='pipette' && !!v.rinsed) },
+        { t:'移液管准确吸取 25.00 mL 待测液', c:()=>anyV(v=>v.kind==='pipette' && !!v.pip && Math.abs(v.pip.vol - 25) < 0.01) },
+        { t:'25.00 mL 全部转入容量瓶（管尖残留液不能吹）', c:()=>anyV(v=>v.kind==='cflask' && (v.vol||0) >= 24.9) },
+        { t:'加水到接近刻度线', c:()=>anyV(v=>v.kind==='cflask' && (v.vol||0) >= 88) },
+        { t:'改用胶头滴管定容：凹液面最低处与刻度线相切', c:()=>anyV(v=>v.kind==='cflask' && Math.abs((v.vol||0) - 100) < 0.2) },
+        { t:'盖塞、倒转摇匀', c:()=>anyV(v=>v.kind==='cflask' && !!v.mixed) }
+      ]},
+    { name:'定容误差：仰视与俯视刻度线', tag:'高中必修一 · 误差分析',
+      desc:'定容时眼睛不在刻度线同一水平面上就会读错：仰视把"水多"看成"正好"，浓度偏低；俯视把"水少"看成"正好"，浓度偏高。只有平视（凹液面最低处与刻度线相切）才准确。',
+      build(){
+        const c1 = addItem('cflask'); c1.x = 120; c1.y = 468 - VESSELS.cflask.baseY;
+        const c2 = addItem('cflask'); c2.x = 260; c2.y = 468 - VESSELS.cflask.baseY;
+        const c3 = addItem('cflask'); c3.x = 400; c3.y = 468 - VESSELS.cflask.baseY;
+        [c1, c2, c3].forEach(c => { addReagent(c, 'naoh'); });
+        renderChem();
+        setStatus('分别选中三个容量瓶：左瓶点「👁 仰视定容」、中瓶点「👁 俯视定容」、右瓶「正好到刻度线」，比较三瓶的浓度');
+      },
+      steps:[
+        { t:'仰视定容：液面实际高于刻度线，浓度偏低', c:()=>anyV(v=>v.kind==='cflask' && v.eye==='up' && (v.vol||0) > 100.5) },
+        { t:'俯视定容：液面实际低于刻度线，浓度偏高', c:()=>anyV(v=>v.kind==='cflask' && v.eye==='down' && (v.vol||0) < 99.5) },
+        { t:'平视定容：凹液面最低处与刻度线相切，浓度准确', c:()=>anyV(v=>v.kind==='cflask' && v.eye==='level' && Math.abs((v.vol||0) - 100) < 0.2) }
+      ]},
     { name:'蒸馏：分离酒精和水的混合液', tag:'九年级下 · 常见的酸和碱',
       desc:'乙醇沸点约 78 ℃、水 100 ℃。加热混合液时酒精先汽化，蒸气经冷凝管冷凝成液体收集起来，这就是利用沸点差异分离液体的蒸馏。',
       build(){
@@ -13580,11 +13850,11 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-071004',
+  version: 'v20261227-071710',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
-    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
