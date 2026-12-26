@@ -103,6 +103,48 @@ const EXPS = {
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
       ]},
+    { name:'电解水：U 形管两腿集气，验证 V(H₂):V(O₂)=2:1', tag:'九年级上 · 水的组成（电解水）',
+      desc:'U 形电解器的两腿各插一支石墨电极，接上直流电源通电。阴极（接 −）上 2H₂O + 2e⁻ → H₂↑ + 2OH⁻，阳极（接 ＋）上 2H₂O − 4e⁻ → O₂↑ + 4H⁺：阴极收气多、阳极收气少，两腿气柱高度比稳定在 2 : 1。收满后开尖嘴旋塞检验：氢气能安静燃烧（淡蓝色火焰，不纯时有爆鸣声），氧气能使带火星的木条复燃。',
+      build(){
+        const uw = addItem('uwater'); uw.x = 250; uw.y = 468 - VESSELS.uwater.baseY;
+        addReagent(uw, 'h2o'); addReagent(uw, 'h2o'); addReagent(uw, 'h2o');
+        const e1 = addItem('electrode'); e1.x = uw.x + 13; e1.y = uw.y - 12;
+        const e2 = addItem('electrode'); e2.x = uw.x + 81; e2.y = uw.y - 12;
+        const bt = addItem('battery'); bt.x = uw.x + 140; bt.y = 468 - 58;
+        renderChem();
+        setStatus('U 形管里装了蒸馏水，两腿各有一支石墨电极、右边是直流电源。选中电解器点「⚡ 通电 10 s」开始收集气体');
+      },
+      steps:[
+        { t:'往电解器里加入蒸馏水', c:()=>anyV(v=>v.kind==='uwater' && (v.solutes.h2o||0) >= 20) },
+        { t:'两腿各插一支石墨电极，接上直流电源', c:()=>anyV(v=>v.kind==='uwater' && electrodesOf(v).length >= 2 && C.items.some(o=>o.kind==='battery')) },
+        { t:'通电：阴极（−）开始收氢气', c:()=>anyV(v=>v.wely && v.wely.h2 >= 3) },
+        { t:'两腿气柱高度比 ≈ 2 : 1', c:()=>anyV(v=>v.wely && v.wely.o2 >= 1 && Math.abs(v.wely.h2 / v.wely.o2 - 2) < 0.2) },
+        { t:'检验阴极：点燃有淡蓝色火焰（氢气）', c:()=>anyV(v=>v.gasTested && v.gasTested.h2) },
+        { t:'检验阳极：带火星木条复燃（氧气）', c:()=>anyV(v=>v.gasTested && v.gasTested.o2) }
+      ]},
+    { name:'电解水与电解氯化铜：产物由溶液里的离子决定', tag:'九年级下 · 电解（对比）',
+      desc:'同一张台面摆两套电解装置：左边 U 形管装蒸馏水，通电后水被分解成 H₂ 和 O₂（体积比 2 : 1）；右边烧杯装氯化铜溶液，通电后 Cu²⁺ 在阴极析出铜、Cl⁻ 在阳极放出氯气。同样的电源、同样的石墨电极，产物却完全不同——因为被电解的是溶液里不同的离子。',
+      build(){
+        const uw = addItem('uwater'); uw.x = 40; uw.y = 468 - VESSELS.uwater.baseY;
+        addReagent(uw, 'h2o'); addReagent(uw, 'h2o'); addReagent(uw, 'h2o');
+        const w1 = addItem('electrode'); w1.x = uw.x + 13; w1.y = uw.y - 12;
+        const w2 = addItem('electrode'); w2.x = uw.x + 81; w2.y = uw.y - 12;
+        const b1 = addItem('battery'); b1.x = 170; b1.y = 468 - 58;
+        const bk = addItem('beaker'); bk.x = 300; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'cucl2'); addReagent(bk, 'cucl2');
+        const e1 = addItem('electrode'); e1.x = bk.x + 22; e1.y = bk.y - 12;
+        const e2 = addItem('electrode'); e2.x = bk.x + 60; e2.y = bk.y - 12;
+        const b2 = addItem('battery'); b2.x = 450; b2.y = 468 - 58;
+        renderChem();
+        setStatus('左边 U 形管电解水，右边烧杯电解氯化铜溶液。分别通电，比较两极上的产物');
+      },
+      steps:[
+        { t:'左边电解器装蒸馏水、两腿插电极', c:()=>anyV(v=>v.kind==='uwater' && electrodesOf(v).length >= 2) },
+        { t:'电解水：两腿分别收集 H₂ 和 O₂', c:()=>anyV(v=>v.wely && v.wely.h2 >= 3 && v.wely.o2 >= 1) },
+        { t:'右边烧杯配氯化铜溶液、插两支电极', c:()=>anyV(v=>v.kind==='beaker' && has(v,'cucl2') && electrodesOf(v).length >= 2) },
+        { t:'电解 CuCl₂：阴极析出红色铜、阳极冒黄绿色氯气', c:()=>anyV(v=>v.ely && v.ely.cu > 0.5) },
+        { t:'对比：产物不同是因为被电解的离子不同', c:()=>anyV(v=>v.wely && v.wely.h2 > 0) && anyV(v=>v.ely && v.ely.t > 0) }
+      ]},
     { name:'原电池：铜锌双液电池 + 盐桥', tag:'九年级下 · 电化学（原电池）',
       desc:'把锌片插进硫酸锌溶液、铜片插进硫酸铜溶液，两个烧杯之间架一支盐桥，再用导线（电流表）把两片金属连起来。锌比铜活泼，自发失电子被氧化：电子从锌片流向铜片，电流表指针偏转。负极锌片溶解变薄，正极上 Cu²⁺ 得电子析出红色铜、蓝色变浅。',
       build(){

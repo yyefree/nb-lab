@@ -974,5 +974,81 @@ function galvanicStop() {
   return { ok: true };
 }
 
+/* ===================== 电解水：U 形管两腿分别收 H₂ / O₂ ===================== */
+/* 每条腿最多收 40 份气体（视图按 2.2 px/份 换算气柱高度），两腿气体体积比严格 2:1 */
+const UW_LEG = 40;
+function waterEly(v, sec) {
+  if (!v || v.kind !== 'uwater') return { err: 'no_vessel' };
+  const els = electrodesOf(v);
+  if (els.length < 2) return { err: 'need_electrode' };
+  if (!powerOn()) return { err: 'no_power' };
+  if ((v.vol || 0) < 2) return { err: 'no_liq' };
+  if ((v.solutes.h2o || 0) < 1) return { err: 'no_water' };
+  if (!v.wely) v.wely = { t: 0, h2: 0, o2: 0 };
+  const w = v.wely;
+  const roomA = UW_LEG - w.h2, roomB = UW_LEG - w.o2;
+  /* 两腿按 2:1 收气，阴极（H₂）那条腿先满 → 整套装置就收不下了 */
+  if (roomA < 0.4) { v.welyFull = true; return { err: 'full' }; }
+  const s = Math.max(1, Math.min(120, +sec || 10));
+  /* 每秒阴极 1.2 份 H₂、阳极 0.6 份 O₂；两腿都留空间，且比值严格 2:1 */
+  let dh = Math.min(roomA, s * 1.2);
+  let dox = Math.min(roomB, dh / 2);
+  dh = Math.min(dh, dox * 2);
+  w.h2 += dh; w.o2 += dox; w.t += s;
+  /* 水被消耗：体积略减、H₂O 略减（电解水耗水很少，主要为显示） */
+  const loss = Math.min(v.vol, s * 0.04);
+  v.vol -= loss;
+  v.solutes.h2o = Math.max(0, (v.solutes.h2o || 0) - loss);
+  if (v.vol < 0.5) v.vol = 0;
+  v.wElyOn = true;
+  v.gas = true; v.gasType = 'h2';
+  els[0].pole = '-'; els[1].pole = '+';
+  if (!v.wLogged) {
+    v.wLogged = true;
+    logIt('hot', '<b>接通直流电源</b>：水是<b>弱电解质</b>，通电后两腿的电极上分别冒出气泡，气体在尖嘴下方逐渐聚集、把液面往下压',
+      '2H₂O —通电→ 2H₂↑ + O₂↑');
+    logIt('gas', '<b>阴极（接 −）</b>：2H₂O + 2e⁻ → H₂↑ + 2OH⁻，气体体积<b>多</b>的一腿是氢气', '2H₂O + 2e⁻ → H₂↑ + 2OH⁻');
+    logIt('gas', '<b>阳极（接 ＋）</b>：2H₂O − 4e⁻ → O₂↑ + 4H⁺，气体体积<b>少</b>的一腿是氧气', '2H₂O − 4e⁻ → O₂↑ + 4H⁺');
+  }
+  logIt('', `继续通电 ${s} s：已收集 H₂ ${num(w.h2, 1)} 份、O₂ ${num(w.o2, 1)} 份，体积比 ${w.o2 > 0.2 ? '≈ ' + (w.h2 / w.o2).toFixed(2) + ' : 1' : '待积累'}`);
+  if (!w.concluded && w.h2 >= 2 && w.o2 >= 1) {
+    w.concluded = true;
+    logIt('hot', `<b>V(H₂) : V(O₂) = ${(w.h2 / w.o2).toFixed(2)} : 1 ≈ 2 : 1</b>——由阿伏加德罗定律可知，水中氢、氧原子的个数比为 2 : 1。这证明<b>水是由氢元素和氧元素组成的化合物</b>，化学式为 <b>H₂O</b>`,
+      '电解水：V(H₂) : V(O₂) = 2 : 1');
+  }
+  const full = (UW_LEG - w.h2) < 0.4 && (UW_LEG - w.o2) < 0.4;
+  if (full) v.welyFull = true;
+  return { ok: true, sec: s, h2: +w.h2.toFixed(2), o2: +w.o2.toFixed(2),
+    ratio: w.o2 > 0.05 ? +(w.h2 / w.o2).toFixed(2) : 0, t: +w.t.toFixed(0), full };
+}
+function waterElyStop(v) {
+  if (!v) return { err: 'no_vessel' };
+  v.wElyOn = false;
+  v.gas = false;
+  return { ok: true };
+}
+/* 检验气体：氢气——点燃（淡蓝色火焰 / 爆鸣）；氧气——带火星木条复燃 */
+function waterGasTest(v, kind) {
+  if (!v || !v.wely) return { err: 'no_gas' };
+  const w = v.wely;
+  const isH2 = kind === 'h2';
+  const amt = isH2 ? w.h2 : w.o2;
+  if (amt < 1) return { err: 'low' };
+  if (isH2) {
+    w.h2 = Math.max(0, w.h2 - amt);
+    logIt('hot', '把燃着的木条靠近阴极尖嘴，打开旋塞放出气体：气体<b>安静地燃烧、发出淡蓝色火焰</b>（若混有空气会发出<b>尖锐爆鸣声</b>）——证明这腿收的是<b>氢气</b>',
+      '2H₂ + O₂ —点燃→ 2H₂O');
+    toast('淡蓝色火焰 → 氢气');
+  } else {
+    w.o2 = Math.max(0, w.o2 - amt);
+    logIt('hot', '把<b>带火星的木条</b>伸到阳极尖嘴处，打开旋塞：木条<b>重新剧烈燃烧</b>——<b>氧气支持燃烧</b>，这腿收的是<b>氧气</b>',
+      'O₂ 使带火星的木条复燃');
+    toast('木条复燃 → 氧气');
+  }
+  v.gasTested = v.gasTested || {};
+  v.gasTested[isH2 ? 'h2' : 'o2'] = true;
+  return { ok: true, kind: isH2 ? 'h2' : 'o2', used: +amt.toFixed(2) };
+}
+
 export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck };
+  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };

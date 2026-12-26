@@ -1,6 +1,6 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
 import { PROD, SP } from './data.js';
-import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
+import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -129,6 +129,62 @@ function cflaskLiquidSVG(v, G) {
     </g>`;
 }
 
+/* 电解器（U 形管）：两腿分别按气柱高度压低水面，气柱里标 H₂ / O₂ 与已收体积；
+   腿口画尖嘴 + 旋塞，放电（通电）时两腿各有气泡上浮 */
+function uwatSVG(v, G) {
+  const w = v.wely || { t: 0, h2: 0, o2: 0 };
+  const ratio = clamp((v.vol || 0) / G.cap, 0, 1);
+  const base = 14 + (1 - ratio) * 104;              /* 没有气体时的水面 */
+  const ga = Math.min(112, w.h2 * 2.2), gb = Math.min(112, w.o2 * 2.2);
+  const La = clamp(base + ga, 10, 126), Lb = clamp(base + gb, 10, 126);
+  const hasWater = (v.vol || 0) > 0.4;
+  if (!hasWater && w.h2 < 0.1 && w.o2 < 0.1) return '';
+  const st = liquidStyle(v) || {};
+  const fill = st.fill || '#b9e0f7';
+  const alpha = Math.max(0.6, Math.min(0.86, st.alpha || 0.7));
+  const water = hasWater
+    ? `<path d="M8,${La.toFixed(1)} V130 H104 V${Lb.toFixed(1)} H76 V106 H36 V${La.toFixed(1)} Z" fill="${fill}" opacity="${alpha}"/>
+       <path d="M8,${La.toFixed(1)} V130 H104 V${Lb.toFixed(1)} H76 V106 H36 V${La.toFixed(1)} Z" fill="url(#gLiqShade)"/>
+       <line x1="9" y1="${La.toFixed(1)}" x2="35" y2="${La.toFixed(1)}" stroke="#ffffff" stroke-width="1.6" opacity=".85"/>
+       <line x1="77" y1="${Lb.toFixed(1)}" x2="103" y2="${Lb.toFixed(1)}" stroke="#ffffff" stroke-width="1.6" opacity=".85"/>`
+    : '';
+  /* 刻度：两腿各每 10 份一条短刻线（40 份满） */
+  const ticks = [0, 10, 20, 30, 40].map(k => {
+    const y = 130 - k * 2.8;
+    return `<line x1="8" y1="${y.toFixed(1)}" x2="15" y2="${y.toFixed(1)}" stroke="#a9c1d6" stroke-width=".8" opacity=".75"/>
+      <line x1="97" y1="${y.toFixed(1)}" x2="104" y2="${y.toFixed(1)}" stroke="#a9c1d6" stroke-width=".8" opacity=".75"/>`;
+  }).join('');
+  const gasBox = (x1, x2, top, bot, label, amt, tint) => {
+    if (bot - top < 1.2 || !(parseFloat(amt) > 0.05)) return '';
+    const cx = (x1 + x2) / 2, mid = (top + bot) / 2;
+    return `<rect x="${x1}" y="${top.toFixed(1)}" width="${x2 - x1}" height="${(bot - top).toFixed(1)}" fill="${tint}" opacity=".72"/>
+      <line x1="${x1}" y1="${bot.toFixed(1)}" x2="${x2}" y2="${bot.toFixed(1)}" stroke="#ffffff" stroke-width="1.4" opacity=".8"/>
+      ${bot - top > 16 ? `<text x="${cx}" y="${(mid - 2).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="#2f6b93">${label}</text>
+      <text x="${cx}" y="${(mid + 8).toFixed(1)}" text-anchor="middle" font-size="6.6" fill="#4a7d9e">${amt}</text>` : ''}`;
+  };
+  const gasMask = (x1, x2, bot) => (bot - 10 < 1.2 ? '' : `<rect x="${x1}" y="10" width="${x2 - x1}" height="${(bot - 10).toFixed(1)}" fill="url(#gGlass)" opacity=".28"/>`);
+  /* 尖嘴 + 旋塞：两腿口各一个，出口朝上 */
+  const tip = (cx, on) => `<g>
+    <path d="M${cx - 5},6 L${cx + 5},6 L${cx + 2},-2 L${cx - 2},-2 Z" fill="#e6f1fb" stroke="#9fb5cb" stroke-width="1.1"/>
+    <rect x="${cx - 7}" y="${on ? 4 : 3}" width="14" height="4" rx="1.6" fill="#c9a97e" stroke="#a8875c" stroke-width=".7"/>
+  </g>`;
+  /* 通电时两腿气泡上浮 */
+  const bubs = v.wElyOn ? [0, 1, 2, 3].map(i => `<circle class="bub" cx="${16 + i * 5.2}" cy="${(La - 6 - i * 3).toFixed(1)}" r="${(1.5 + (i % 2) * .6).toFixed(1)}" fill="#ffffff" opacity="0" style="animation-delay:${(-i * .27).toFixed(2)}s"/>`).join('')
+    + [0, 1, 2, 3].map(i => `<circle class="bub" cx="${84 + i * 5.2}" cy="${(Lb - 6 - i * 3).toFixed(1)}" r="${(1.5 + (i % 2) * .6).toFixed(1)}" fill="#ffffff" opacity="0" style="animation-delay:${(-i * .27 - .13).toFixed(2)}s"/>`).join('') : '';
+  const tag = (cx, label, amt, col) => (amt > 0.05
+    ? `<text x="${cx}" y="-24" text-anchor="middle" font-size="7.2" font-weight="700" fill="${col}">${label}</text>
+       <text x="${cx}" y="-15" text-anchor="middle" font-size="6.4" fill="#8fb4d2">${amt.toFixed(1)} 份</text>`
+    : '');
+  return `<g>
+    ${water}
+    ${gasMask(8, 36, La)}${gasMask(76, 104, Lb)}
+    ${ticks}
+    ${tip(22, v.wElyOn)}${tip(90, v.wElyOn)}
+    ${tag(22, 'H₂（阴极 −）', w.h2, '#5aa9d8')}${tag(90, 'O₂（阳极 ＋）', w.o2, '#e08b78')}
+    ${bubs}
+  </g>`;
+}
+
 function vesselSVG(v) {
   const G = VESSELS[v.kind];
   const st = liquidStyle(v);
@@ -251,7 +307,7 @@ function vesselSVG(v) {
       return `<circle cx="${39 + p[0]}" cy="${42 + p[1]}" r="2.6" fill="${col}" stroke="#a89373" stroke-width=".5"/>`;
     }).join('')}</g>` : ''}
   </g>` : ''}
-  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : (lg ? `
+  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : v.kind === 'uwater' ? uwatSVG(v, G) : (lg ? `
     <path class="liq" data-fill="${st.note || ''}" d="${lg.d}" fill="${st.fill}" opacity="${st.alpha}"/>
     <path d="${lg.d}" fill="url(#gLiqShade)"/>
     <line x1="${(lg.x1 + 2).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(lg.x2 - 2).toFixed(1)}" y2="${topY.toFixed(1)}"
@@ -1010,7 +1066,7 @@ function renderInspector() {
       <div class="kv"><span class="k">视线</span><span class="v">${rd.eye === 'level' ? '凹液面最低处与视线相平（正确）'
         : (rd.eye === 'up' ? '仰视：读数偏小 ' + Math.abs(rd.err) + ' mL' : '俯视：读数偏大 ' + rd.err + ' mL')}</span></div>`;
     })() : ''}
-    ${v.vol > 0.5 && v.kind !== 'fsep' ? `<div class="kv"><span class="k">溶液浓度</span><span class="v">${(v.conc || 1).toFixed(1)} mol/L</span></div>` : ''}
+    ${v.vol > 0.5 && v.kind !== 'fsep' && v.kind !== 'uwater' ? `<div class="kv"><span class="k">溶液浓度</span><span class="v">${(v.conc || 1).toFixed(1)} mol/L</span></div>` : ''}
     ${v.kind === 'cflask' ? (() => {
       const c = flaskConc(v);
       return `<div class="kv"><span class="k">刻度线</span><span class="v">100 mL（瓶颈上唯一一条）</span></div>
@@ -1035,7 +1091,7 @@ function renderInspector() {
     ${v.phTest ? `<div class="kv"><span class="k">pH 试纸</span><span class="v"><i style="display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:5px;background:${v.phTest.fill}"></i>≈ ${v.phTest.ph}（${v.phTest.name}）</span></div>` : ''}
     ${(() => {
       const els = electrodesOf(v);
-      if (!els.length) return '';
+      if (!els.length || v.kind === 'uwater') return '';
       const e = v.ely || { t: 0, cl2: 0, cu: 0 };
       return `<div class="kv"><span class="k">插入电极</span><span class="v">${els.length} 支（左 − 阴极 / 右 ＋ 阳极）</span></div>
       <div class="kv"><span class="k">直流电源</span><span class="v">${powerOn() ? '已就位' : '未放置'}</span></div>
@@ -1044,6 +1100,18 @@ function renderInspector() {
       <div class="kv"><span class="k">阳极 Cl₂</span><span class="v">${num(e.cl2, 1)}（黄绿色气泡）</span></div>
       <div class="kv"><span class="k">阴极 Cu</span><span class="v">${num(e.cu, 1)}（红色固体）</span></div>` : ''}`;
     })()}
+    ${v.kind === 'uwater' ? (() => {
+      const w = v.wely || { t: 0, h2: 0, o2: 0 };
+      const els = electrodesOf(v);
+      return `<div class="kv"><span class="k">插入电极</span><span class="v">${els.length} 支（左 − / 右 ＋）</span></div>
+      <div class="kv"><span class="k">直流电源</span><span class="v">${powerOn() ? '已就位' : '未放置'}</span></div>
+      <div class="kv"><span class="k">电源状态</span><span class="v">${v.wElyOn ? '⚡ 正在通电电解' : '未通电'}</span></div>
+      <div class="kv"><span class="k">通电时间</span><span class="v">${num(w.t, 0)} s</span></div>
+      <div class="kv"><span class="k">阴极 H₂</span><span class="v">${num(w.h2, 1)} 份${v.gasTested && v.gasTested.h2 ? '（已检验：氢气）' : ''}</span></div>
+      <div class="kv"><span class="k">阳极 O₂</span><span class="v">${num(w.o2, 1)} 份${v.gasTested && v.gasTested.o2 ? '（已检验：氧气）' : ''}</span></div>
+      <div class="kv"><span class="k">体积比</span><span class="v">${w.o2 > 0.2 ? (w.h2 / w.o2).toFixed(2) + ' : 1' + (Math.abs(w.h2 / w.o2 - 2) < 0.15 ? '（≈ 2 : 1）' : '') : '尚无氧气'}</span></div>
+      ${v.welyFull ? '<div class="kv warn"><span class="k">⚠ 提示</span><span class="v">两腿气体已收满，先开旋塞放出气体或检验后再继续</span></div>' : ''}`;
+    })() : ''}
     ${(() => {
       const g = galvanicSetup();
       if (!g.ok || (g.znV !== v && g.cuV !== v)) return '';
@@ -1076,7 +1144,7 @@ function renderInspector() {
       ${rp.fake.length ? `<div class="kv warn"><span class="k">⚠ 假象</span><span class="v">${rp.fake.join('；')}</span></div>` : ''}`;
     })()}
     <div class="insp-actions">
-      ${inCell ? '' : (v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`)}
+      ${inCell || v.kind === 'uwater' ? '' : (v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`)}
       ${v.kind === 'spoon' ? `<button class="btn sm primary" data-act="igniteAir">🔥 在空气中点燃</button>` : ''}
       ${v.kind === 'gasjar' && !v.inverted ? `<button class="btn sm primary" data-act="topple">🔄 倒扣进水里（排水法）</button>` : ''}
       ${v.kind === 'gasjar' && !v.inverted ? `<button class="btn sm" data-act="cover">${v.covered ? '🪟 移开玻璃片' : '🪟 盖玻璃片'}</button>` : ''}
@@ -1086,7 +1154,7 @@ function renderInspector() {
       ${v.kind === 'funnel' && v.paper ? `<button class="btn sm primary" data-act="filter">🚰 过滤</button>` : ''}
       ${v.gas || v.gasType ? `<button class="btn sm" data-act="smstick">🕯 插入带火星木条</button>` : ''}
       ${v.vol > 0.5 ? `<button class="btn sm" data-act="ph">🧪 pH 试纸</button>` : ''}
-      ${inCell ? '' : (v.kind !== 'funnel' && v.kind !== 'burette' && v.kind !== 'cflask' && v.kind !== 'cylinder' && v.kind !== 'fsep' ? `<button class="btn sm" data-act="qadd" data-id="hno3">＋稀硝酸</button>
+      ${inCell || v.kind === 'uwater' ? '' : (v.kind !== 'funnel' && v.kind !== 'burette' && v.kind !== 'cflask' && v.kind !== 'cylinder' && v.kind !== 'fsep' ? `<button class="btn sm" data-act="qadd" data-id="hno3">＋稀硝酸</button>
       <button class="btn sm" data-act="qadd" data-id="agno3">＋AgNO₃</button>
       <button class="btn sm" data-act="qadd" data-id="bacl2">＋BaCl₂</button>` : '')}
       ${v.kind === 'burette' ? `<button class="btn sm primary" data-act="bfill" data-id="naoh">装 NaOH 标准液</button>
@@ -1097,9 +1165,14 @@ function renderInspector() {
       <button class="btn sm" data-act="tit" data-n="5">滴 5 滴</button>
       <button class="btn sm" data-act="tit" data-n="1">滴 1 滴</button>
       <button class="btn sm" data-act="tit" data-n="0.5">加半滴</button>` : ''}
-      ${electrodesOf(v).length >= 2 ? `<button class="btn sm primary" data-act="ely" data-sec="10">⚡ 电解 10 s</button>
+      ${v.kind !== 'uwater' && electrodesOf(v).length >= 2 ? `<button class="btn sm primary" data-act="ely" data-sec="10">⚡ 电解 10 s</button>
       <button class="btn sm" data-act="ely" data-sec="30">⚡ 电解 30 s</button>
       <button class="btn sm" data-act="elyStop">⏹ 断开电源</button>` : ''}
+      ${v.kind === 'uwater' ? `<button class="btn sm primary" data-act="wely" data-sec="10">⚡ 通电 10 s</button>
+      <button class="btn sm" data-act="wely" data-sec="30">⚡ 通电 30 s</button>
+      <button class="btn sm" data-act="welyStop">⏹ 断开电源</button>
+      <button class="btn sm" data-act="wtest" data-gas="h2">🕯 点燃检验 H₂</button>
+      <button class="btn sm" data-act="wtest" data-gas="o2">🪵 带火星木条检验 O₂</button>` : ''}
       ${(() => {
         const g = galvanicSetup();
         if (!g.ok || g.znV !== v) return '';
@@ -1135,6 +1208,8 @@ function renderInspector() {
         ? '<b>负极</b>（锌片插在 ZnSO₄ 里）。锌比铜活泼，<b>Zn − 2e⁻ → Zn²⁺</b>，锌片不断溶解变薄，把电子交给外电路。'
         : '<b>正极</b>（铜片插在 CuSO₄ 里）。溶液中的 <b>Cu²⁺ + 2e⁻ → Cu</b>，在铜片表面析出红色铜，蓝色逐渐变浅。')
         + '两杯之间必须有<b>盐桥</b>（两头都插进液面以下）才能持续放电：K⁺ 移向铜半电池、Cl⁻ 移向锌半电池，中和两侧积累的电荷。'
+      : v.kind === 'uwater'
+      ? '电解器（U 形管）用来<b>电解水</b>：两腿各插一支石墨电极、接上直流电源后通电。阴极（接 −）收 <b>H₂</b>、阳极（接 ＋）收 <b>O₂</b>，气体把两腿液面往下压，读数看腿上的刻度。收满后开尖嘴旋塞检验：<b>点燃有淡蓝色火焰（或爆鸣声）</b>的是氢气；<b>带火星木条复燃</b>的是氧气。两条腿气柱高度比应当稳定在 <b>2 : 1</b>。'
       : v.kind === 'cflask'
       ? '容量瓶<b>只用来配制确定浓度的溶液</b>，不能加热、不能长期存放、更不能直接溶解固体。加水到<b>接近</b>刻度线后改用<b>胶头滴管</b>逐滴加到<b>凹液面最低处与刻度线相切</b>，然后盖塞<b>倒转摇匀</b>。定容时<b>仰视</b>刻度线会加水偏多，浓度<b>偏低</b>；<b>俯视</b>则加少，浓度<b>偏高</b>。'
       : v.kind === 'spoon'
@@ -1584,6 +1659,27 @@ function bindInsp(box, v) {
       if (act === 'elyStop') {
         electrolyzeStop(v);
         logIt('', '断开电源：两极不再冒气泡，析出的铜留在电极上');
+        renderChem(); renderInspector();
+      }
+      if (act === 'wely') {
+        const r = waterEly(v, +b.dataset.sec || 10);
+        if (r.err === 'need_electrode') { toast('U 形管两腿各要插一支石墨电极'); return; }
+        if (r.err === 'no_power') { toast('先从器材库取一个直流电源'); return; }
+        if (r.err === 'no_liq') { toast('先往电解器里加水'); return; }
+        if (r.err === 'no_water') { toast('电解器里要装蒸馏水'); return; }
+        if (r.err === 'full') { toast('两腿气体已收满：先开旋塞放出或检验气体'); return; }
+        if (r.full) logIt('hot', '两腿气体都收满了：<b>阴极 H₂ 40 份、阳极 O₂ 20 份</b>，气柱高度正好 2 : 1', 'V(H₂) : V(O₂) = 2 : 1');
+        renderChem(); renderInspector();
+      }
+      if (act === 'welyStop') {
+        waterElyStop(v);
+        logIt('', '断开电源：两腿不再冒气泡，已收集的 H₂、O₂ 留在尖嘴下方');
+        renderChem(); renderInspector();
+      }
+      if (act === 'wtest') {
+        const r = waterGasTest(v, b.dataset.gas === 'o2' ? 'o2' : 'h2');
+        if (r.err === 'no_gas') { toast('先通电一段时间收集气体'); return; }
+        if (r.err === 'low') { toast(b.dataset.gas === 'o2' ? '氧气还太少，再通电一会儿' : '氢气还太少，再通电一会儿'); return; }
         renderChem(); renderInspector();
       }
       if (act === 'gv') {

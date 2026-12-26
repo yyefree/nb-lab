@@ -46,6 +46,10 @@ const VESSELS = {
   burette: { name: '滴定管', w: 30, h: 210, cap: 50, levelH: 150, baseY: 190,
     inner: 'M11,14 H19 V188 L15,206 L11,188 Z',
     outer: 'M9,8 H21 V188 L15,206 L9,188' },
+  /* 电解器（U 形管）：两腿竖直、底部连通，两腿口各有尖嘴与旋塞；通电后两腿分别收集 H₂ 和 O₂ */
+  uwater: { name: '电解器（U 形管）', w: 112, h: 142, cap: 60, levelH: 60, baseY: 136,
+    inner: 'M8,10 V130 H104 V10 H76 V106 H36 V10 Z',
+    outer: 'M2,4 V136 H110 V4 H70 V100 H42 V4' },
   /* 容量瓶：平底瓶身 + 细长颈，全瓶只有一条 100 mL 刻度线（在瓶颈上） */
   cflask: { name: '容量瓶', w: 82, h: 156, cap: 100, levelH: 120, baseY: 152,
     inner: 'M29,12 H53 V34 L68,70 Q74,80 74,96 V142 Q74,152 66,152 H16 Q8,152 8,142 V96 Q8,80 14,70 L29,34 Z',
@@ -147,6 +151,11 @@ function liquidGeom(kind, topY) {
     /* 容量瓶：只画一个大矩形，真正形状由视图层用瓶颈内壁 clipPath 剪裁 */
     const t = clamp(topY, 12, 148);
     return { d: `M8,${t.toFixed(1)} H74 V148 H8 Z`, x1: 8, x2: 74 };
+  }
+  if (kind === 'uwater') {
+    /* 电解器：两腿 + 底部连通，同一液面高度（收气时由视图层按两腿各自气柱另画） */
+    const t = clamp(topY, 12, 128);
+    return { d: `M8,${t.toFixed(1)} V130 H104 V${t.toFixed(1)} H76 V106 H36 V${t.toFixed(1)} Z`, x1: 8, x2: 104 };
   }
   if (kind === 'cylinder') {
     const t = clamp(topY, 14, 134);
