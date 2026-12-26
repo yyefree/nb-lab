@@ -876,5 +876,103 @@ function electrolyzeStop(v) {
   return { ok: true };
 }
 
-export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, gasDeliver, has, igniteAir, ionReport,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, pourUpper, react, settleLayers, shakeExtract, stir, suck };
+/* ===================== 原电池：铜锌双液电池 + 盐桥 ===================== */
+/* 某容器里插着的金属片（锌片 / 铜片），判据与电极一致：片子下沿要伸进容器口以下 */
+function platesOf(v) {
+  if (!v || !VESSELS[v.kind]) return [];
+  const G = geomOf(v);
+  const x0 = v.x + 6, x1 = v.x + G.w - 6, yTop = v.y + 8, yBottom = v.y + G.h + 24;
+  return C.items.filter(o => {
+    if (o.kind !== 'znplate' && o.kind !== 'cuplate') return false;
+    const OG = geomOf(o);
+    const cx = o.x + OG.w / 2, bottom = o.y + OG.baseY;
+    return cx > x0 && cx < x1 && bottom > yTop && bottom <= yBottom;
+  }).sort((a, b) => a.x - b.x);
+}
+function plateIn(v, kind) { return platesOf(v).find(p => p.kind === kind) || null; }
+
+/* 盐桥的两条腿是否分别落进 a、b 两个容器里（腿要伸到液面以下才算接通） */
+function bridgeInto(sb, v) {
+  if (!sb || !v || !VESSELS[v.kind]) return false;
+  const SG = geomOf(sb), VG = geomOf(v);
+  const legs = [sb.x + 7, sb.x + SG.w - 7];
+  const low = sb.y + SG.baseY;
+  const ratio = Math.max(0, Math.min(1, (v.vol || 0) / VG.cap));
+  const surf = v.y + VG.baseY - VG.levelH * ratio;      /* 液面所在的绝对 y */
+  return legs.some(lx => lx > v.x + 4 && lx < v.x + VG.w - 4)
+    && low > surf && low <= v.y + VG.h + 20;
+}
+
+/* 电动势：标准 1.10 V，按 Nernst 方程随两侧离子浓度比微调（Cu²⁺ 越浓、Zn²⁺ 越稀，电动势越大） */
+function galvanicEmf(a, b) {
+  const cn = Math.max(0.01, (a.solutes.znso4 || 0) / Math.max(1, a.vol));
+  const cc = Math.max(0.01, (b.solutes.cuso4 || 0) / Math.max(1, b.vol));
+  const e = 1.10 + 0.0296 * Math.log10(cc / cn);
+  return +Math.max(0.2, Math.min(1.6, e)).toFixed(2);
+}
+
+/* 寻找整套装置：一个"锌半电池"（锌片 + ZnSO₄）、一个"铜半电池"（铜片 + CuSO₄）、中间由盐桥连通 */
+function galvanicSetup() {
+  const cells = C.items.filter(v => VESSELS[v.kind]);
+  const znV = cells.find(v => plateIn(v, 'znplate') && (v.solutes.znso4 || 0) > 0.4
+    && !(plateIn(v, 'cuplate') && (v.solutes.cuso4 || 0) > 0.4));
+  const cuV = cells.find(v => plateIn(v, 'cuplate') && (v.solutes.cuso4 || 0) > 0.4
+    && v !== znV && !(plateIn(v, 'znplate') && (v.solutes.znso4 || 0) > 0.4));
+  if (!znV || !cuV) {
+    const znP = cells.some(v => plateIn(v, 'znplate')), cuP = cells.some(v => plateIn(v, 'cuplate'));
+    const znL = cells.some(v => (v.solutes.znso4 || 0) > 0.4);
+    const cuL = cells.some(v => (v.solutes.cuso4 || 0) > 0.4);
+    let why = 'need_two_cells';
+    if (!znP) why = 'no_zn';
+    else if (!cuP) why = 'no_cu';
+    else if (!znL) why = 'no_zn_liq';
+    else if (!cuL) why = 'no_cu_liq';
+    return { ok: false, err: why };
+  }
+  const sb = C.items.find(o => o.kind === 'saltbridge' && bridgeInto(o, znV) && bridgeInto(o, cuV));
+  if (!sb) return { ok: false, err: 'no_bridge', znV, cuV };
+  return { ok: true, znV, cuV, sb, znPlate: plateIn(znV, 'znplate'), cuPlate: plateIn(cuV, 'cuplate'),
+    emf: galvanicEmf(znV, cuV) };
+}
+
+/* 放电一段时间（秒）：Zn − 2e⁻ → Zn²⁺（负极溶解）/ Cu²⁺ + 2e⁻ → Cu（正极析出） */
+function galvanize(sec) {
+  const s = galvanicSetup();
+  if (!s.ok) return { err: s.err };
+  const a = s.znV, b = s.cuV;
+  const cu0 = b.solutes.cuso4 || 0;
+  if (cu0 < 0.02) { b.cellDone = true; return { err: 'spent' }; }
+  const ss = Math.max(1, Math.min(120, +sec || 10));
+  const n = Math.min(cu0, ss * 0.14);        /* 每秒约 0.14 单位 CuSO₄ 被还原 */
+  b.solutes.cuso4 = cu0 - n;
+  if (b.solutes.cuso4 < 0.02) delete b.solutes.cuso4;
+  a.solutes.znso4 = (a.solutes.znso4 || 0) + n;
+  s.znPlate.dissolved = (s.znPlate.dissolved || 0) + n;   /* 锌片越用越薄 */
+  s.cuPlate.grown = (s.cuPlate.grown || 0) + n;           /* 铜片表面越积越厚 */
+  if (!b.cell) b.cell = { t: 0, zn: 0, cu: 0, e: 0, i: 0 };
+  const c = b.cell;
+  c.t += ss; c.zn += n; c.cu += n;
+  c.e = galvanicEmf(a, b);
+  c.i = +(c.e / 12 * 1000).toFixed(0);      /* 外电路取 10 Ω，电池内阻约 2 Ω */
+  b.cellOn = true;
+  if (!b.cellLogged) {
+    b.cellLogged = true;
+    logIt('hot', '<b>原电池</b>没有外接电源，靠 <b>Zn 与 Cu 的活泼性差异</b>自发产生电流：电子从锌片经导线流向铜片',
+      'Zn − 2e⁻ → Zn²⁺（负极，氧化）');
+    logIt('', '<b>负极（锌片）</b>：Zn − 2e⁻ → Zn²⁺，锌片不断溶解变薄，ZnSO₄ 浓度升高', 'Zn − 2e⁻ → Zn²⁺');
+    logIt('precip', '<b>正极（铜片）</b>：Cu²⁺ + 2e⁻ → Cu，铜片表面析出红色铜、逐渐变厚，蓝色变浅', 'Cu²⁺ + 2e⁻ → Cu');
+    logIt('', '<b>盐桥</b>：K⁺ 移向铜半电池、Cl⁻ 移向锌半电池，中和两侧积累的电荷，使电流持续', '总反应：Zn + Cu²⁺ → Zn²⁺ + Cu');
+  }
+  logIt('', `继续放电 ${ss} s：电动势 ${c.e} V、电流约 ${c.i} mA，已溶解 Zn ${num(c.zn, 1)} 份、析出 Cu ${num(c.cu, 1)} 份`);
+  const done = !((b.solutes.cuso4 || 0) > 0.02);
+  if (done) b.cellDone = true;
+  return { ok: true, sec: ss, e: c.e, i: c.i, zn: +c.zn.toFixed(2), cu: +c.cu.toFixed(2),
+    left: +((b.solutes.cuso4) || 0).toFixed(2), t: +c.t.toFixed(0), done };
+}
+function galvanicStop() {
+  C.items.forEach(v => { if (v.cellOn) { v.cellOn = false; v.cellStop = true; } });
+  return { ok: true };
+}
+
+export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
+  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck };

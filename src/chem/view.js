@@ -1,6 +1,6 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
 import { PROD, SP } from './data.js';
-import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, ionReport, pipDeliver, pipFill, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
+import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -23,6 +23,18 @@ const GLASS_DEFS = `
   <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#e8eef5"/>
     <stop offset="1" stop-color="#b9c9d9"/>
+  </linearGradient>
+  <linearGradient id="gZinc" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#aeb9c4"/>
+    <stop offset=".35" stop-color="#dfe7ee"/>
+    <stop offset=".7" stop-color="#b6c1cc"/>
+    <stop offset="1" stop-color="#96a2ae"/>
+  </linearGradient>
+  <linearGradient id="gCopper" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#9e4f2c"/>
+    <stop offset=".35" stop-color="#d98c5c"/>
+    <stop offset=".7" stop-color="#b96540"/>
+    <stop offset="1" stop-color="#8d4326"/>
   </linearGradient>
   <radialGradient id="gGlow">
     <stop offset="0" stop-color="#ffc357" stop-opacity=".55"/>
@@ -317,6 +329,67 @@ function batterySVG(v) {
     <circle cx="${G.w - 26}" cy="${G.h - 16}" r="6.5" fill="#2b3b48" stroke="#16222c" stroke-width="1.2"/>
     <text x="${G.w - 26}" y="${G.h - 12}" text-anchor="middle" font-size="9" fill="#cfe0ec">−</text>
     <text x="${G.w / 2}" y="${G.h - 3}" text-anchor="middle" font-size="7.5" fill="#7c8b99">直流电源</text>
+  </g>`;
+}
+
+/* 锌片：银灰色金属片，放电时不断溶解变薄（按 dissolved 收窄并出现锯齿蚀边） */
+function znplateSVG(v) {
+  const G = RIG.znplate;
+  const eat = Math.min(1, (v.dissolved || 0) / 16);          /* 0→1 溶解程度 */
+  const inset = 1 + 4.5 * eat;                                /* 两侧各蚀去一点 */
+  const notch = eat > .35 ? `<path d="M${2 + inset},${G.h - 46} l3,-4 l-3,-4 l3,-4 l-3,-4 l3,-4" stroke="#8d98a4" stroke-width="1" fill="none" opacity=".9"/>` : '';
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="5" y="0" width="4" height="10" rx="1.6" fill="#b9c4cf" stroke="#8d98a4" stroke-width=".7"/>
+    <path d="M${inset},10 H${G.w - inset} V${G.h - 8} Q${G.w - inset},${G.h - 2} ${G.w / 2},${G.h - 2} Q${inset},${G.h - 2} ${inset},${G.h - 8} Z"
+      fill="url(#gZinc)" stroke="#7f8b97" stroke-width="1"/>
+    <path d="M${inset + 2},16 V${G.h - 16}" stroke="#eef3f8" stroke-width="1.4" opacity=".7"/>
+    ${notch}
+    <text x="${G.w / 2}" y="${G.h + 11}" text-anchor="middle" font-size="8" fill="#8f99a4">Zn</text>
+  </g>`;
+}
+/* 铜片：紫红色金属片，正极上析出的铜让它表面越来越厚、颜色更深 */
+function cuplateSVG(v) {
+  const G = RIG.cuplate;
+  const g = Math.min(1, (v.grown || 0) / 16);
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="5" y="0" width="4" height="10" rx="1.6" fill="#b9c4cf" stroke="#8d98a4" stroke-width=".7"/>
+    <rect x="1" y="10" width="${G.w - 2}" height="${G.h - 12}" rx="2" fill="url(#gCopper)" stroke="#8a4a26" stroke-width="1"/>
+    <path d="M3,16 V${G.h - 8}" stroke="#e8a071" stroke-width="1.4" opacity=".75"/>
+    ${g > .05 ? `<rect x="1" y="10" width="${G.w - 2}" height="${G.h - 12}" rx="2" fill="#a8422a" opacity="${(0.15 + 0.6 * g).toFixed(2)}"/>` : ''}
+    <text x="${G.w / 2}" y="${G.h + 11}" text-anchor="middle" font-size="8" fill="#8f99a4">Cu</text>
+  </g>`;
+}
+/* 盐桥：倒 U 形玻璃管，管内淡黄 KCl 溶液 + 两侧离子迁移箭头 */
+function saltbridgeSVG(v) {
+  const G = RIG.saltbridge;
+  const on = !!v.live;
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <path d="M8,${G.baseY} V20 A14,14 0 0 1 36,20 H${G.w - 36} A14,14 0 0 1 ${G.w - 8},20 V${G.baseY}"
+      fill="none" stroke="#cfe0ef" stroke-width="11" stroke-linecap="round" opacity=".55"/>
+    <path d="M8,${G.baseY} V20 A14,14 0 0 1 36,20 H${G.w - 36} A14,14 0 0 1 ${G.w - 8},20 V${G.baseY}"
+      fill="none" stroke="#e8dfae" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M8,${G.baseY} V20 A14,14 0 0 1 36,20 H${G.w - 36} A14,14 0 0 1 ${G.w - 8},20 V${G.baseY}"
+      fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".55"/>
+    ${on ? `<text x="24" y="14" text-anchor="middle" font-size="7.5" fill="#c07f2a">Cl⁻←</text>
+    <text x="${G.w - 24}" y="14" text-anchor="middle" font-size="7.5" fill="#c07f2a">→K⁺</text>` : ''}
+    <text x="${G.w / 2}" y="${G.baseY + 12}" text-anchor="middle" font-size="8" fill="#8f99a4">盐桥（KCl）</text>
+  </g>`;
+}
+/* 电流表：表盘 + 指针，指针偏向哪边就表示电流往哪边走 */
+function galvSVG(v) {
+  const G = RIG.galv;
+  const on = !!v.live;
+  const ang = on ? -26 : 0;      /* 指针偏转角度 */
+  return `<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.h / 2})">
+    <rect x="3" y="6" width="${G.w - 6}" height="${G.h - 12}" rx="7" fill="#f2f5f8" stroke="#8d98a4" stroke-width="1.6"/>
+    <path d="M14,${G.h - 18} A${G.w / 2 - 14},${G.h - 26} 0 0 1 ${G.w - 14},${G.h - 18}" fill="none" stroke="#c3ccd6" stroke-width="1.2"/>
+    <text x="16" y="${G.h - 20}" font-size="7" fill="#8f99a4">−</text>
+    <text x="${G.w - 20}" y="${G.h - 20}" font-size="7" fill="#8f99a4">＋</text>
+    <line x1="${G.w / 2}" y1="${G.h - 18}" x2="${G.w / 2 + Math.sin(ang * Math.PI / 180) * 26}" y2="${G.h - 18 - Math.cos(ang * Math.PI / 180) * 26}"
+      stroke="${on ? '#c0392b' : '#6d7885'}" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="${G.w / 2}" cy="${G.h - 18}" r="2.4" fill="#6d7885"/>
+    <text x="${G.w / 2}" y="20" text-anchor="middle" font-size="9" fill="#5c6b7a" font-family="monospace">${on ? 'G' : 'G'}</text>
+    <text x="${G.w / 2}" y="${G.h - 3}" text-anchor="middle" font-size="7.5" fill="#7c8b99">电流表</text>
   </g>`;
 }
 
@@ -630,7 +703,13 @@ const BENCH = `
 
 function renderChem() {
   const svg = $('#chem-svg');
-  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  /* 原电池是否处于放电状态：盐桥与电流表据此点亮 */
+  const gv = galvanicSetup();
+  C.items.forEach(o => {
+    if (o.kind === 'saltbridge') o.live = !!gv.ok;
+    if (o.kind === 'galv') o.live = !!gv.ok && !!(gv.cuV && gv.cuV.cellOn);
+  });
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' || v.kind === 'galv' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' || v.kind === 'znplate' || v.kind === 'cuplate' || v.kind === 'saltbridge' ? 2 : v.kind === 'stopper' ? 2 : 1);
   const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
   const body = C.items.length
     ? ordered.map(v => {
@@ -648,6 +727,10 @@ function renderChem() {
         if (v.kind === 'pipette') return pipetteSVG(v);
         if (v.kind === 'electrode') return electrodeSVG(v);
         if (v.kind === 'battery') return batterySVG(v);
+        if (v.kind === 'znplate') return znplateSVG(v);
+        if (v.kind === 'cuplate') return cuplateSVG(v);
+        if (v.kind === 'saltbridge') return saltbridgeSVG(v);
+        if (v.kind === 'galv') return galvSVG(v);
         if (v.kind === 'spoon') return spoonSVG(v);
         return vesselSVG(v);
       }).join('')
@@ -851,6 +934,51 @@ function renderInspector() {
           <button class="btn sm" data-act="condClear">断开</button>
           <button class="btn sm danger" data-act="remove">移出台面</button>
         </div>`;
+    } else if (rk === 'znplate' || rk === 'cuplate') {
+      const isZn = rk === 'znplate';
+      const host = C.items.find(o => VESSELS[o.kind] && platesOf(o).some(p => p.id === v.id));
+      const g = galvanicSetup();
+      const inCell = g.ok && (isZn ? g.znPlate === v : g.cuPlate === v);
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">${isZn ? '锌片' : '铜片'}</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">位置</span><span class="v">${host ? '插在' + nameOf(host.kind) + ' #' + host.id + ' 的溶液里' : '放在台面上'}</span></div>
+        <div class="kv"><span class="k">角色</span><span class="v">${isZn ? '负极（较活泼，失电子被氧化）' : '正极（较不活泼，Cu²⁺ 在此得电子）'}</span></div>
+        ${isZn ? `<div class="kv"><span class="k">已溶解</span><span class="v">${num(v.dissolved || 0, 1)} 份（片子变薄）</span></div>`
+               : `<div class="kv"><span class="k">已析出铜</span><span class="v">${num(v.grown || 0, 1)} 份（表面变厚）</span></div>`}
+        <div class="kv"><span class="k">构成原电池</span><span class="v">${inCell ? '是（两杯 + 盐桥已连通）' : '否'}</span></div>
+        <div class="hint-box"><b>${isZn ? '锌' : '铜'}片要插进对应的电解质溶液里</b>：锌片插进 ZnSO₄ 溶液（负极）、铜片插进 CuSO₄ 溶液（正极），两个烧杯之间架一支<b>盐桥</b>，再用导线把两片金属连起来（本实验用电流表代表外电路）。</div>
+        <div class="insp-actions">
+          <button class="btn sm" data-act="rotate">旋转 15°</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'saltbridge') {
+      const g = galvanicSetup();
+      const linked = g.ok;
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">盐桥</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">管内</span><span class="v">饱和 KCl 溶液（琼脂凝固）</span></div>
+        <div class="kv"><span class="k">连接状态</span><span class="v">${linked ? '两端已分别插进两个半电池' : '未连通'}</span></div>
+        <div class="kv"><span class="k">离子迁移</span><span class="v">${linked ? 'K⁺ → 铜半电池，Cl⁻ → 锌半电池' : '—'}</span></div>
+        <div class="hint-box">盐桥把两个半电池<b>连通</b>而不让两种溶液直接混合：负极区积累的 Zn²⁺ 正电荷由 Cl⁻ 中和，正极区消耗 Cu²⁺ 留下的负电荷由 K⁺ 中和。<b>没有盐桥，电流会立刻停止</b>。拖到两个烧杯之间，让两头都插进液面以下。</div>
+        <div class="insp-actions">
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'galv') {
+      const g = galvanicSetup();
+      const c = g.ok ? g.cuV.cell : null;
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">电流表</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">装置</span><span class="v">${g.ok ? '已接入原电池外电路' : '未构成回路'}</span></div>
+        <div class="kv"><span class="k">读数</span><span class="v">${c && g.cuV.cellOn ? num(c.i, 0) + ' mA' : '0 mA（指针居中）'}</span></div>
+        <div class="kv"><span class="k">指针偏转</span><span class="v">${c && g.cuV.cellOn ? '偏向正极一侧，说明电子由 Zn 流向 Cu' : '未偏转'}</span></div>
+        <div class="hint-box">电流表<b>串联</b>在外电路里，指针偏转方向表示电流方向。<b>电子</b>从锌片（负极）经导线流向铜片（正极），而规定的<b>电流方向</b>与电子流向相反，所以电流表读的是"正极 → 负极"的方向。</div>
+        <div class="insp-actions">
+          <button class="btn sm" data-act="rotate">旋转 15°</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
     }
     bindInsp(box, v);
     return;
@@ -863,6 +991,9 @@ function renderInspector() {
   const soli = Object.keys(v.solids).filter(k => v.solids[k] > 0.05);
   const pre = Object.keys(v.precip).filter(k => v.precip[k] > 0.02);
   const stateTxt = v.burning ? '🔥 燃烧中' : (v.boiling ? '沸腾' : (v.heating ? '加热中' : (v.temp > 40 ? '温热' : '常温')));
+  /* 该容器是否是原电池的一个半电池：是的话属性卡只保留电化学相关按钮 */
+  const gCell = galvanicSetup();
+  const inCell = gCell.ok && (gCell.znV === v || gCell.cuV === v);
 
   box.classList.add('on');
   box.innerHTML = `
@@ -913,6 +1044,21 @@ function renderInspector() {
       <div class="kv"><span class="k">阳极 Cl₂</span><span class="v">${num(e.cl2, 1)}（黄绿色气泡）</span></div>
       <div class="kv"><span class="k">阴极 Cu</span><span class="v">${num(e.cu, 1)}（红色固体）</span></div>` : ''}`;
     })()}
+    ${(() => {
+      const g = galvanicSetup();
+      if (!g.ok || (g.znV !== v && g.cuV !== v)) return '';
+      const isZn = g.znV === v;
+      const c = g.cuV.cell;
+      const on = !!g.cuV.cellOn;
+      return `<div class="kv"><span class="k">装置</span><span class="v">原电池 · ${isZn ? '<b>锌半电池（负极）</b>' : '<b>铜半电池（正极）</b>'}</span></div>
+      <div class="kv"><span class="k">盐桥</span><span class="v">已连通（KCl 饱和溶液）</span></div>
+      <div class="kv"><span class="k">电动势</span><span class="v">${g.emf} V</span></div>
+      <div class="kv"><span class="k">工作状态</span><span class="v">${on ? '🔵 正在放电（有电流）' : '开路，无电流'}</span></div>
+      ${c ? `<div class="kv"><span class="k">放电时间</span><span class="v">${num(c.t, 0)} s</span></div>
+      <div class="kv"><span class="k">电流</span><span class="v">${num(c.i, 0)} mA</span></div>
+      <div class="kv"><span class="k">负极 Zn</span><span class="v">溶解 ${num(c.zn, 1)} 份（锌片变薄）</span></div>
+      <div class="kv"><span class="k">正极 Cu</span><span class="v">析出 ${num(c.cu, 1)} 份（铜片变厚）</span></div>` : ''}`;
+    })()}
     <div class="kv"><span class="k">外观</span><span class="v">${v.kind === 'fsep'
       ? ((v.layers || []).length > 1 ? '两层液体：' + (() => { const ls = layerSummary(v); const hasOrg = ls.some(l => l.tint === '#8e4bb5' || l.tint === '#7c3fa8'); return hasOrg ? '下层紫红色（含碘）、上层褪色' : (v.settled ? '已分层' : '混浊，两层未分开'); })() : '一层液体')
       : (v.vol > 0.5 ? st.note : (gases.length ? '瓶中气体：' + gases.map(k => SP[k].n).join('、') : (soli.length ? '固体' : '空')))}</span></div>
@@ -930,7 +1076,7 @@ function renderInspector() {
       ${rp.fake.length ? `<div class="kv warn"><span class="k">⚠ 假象</span><span class="v">${rp.fake.join('；')}</span></div>` : ''}`;
     })()}
     <div class="insp-actions">
-      ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`}
+      ${inCell ? '' : (v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`)}
       ${v.kind === 'spoon' ? `<button class="btn sm primary" data-act="igniteAir">🔥 在空气中点燃</button>` : ''}
       ${v.kind === 'gasjar' && !v.inverted ? `<button class="btn sm primary" data-act="topple">🔄 倒扣进水里（排水法）</button>` : ''}
       ${v.kind === 'gasjar' && !v.inverted ? `<button class="btn sm" data-act="cover">${v.covered ? '🪟 移开玻璃片' : '🪟 盖玻璃片'}</button>` : ''}
@@ -940,9 +1086,9 @@ function renderInspector() {
       ${v.kind === 'funnel' && v.paper ? `<button class="btn sm primary" data-act="filter">🚰 过滤</button>` : ''}
       ${v.gas || v.gasType ? `<button class="btn sm" data-act="smstick">🕯 插入带火星木条</button>` : ''}
       ${v.vol > 0.5 ? `<button class="btn sm" data-act="ph">🧪 pH 试纸</button>` : ''}
-      ${v.kind !== 'funnel' && v.kind !== 'burette' && v.kind !== 'cflask' && v.kind !== 'cylinder' && v.kind !== 'fsep' ? `<button class="btn sm" data-act="qadd" data-id="hno3">＋稀硝酸</button>
+      ${inCell ? '' : (v.kind !== 'funnel' && v.kind !== 'burette' && v.kind !== 'cflask' && v.kind !== 'cylinder' && v.kind !== 'fsep' ? `<button class="btn sm" data-act="qadd" data-id="hno3">＋稀硝酸</button>
       <button class="btn sm" data-act="qadd" data-id="agno3">＋AgNO₃</button>
-      <button class="btn sm" data-act="qadd" data-id="bacl2">＋BaCl₂</button>` : ''}
+      <button class="btn sm" data-act="qadd" data-id="bacl2">＋BaCl₂</button>` : '')}
       ${v.kind === 'burette' ? `<button class="btn sm primary" data-act="bfill" data-id="naoh">装 NaOH 标准液</button>
       <button class="btn sm" data-act="bfill" data-id="hcl">装盐酸标准液</button>
       <button class="btn sm" data-act="cock">${v.cocked ? '🔒 关闭旋塞' : '🔓 打开旋塞'}</button>
@@ -954,6 +1100,13 @@ function renderInspector() {
       ${electrodesOf(v).length >= 2 ? `<button class="btn sm primary" data-act="ely" data-sec="10">⚡ 电解 10 s</button>
       <button class="btn sm" data-act="ely" data-sec="30">⚡ 电解 30 s</button>
       <button class="btn sm" data-act="elyStop">⏹ 断开电源</button>` : ''}
+      ${(() => {
+        const g = galvanicSetup();
+        if (!g.ok || g.znV !== v) return '';
+        return `<button class="btn sm primary" data-act="gv" data-sec="10">🔵 放电 10 s</button>
+      <button class="btn sm" data-act="gv" data-sec="30">🔵 放电 30 s</button>
+      <button class="btn sm" data-act="gvStop">⏹ 断开电路</button>`;
+      })()}
       ${v.kind === 'fsep' ? `<button class="btn sm primary" data-act="shake">🌀 振荡萃取</button>
       <button class="btn sm" data-act="settle">⏳ 静置分层</button>
       <button class="btn sm" data-act="lower">⬇ 放出下层液体</button>
@@ -977,7 +1130,12 @@ function renderInspector() {
       <button class="btn sm" data-act="empty">倒空洗净</button>
       <button class="btn sm danger" data-act="remove">移出台面</button>
     </div>
-    <div class="hint-box">${v.kind === 'cflask'
+    <div class="hint-box">${inCell
+      ? '这是<b>原电池</b>的一个半电池：' + (gCell.znV === v
+        ? '<b>负极</b>（锌片插在 ZnSO₄ 里）。锌比铜活泼，<b>Zn − 2e⁻ → Zn²⁺</b>，锌片不断溶解变薄，把电子交给外电路。'
+        : '<b>正极</b>（铜片插在 CuSO₄ 里）。溶液中的 <b>Cu²⁺ + 2e⁻ → Cu</b>，在铜片表面析出红色铜，蓝色逐渐变浅。')
+        + '两杯之间必须有<b>盐桥</b>（两头都插进液面以下）才能持续放电：K⁺ 移向铜半电池、Cl⁻ 移向锌半电池，中和两侧积累的电荷。'
+      : v.kind === 'cflask'
       ? '容量瓶<b>只用来配制确定浓度的溶液</b>，不能加热、不能长期存放、更不能直接溶解固体。加水到<b>接近</b>刻度线后改用<b>胶头滴管</b>逐滴加到<b>凹液面最低处与刻度线相切</b>，然后盖塞<b>倒转摇匀</b>。定容时<b>仰视</b>刻度线会加水偏多，浓度<b>偏低</b>；<b>俯视</b>则加少，浓度<b>偏高</b>。'
       : v.kind === 'spoon'
       ? '燃烧匙只能放<b>少量固体</b>。先在右侧药品库点药品加到勺里，再点「🔥 在空气中点燃」，观察火焰颜色与生成物。'
@@ -1426,6 +1584,23 @@ function bindInsp(box, v) {
       if (act === 'elyStop') {
         electrolyzeStop(v);
         logIt('', '断开电源：两极不再冒气泡，析出的铜留在电极上');
+        renderChem(); renderInspector();
+      }
+      if (act === 'gv') {
+        const r = galvanize(+b.dataset.sec || 10);
+        if (r.err === 'no_zn') { toast('要有锌片插在硫酸锌溶液里（负极）'); return; }
+        if (r.err === 'no_cu') { toast('要有铜片插在硫酸铜溶液里（正极）'); return; }
+        if (r.err === 'no_zn_liq') { toast('锌片要插进硫酸锌溶液里'); return; }
+        if (r.err === 'no_cu_liq') { toast('铜片要插进硫酸铜溶液里'); return; }
+        if (r.err === 'need_two_cells') { toast('要搭两个半电池：Zn｜ZnSO₄ 和 Cu｜CuSO₄'); return; }
+        if (r.err === 'no_bridge') { toast('两个烧杯之间要架一支盐桥（两头都插进溶液）'); return; }
+        if (r.err === 'spent') { toast('CuSO₄ 已经消耗完，原电池不能再放电了'); return; }
+        if (r.done) logIt('hot', 'CuSO₄ 全部消耗完：<b>蓝色褪去</b>，铜片表面覆满红色铜，原电池放电结束', 'Zn + Cu²⁺ → Zn²⁺ + Cu');
+        renderChem(); renderInspector();
+      }
+      if (act === 'gvStop') {
+        galvanicStop();
+        logIt('', '断开外电路：电流表指针回到 0，盐桥里不再有离子迁移，两片金属留在溶液里');
         renderChem(); renderInspector();
       }
       if (act === 'qadd') { addReagent(v, b.dataset.id); renderChem(); renderInspector(); }

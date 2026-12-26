@@ -1,5 +1,5 @@
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
-import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, has } from '../chem/engine.js';
+import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, galvanicSetup, has } from '../chem/engine.js';
 import { LAMP, VESSELS } from '../chem/geom.js';
 import { lampPlace, renderChem, setStatus } from '../chem/view.js';
 import { clamp } from '../core/util.js';
@@ -102,6 +102,54 @@ const EXPS = {
         { t:'观察左管：液面在 0 刻度，读数 0.00 mL', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) >= 49.9) },
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
+      ]},
+    { name:'原电池：铜锌双液电池 + 盐桥', tag:'九年级下 · 电化学（原电池）',
+      desc:'把锌片插进硫酸锌溶液、铜片插进硫酸铜溶液，两个烧杯之间架一支盐桥，再用导线（电流表）把两片金属连起来。锌比铜活泼，自发失电子被氧化：电子从锌片流向铜片，电流表指针偏转。负极锌片溶解变薄，正极上 Cu²⁺ 得电子析出红色铜、蓝色变浅。',
+      build(){
+        const a = addItem('beaker'); a.x = 140; a.y = 468 - VESSELS.beaker.baseY;
+        addReagent(a, 'znso4'); addReagent(a, 'znso4');
+        const b = addItem('beaker'); b.x = 320; b.y = 468 - VESSELS.beaker.baseY;
+        addReagent(b, 'cuso4'); addReagent(b, 'cuso4');
+        const zp = addItem('znplate'); zp.x = a.x + 40; zp.y = a.y - 14;
+        const cp = addItem('cuplate'); cp.x = b.x + 40; cp.y = b.y - 14;
+        const sb = addItem('saltbridge'); sb.x = 226; sb.y = 406;
+        const gv = addItem('galv'); gv.x = 470; gv.y = 468 - 62;
+        renderChem();
+        setStatus('左边锌片插在 ZnSO₄ 里（负极），右边铜片插在 CuSO₄ 里（正极），中间盐桥已架好。选中左边烧杯点「🔵 放电 10 s」');
+      },
+      steps:[
+        { t:'锌片插进硫酸锌溶液（负极）', c:()=>anyV(v=>v.kind==='beaker' && (v.solutes.znso4||0) > 0.4) },
+        { t:'铜片插进硫酸铜溶液（正极）', c:()=>anyV(v=>v.kind==='beaker' && (v.solutes.cuso4||0) > 0.4) },
+        { t:'架盐桥把两个半电池连通', c:()=>galvanicSetup().ok },
+        { t:'接通外电路：电流表指针偏转（有电流）', c:()=>anyV(v=>!!v.cellOn) },
+        { t:'负极锌片溶解变薄', c:()=>anyV(v=>v.kind==='znplate' && (v.dissolved||0) >= 0.3) },
+        { t:'正极析出红色铜、蓝色变浅', c:()=>anyV(v=>v.cell && v.cell.cu >= 1) }
+      ]},
+    { name:'原电池与电解池：能量转化的两个方向', tag:'九年级下 · 电化学（对比）',
+      desc:'同一张台面上摆两套装置：电解池要外接直流电源，把电能变成化学能（CuCl₂ 被分解成 Cu 和 Cl₂）；原电池不接电源，靠自发氧化还原反应把化学能变成电能（Zn + Cu²⁺ → Zn²⁺ + Cu）。两套装置里的电极、反应、能量流向正好相反。',
+      build(){
+        const a = addItem('beaker'); a.x = 30; a.y = 468 - VESSELS.beaker.baseY;
+        addReagent(a, 'cucl2'); addReagent(a, 'cucl2');
+        const e1 = addItem('electrode'); e1.x = a.x + 22; e1.y = a.y - 12;
+        const e2 = addItem('electrode'); e2.x = a.x + 60; e2.y = a.y - 12;
+        const bt = addItem('battery'); bt.x = 142; bt.y = 468 - 58;
+        const b = addItem('beaker'); b.x = 250; b.y = 468 - VESSELS.beaker.baseY;
+        addReagent(b, 'znso4'); addReagent(b, 'znso4');
+        const c = addItem('beaker'); c.x = 380; c.y = 468 - VESSELS.beaker.baseY;
+        addReagent(c, 'cuso4'); addReagent(c, 'cuso4');
+        const zp = addItem('znplate'); zp.x = b.x + 40; zp.y = b.y - 14;
+        const cp = addItem('cuplate'); cp.x = c.x + 40; cp.y = c.y - 14;
+        const sb = addItem('saltbridge'); sb.x = 300; sb.y = 406;
+        const gv = addItem('galv'); gv.x = 500; gv.y = 468 - 62;
+        renderChem();
+        setStatus('左边是电解池（接直流电源），右边是原电池（靠盐桥 + 自发反应）。分别跑一次，对比能量流向');
+      },
+      steps:[
+        { t:'电解池：氯化铜溶液 + 两支石墨电极', c:()=>anyV(v=>v.kind==='beaker' && has(v,'cucl2') && electrodesOf(v).length >= 2) },
+        { t:'接通电源：阴极析铜、阳极放氯气（电能 → 化学能）', c:()=>anyV(v=>v.ely && v.ely.cu > 0.5) },
+        { t:'原电池：锌片 / 铜片分插两种溶液并架好盐桥', c:()=>galvanicSetup().ok },
+        { t:'原电池放电：电流表偏转（化学能 → 电能）', c:()=>anyV(v=>!!v.cellOn) },
+        { t:'对比：电解池耗电、原电池发电，两套装置方向相反', c:()=>anyV(v=>v.ely && v.ely.t > 0) && anyV(v=>v.cell && v.cell.t > 0) }
       ]},
     { name:'电解氯化铜溶液：阴极析铜、阳极冒氯气', tag:'九年级下 · 电解（电化学入门）',
       desc:'把两支石墨电极插进氯化铜溶液，分别接直流电源的负极和正极。通电后溶液中的 Cu²⁺ 移向阴极、Cl⁻ 移向阳极：阴极上析出红色铜，阳极上冒出黄绿色氯气，蓝色溶液逐渐变浅直到无色。',

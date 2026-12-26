@@ -32,7 +32,11 @@ const TOOLS = [
   { kind: 'cflask', cat: 'vessel', label: '容量瓶', icon: '<path d="M17,3 h6 v8 l7,9 q2,3 2,7 v12 q0,4 -4,4 h-16 q-4,0 -4,-4 v-12 q0,-4 2,-7 l7,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M12,26 q8,4 16,0 v13 q0,3 -3,3 h-10 q-3,0 -3,-3 z" fill="#cbe6f7" opacity=".8"/><path d="M15,11 h10" stroke="#ff8a8a" stroke-width="1.2"/>' },
   { kind: 'pipette', cat: 'aux', label: '移液管', icon: '<path d="M18,2 h4 v12 q6,4 6,9 q0,6 -5,8 v15 l-3,3 l-3,-3 v-15 q-5,-2 -5,-8 q0,-5 6,-9 z" fill="none" stroke="#8fb0cc" stroke-width="1.5"/><path d="M17,24 q3,3 6,0 v22 l-3,3 l-3,-3 z" fill="#cbe6f7" opacity=".85"/><path d="M22,10 h5" stroke="#ff8a8a" stroke-width="1.2"/>' },
   { kind: 'electrode', cat: 'aux', label: '石墨电极', icon: '<rect x="16" y="2" width="8" height="6" rx="2" fill="#c9a227" stroke="#8a6f18" stroke-width=".8"/><rect x="14" y="6" width="12" height="34" rx="3" fill="#3b4149" stroke="#22262b" stroke-width="1.2"/><rect x="17" y="12" width="2.5" height="22" fill="#4d545d" opacity=".8"/><rect x="14" y="32" width="12" height="8" rx="3" fill="#c0562a" opacity=".8"/>' },
-  { kind: 'battery', cat: 'aux', label: '直流电源', icon: '<rect x="3" y="8" width="34" height="26" rx="5" fill="#2c3a46" stroke="#5c6b7a" stroke-width="1.4"/><rect x="8" y="13" width="24" height="9" rx="2" fill="#16222c" stroke="#3d4f5e" stroke-width=".9"/><text x="20" y="21" text-anchor="middle" font-size="6" fill="#7ff0c0" font-family="monospace">6.0V</text><circle cx="11" cy="29" r="3.6" fill="#c0392b"/><circle cx="29" cy="29" r="3.6" fill="#2b3b48" stroke="#16222c" stroke-width=".9"/>' }
+  { kind: 'battery', cat: 'aux', label: '直流电源', icon: '<rect x="3" y="8" width="34" height="26" rx="5" fill="#2c3a46" stroke="#5c6b7a" stroke-width="1.4"/><rect x="8" y="13" width="24" height="9" rx="2" fill="#16222c" stroke="#3d4f5e" stroke-width=".9"/><text x="20" y="21" text-anchor="middle" font-size="6" fill="#7ff0c0" font-family="monospace">6.0V</text><circle cx="11" cy="29" r="3.6" fill="#c0392b"/><circle cx="29" cy="29" r="3.6" fill="#2b3b48" stroke="#16222c" stroke-width=".9"/>' },
+  { kind: 'znplate', cat: 'aux', label: '锌片', icon: '<rect x="17" y="2" width="6" height="4" rx="1.4" fill="#b9c4cf"/><path d="M14,6 h12 v28 q0,2 -6,2 q-6,0 -6,-2 z" fill="url(#gZinc)" stroke="#7f8b97" stroke-width="1"/><path d="M17,9 v23" stroke="#f2f7fc" stroke-width="1.2" opacity=".8"/>' },
+  { kind: 'cuplate', cat: 'aux', label: '铜片', icon: '<rect x="17" y="2" width="6" height="4" rx="1.4" fill="#b9c4cf"/><rect x="13" y="6" width="14" height="30" rx="2" fill="url(#gCopper)" stroke="#8a4a26" stroke-width="1"/><path d="M16,10 v22" stroke="#e8a071" stroke-width="1.2" opacity=".8"/>' },
+  { kind: 'saltbridge', cat: 'aux', label: '盐桥', icon: '<path d="M6,34 V16 A9,9 0 0 1 24,16 H32 A9,9 0 0 1 50,16 V34" fill="none" stroke="#cfe0ef" stroke-width="9" stroke-linecap="round" opacity=".6" transform="scale(.68)"/><path d="M6,34 V16 A9,9 0 0 1 24,16 H32 A9,9 0 0 1 50,16 V34" fill="none" stroke="#e8dfae" stroke-width="5.5" stroke-linecap="round" transform="scale(.68)"/><text x="20" y="12" font-size="6" fill="#c07f2a">KCl</text>' },
+  { kind: 'galv', cat: 'aux', label: '电流表', icon: '<rect x="4" y="9" width="32" height="22" rx="4" fill="#f2f5f8" stroke="#8d98a4" stroke-width="1.4"/><path d="M10,26 A10,8 0 0 1 30,26" fill="none" stroke="#c3ccd6" stroke-width="1"/><line x1="20" y1="26" x2="13" y2="15" stroke="#c0392b" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="26" r="1.8" fill="#6d7885"/><text x="20" y="22" text-anchor="middle" font-size="6" fill="#5c6b7a">G</text>' }
 ];
 const CATS = [
   { id: 'all', name: '全部' }, { id: 'vessel', name: '反应容器' }, { id: 'aux', name: '辅助器材' },
@@ -46,7 +50,7 @@ const SP_PY = { hcl:'X', h2so4:'X', naoh:'Q', caoh2:'C', cuso4:'L', fecl3:'L', n
   h2o2:'G', h2o:'Z', etoh:'J', iwater:'D', ccl4:'S', benzene:'B', litmus:'Z', phenol:'W', zn:'X', fe:'T', caco3:'D', cuo:'Y', mno2:'E', cu:'T',
   o2:'Y', co2:'E', kscn:'L', na2s2o3:'L', kmno4:'G', nahco3:'T', mg:'M', carbon:'M', sulfur:'L',
   h2:'Q', so2:'E', mgo:'Y', fe3o4:'S', nacl:'L', sand:'H', chips:'F',
-  naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X', cucl2:'L' };
+  naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X', cucl2:'L', znso4:'L', kclaq:'L' };
 
 function renderChemLib() {
   const q = chemQ.trim().toLowerCase();

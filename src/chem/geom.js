@@ -77,7 +77,15 @@ const RIG = {
   /* 石墨电极：插入溶液中的导电棒，接电源正极/负极（阳极/阴极）；电解时两极分别冒气、析出金属 */
   electrode: { w: 18, h: 132, baseY: 132, name: '石墨电极' },
   /* 直流电源：给电解池供电，面板上有 ＋ / − 两个接线柱 */
-  battery: { w: 88, h: 58, baseY: 58, name: '直流电源' }
+  battery: { w: 88, h: 58, baseY: 58, name: '直流电源' },
+  /* 锌片：原电池的负极（活泼金属，失电子被氧化，自身溶解变薄） */
+  znplate: { w: 14, h: 118, baseY: 110, name: '锌片' },
+  /* 铜片：原电池的正极（不如锌活泼，溶液里的 Cu²⁺ 在它表面得电子析出） */
+  cuplate: { w: 14, h: 118, baseY: 110, name: '铜片' },
+  /* 盐桥：倒 U 形玻璃管，管内装饱和 KCl 溶液，两头分别插进两个半电池的溶液里导通离子 */
+  saltbridge: { w: 108, h: 56, baseY: 56, name: '盐桥' },
+  /* 电流表：灵敏电流计，指针偏转方向指示电流方向，中间是 0 刻度 */
+  galv: { w: 92, h: 62, baseY: 62, name: '电流表' }
 };
 function geomOf(v) {
   const k = typeof v === 'string' ? v : v.kind;
