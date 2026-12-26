@@ -1,0 +1,123 @@
+/* exp/runner.js — 实验引导运行器（步骤判定/评分/抽屉） */
+import { C } from '../chem/engine.js';
+import { refreshPickUI } from '../chem/library.js';
+import { logIt, renderLog } from '../chem/view.js';
+import { $, CLOCK, docTitleSet, toast } from '../core/util.js';
+import { EXP, EXPS } from './catalog.js';
+import { DT } from '../phy/core.js';
+import { dtRender } from '../phy/ui.js';
+
+/* 当前显示分：步骤得分减去错误操作扣分（每次扣 10 分，最低 0 分） */
+function expShown() {
+  return Math.max(0, Math.min(100, Math.round((EXP.score || 0) - (EXP.pen || 0))));
+}
+
+function goView(v){
+  const t = document.querySelector('.tab[data-view="' + v + '"]');
+  if (t) t.click();
+}
+function renderSteps(){
+  const box = $(EXP.view === 'chem' ? '#chem-steps' : '#phy-steps');
+  if (!box) return;
+  const other = $(EXP.view === 'chem' ? '#phy-steps' : '#chem-steps');
+  if (other) { other.classList.remove('on'); other.innerHTML = ''; }
+  if (!EXP.def) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  const d = EXP.def, n = d.steps.length, cur = d.steps[EXP.step];
+  box.classList.add('on');
+  box.innerHTML =
+    '<div class="st-top"><b>' + d.name + '</b><span>&nbsp;·&nbsp;步骤 ' +
+      (cur ? (EXP.step + 1) : n) + '/' + n + '</span><span class="sc">' + expShown() + ' 分</span></div>' +
+    '<div class="st-txt">' + (cur ? cur.t : '<span class="ok">✓ 实验完成，全部操作正确</span>') + '</div>' +
+    '<div class="st-dots">' + d.steps.map((s, i) =>
+      '<i class="' + (i < EXP.step ? 'done' : (i === EXP.step ? 'cur' : '')) + '"></i>').join('') + '</div>';
+}
+function expCheckWarn(){
+  if (!EXP.def || !EXP.def.warns) return;
+  const ws = EXP.def.warns;
+  for (let i = 0; i < ws.length; i++) {
+    if (EXP.warned[i]) continue;
+    let hit = false;
+    try { hit = !!ws[i].w(); } catch (e) { hit = false; }
+    if (!hit) continue;
+    EXP.warned[i] = true;
+    EXP.pen = (EXP.pen || 0) + 10;
+    logIt('hot', '⚠ 操作提示：' + ws[i].m);
+    toast('⚠ ' + ws[i].m);
+    renderSteps();
+  }
+}
+function expTick(){
+  if (!EXP.def) return;
+  expCheckWarn();
+  const st = EXP.def.steps[EXP.step];
+  if (!st) { clearInterval(EXP.timer); return; }
+  let ok = false;
+  try { ok = !!st.c(); } catch (e) { ok = false; }
+  if (!ok) return;
+  /* 每步拿满分的 1/n，浮点累加；扣分单独记在 EXP.pen，完成时不会被"补满 100"抹掉 */
+  EXP.score = Math.min(100, (EXP.score || 0) + 100 / EXP.def.steps.length);
+  EXP.step++;
+  renderSteps();
+  if (EXP.step >= EXP.def.steps.length) {
+    EXP.score = 100;
+    clearInterval(EXP.timer);
+    renderSteps();
+    const got = expShown();
+    logIt('ok', '<b>' + EXP.def.name + '</b> 实验步骤全部完成，得分 <b>' + got + '</b> 分', '');
+    toast('实验完成！得分 ' + got + ' 分' + (got >= 100 ? ' ★' : (got > 0 ? '' : '（错误操作扣分已结清）')));
+  } else {
+    toast('步骤完成：' + st.t);
+  }
+}
+function expStart(view, i){
+  const d = EXPS[view][i];
+  if (!d) return;
+  if (view === 'chem') {
+    C.items = []; C.log = []; C.series = []; C.sel = null; C.pick = null; C.pour = null; C.t0 = Date.now();
+    renderLog(); refreshPickUI();
+  } else {
+    DT.rows = []; try { dtRender(); } catch (e) {}
+  }
+  EXP.def = d; EXP.view = view; EXP.step = 0; EXP.score = 0; EXP.pen = 0; EXP.warned = {};
+  goView(view);
+  try { docTitleSet(d.name); } catch (e) { }
+  try { d.build(); } catch (e) { console.error(e); toast('这个实验的器材自动搭建失败，可手动拖入器材继续'); }
+  renderSteps();
+  clearInterval(EXP.timer);
+  EXP.timer = setInterval(() => { if (CLOCK.paused) return; expTick(); }, 700);
+  closeDrawer();
+  logIt('ok', '载入教材实验：<b>' + d.name + '</b>', '');
+  toast('已载入《' + d.name + '》，按提示操作即可');
+}
+
+/* 实验库抽屉 */
+function openDrawer(view){
+  EXP.drawerView = view;
+  $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步' : '实验库 · 初中物理电学';
+  const list = EXPS[view], groups = [];
+  list.forEach((e, i) => {
+    let g = groups.find(x => x.tag === e.tag);
+    if (!g) { g = { tag: e.tag, items: [] }; groups.push(g); }
+    g.items.push(i);
+  });
+  $('#drawer-body').innerHTML = groups.map(g =>
+    '<div class="exp-group">' + g.tag + '</div>' +
+    g.items.map(i => {
+      const e = list[i];
+      return '<div class="exp-item" data-i="' + i + '"><h4>' + e.name + '</h4><p>' + e.desc + '</p>' +
+        '<div class="meta"><span class="tag">' + e.steps.length + ' 个步骤</span>' +
+        '<span class="tag g">一键搭建</span></div></div>';
+    }).join('')).join('');
+  $('#drawer').classList.add('on');
+  $('#drawer-mask').classList.add('on');
+  Array.prototype.forEach.call($('#drawer-body').querySelectorAll('.exp-item'), el => {
+    el.addEventListener('click', () => expStart(EXP.drawerView, +el.dataset.i));
+  });
+}
+function closeDrawer(){
+  $('#drawer').classList.remove('on');
+  $('#drawer-mask').classList.remove('on');
+}
+
+
+export { closeDrawer, expCheckWarn, expStart, expTick, goView, openDrawer, renderSteps };

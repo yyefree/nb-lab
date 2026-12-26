@@ -1,0 +1,1377 @@
+/* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
+import { PROD, SP } from './data.js';
+import { C, addItem, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
+import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
+import { refreshPickUI } from './library.js';
+import { clamp, num, toast } from '../core/util.js';
+import { $, $$ } from '../core/util.js';
+
+/* ===================== 化学：渲染 ===================== */
+const GLASS_DEFS = `
+<defs>
+  <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#cfe6ff" stop-opacity=".24"/>
+    <stop offset=".3" stop-color="#ffffff" stop-opacity=".1"/>
+    <stop offset=".62" stop-color="#eaf6ff" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#9fc0dd" stop-opacity=".2"/>
+  </linearGradient>
+  <linearGradient id="gFlame" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#ff8b1f"/>
+    <stop offset=".45" stop-color="#ffb43c"/>
+    <stop offset="1" stop-color="#ffe9a3"/>
+  </linearGradient>
+  <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#e8eef5"/>
+    <stop offset="1" stop-color="#b9c9d9"/>
+  </linearGradient>
+  <radialGradient id="gGlow">
+    <stop offset="0" stop-color="#ffc357" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#ffc357" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="gBurn">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+    <stop offset=".35" stop-color="#ffe9a3" stop-opacity=".8"/>
+    <stop offset=".72" stop-color="#ffab3c" stop-opacity=".42"/>
+    <stop offset="1" stop-color="#ff7a18" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="gBurnBlue">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+    <stop offset=".38" stop-color="#cfe9ff" stop-opacity=".72"/>
+    <stop offset=".74" stop-color="#7fbcff" stop-opacity=".36"/>
+    <stop offset="1" stop-color="#4f9bff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="gBurnViolet">
+    <stop offset="0" stop-color="#f4eaff" stop-opacity=".92"/>
+    <stop offset=".38" stop-color="#c9a8ff" stop-opacity=".74"/>
+    <stop offset=".74" stop-color="#8a5cf0" stop-opacity=".38"/>
+    <stop offset="1" stop-color="#5b28c9" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="gBurnSpark">
+    <stop offset="0" stop-color="#fff6d8" stop-opacity=".9"/>
+    <stop offset=".34" stop-color="#ffcf6a" stop-opacity=".72"/>
+    <stop offset=".7" stop-color="#ff8a24" stop-opacity=".4"/>
+    <stop offset="1" stop-color="#d9410a" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="gLiqShade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/>
+    <stop offset=".28" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset="1" stop-color="#0b2b45" stop-opacity=".16"/>
+  </linearGradient>
+</defs>`;
+
+function solidIcon(kind, G, i) {
+  const cx = G.w / 2, by = G.baseY - 6;
+  const dx = (i % 3 - 1) * 12, dy = (i % 2) * 5;
+  const x = cx + dx, y = by - dy;
+  switch (kind) {
+    case 'zn': return `<g><circle cx="${x - 5}" cy="${y}" r="4" fill="#c3ccd6" stroke="#93a1ae" stroke-width=".7"/><circle cx="${x + 4}" cy="${y - 3}" r="3.4" fill="#cfd7e0" stroke="#93a1ae" stroke-width=".7"/></g>`;
+    case 'fe': return `<g transform="translate(${x},${y - 10}) rotate(16)"><rect x="-2.6" y="-17" width="5.2" height="32" rx="2" fill="#8c96a1" stroke="#616b76" stroke-width=".6"/><circle cx="0" cy="-18" r="3.8" fill="#9aa5b0" stroke="#616b76" stroke-width=".6"/></g>`;
+    case 'caco3': return `<g><path d="M${x - 9},${y} l4,-7 l7,-1 l5,5 l-3,6 l-8,1 z" fill="#f4f8fc" stroke="#b9c6d4" stroke-width=".8"/><path d="M${x + 4},${y + 3} l5,-5 l6,4 l-2,6 l-7,1 z" fill="#eef4fa" stroke="#b9c6d4" stroke-width=".8"/></g>`;
+    case 'cuo': case 'mno2': return `<g fill="${kind === 'cuo' ? '#2b2f34' : '#3b3f45'}">${[[-8, 0], [-3, -3], [2, 1], [7, -2], [5, 3], [-5, 3]].map(p => `<circle cx="${x + p[0]}" cy="${y + p[1]}" r="2.3"/>`).join('')}</g>`;
+    case 'cu': return `<g><path d="M${x - 10},${y - 2} l16,-5 l6,4 l-16,5 z" fill="#c8773f" stroke="#9a5628" stroke-width=".7"/></g>`;
+    case 'sand': return `<g fill="#cbb894" stroke="#a89373" stroke-width=".6">${[[-8, 1], [-2, -2], [4, 0], [8, -2], [5, 3], [-4, 3]].map(p => `<circle cx="${x + p[0]}" cy="${y + p[1]}" r="2"/>`).join('')}</g>`;
+    case 'nacl': return `<g fill="#ffffff" stroke="#8fa6bd" stroke-width="1">${[[-7, 0], [0, -2], [7, 0], [3, 3], [-3, 3]].map(p => `<rect x="${x + p[0] - 2.8}" y="${y + p[1] - 2.8}" width="5.6" height="5.6" rx=".9"/>`).join('')}</g>`;
+    default: return `<g fill="#e9eff6" stroke="#c3cedb" stroke-width=".7">${[[-6, 0], [0, -2], [6, 0], [3, 3], [-3, 3]].map(p => `<circle cx="${x + p[0]}" cy="${y + p[1]}" r="2.4"/>`).join('')}</g>`;
+  }
+}
+
+/* 量筒读数：视线决定读到的数值——平视准、仰视偏小、俯视偏大（一格 2 mL，取 ±2.5 mL） */
+const EYE_NAME = { level: '平视', up: '仰视', down: '俯视' };
+function cylRead(v) {
+  const real = +(v.vol || 0).toFixed(1);
+  const eye = v.eye || 'level';
+  const err = eye === 'up' ? -2.5 : eye === 'down' ? 2.5 : 0;
+  const g = VESSELS.cylinder;
+  return { real, eye, eyeName: EYE_NAME[eye], read: +clamp(real + err, 0, g.cap).toFixed(1), err };
+}
+
+/* 分液漏斗的多层液体：除以液体总量，按密度从下往上叠着色带，用瓶体内壁做剪裁 */
+function fsepLiquidSVG(v, G) {
+  const ls = (v.layers || []).filter(l => l.vol > 0.2);
+  if (!ls.length) return '';
+  const per = G.levelH / G.cap;
+  let y = 104;   /* 液体存在梨形瓶体里，从瓶体底部（y=104）往上叠 */
+  const bands = ls.map(l => {
+    const h = Math.max(1.2, l.vol * per);
+    const col = l.tint || (SP[l.id] && SP[l.id].c) || '#cbe6f7';
+    const r = `<rect x="0" y="${(y - h).toFixed(1)}" width="${G.w}" height="${h.toFixed(1)}" fill="${col}" opacity=".85"/>`;
+    y -= h;
+    return r;
+  }).join('');
+  const mix = (ls.length > 1 && !v.settled)
+    ? `<rect x="0" y="${(104 - v.vol * per).toFixed(1)}" width="${G.w}" height="${(v.vol * per).toFixed(1)}" fill="#b9a37e" opacity=".28"/>`
+    : '';
+  return `<clipPath id="fsclip${v.id}"><path d="${G.inner}"/></clipPath>
+    <g clip-path="url(#fsclip${v.id})">${bands}${mix}</g>`;
+}
+
+function vesselSVG(v) {
+  const G = VESSELS[v.kind];
+  const st = liquidStyle(v);
+  const lh = G.levelH * clamp(v.vol / G.cap, 0, 1);
+  const topY = G.baseY - lh;
+  const lg = lh > 0.8 ? liquidGeom(v.kind, topY) : null;
+  const preKeys = Object.keys(v.precip).filter(k => v.precip[k] > 0.05);
+  const solidKeys = Object.keys(v.solids).filter(k => v.solids[k] > 0.02);
+  const boily = v.boiling || v.gas;
+  /* 正放的集气瓶：导管要伸到瓶底（向上排空气法），瓶口可盖玻璃片 */
+  const hoseIn = v.kind === 'gasjar' && !v.inverted
+    && C.items.some(h => h.kind === 'hose' && (h.a === v.id || h.b === v.id));
+  /* 燃烧的颜色按物质区分：Mg 耀眼白光、S 蓝紫、H₂ 淡蓝、Fe 火星橙红，其余暖白 */
+  const burnTint = v.burnTint === 'violet' ? 'gBurnViolet'
+    : v.burnTint === 'blue' ? 'gBurnBlue'
+    : v.burnTint === 'spark' ? 'gBurnSpark' : 'gBurn';
+  const bubbles = Array.from({ length: 9 }, (_, i) => {
+    const bx = lg ? (lg.x1 + (lg.x2 - lg.x1) * (0.2 + 0.6 * ((i * 37) % 10) / 10)) : G.w / 2;
+    const byy = lg ? topY + (G.baseY - topY) * (0.35 + 0.6 * ((i * 53) % 10) / 10) : G.baseY - 12;
+    return `<circle class="bub" cx="${bx.toFixed(1)}" cy="${byy.toFixed(1)}" r="${(1.7 + (i % 3) * 0.6).toFixed(1)}" fill="#ffffff" opacity="0" style="animation-delay:${(-i * 0.21).toFixed(2)}s"/>`;
+  }).join('');
+
+  let deco = '';
+  if (v.kind === 'beaker') {
+    deco = [0.3, 0.55, 0.8].map(r => {
+      const yy = (G.baseY - 6 - r * G.levelH).toFixed(0);
+      return `<line x1="${G.w - 26}" y1="${yy}" x2="${G.w - 12}" y2="${yy}" stroke="#c3d3e2" stroke-width="1.1" opacity=".8"/>
+        <text x="${G.w - 30}" y="${+yy + 3}" font-size="7" fill="#b3c3d3" text-anchor="end">${Math.round(r * G.cap)}</text>`;
+    }).join('');
+  }
+  if (v.kind === 'flask') deco = `<rect x="42" y="16" width="26" height="4" rx="2" fill="#cfe0ef" opacity=".75"/>`;
+  if (v.kind === 'gasjar') deco = `<path d="M24,16 H48" stroke="#cfe0ef" stroke-width="2.4" opacity=".7"/>`;
+  if (v.kind === 'cylinder') {
+    /* 量筒：每 2 mL 一条细刻度、10 mL 中刻度、20 mL 长刻度带数字；再画视线与读数 */
+    const ticks = [];
+    for (let m = 0; m <= 100; m += 2) {
+      const yy = G.baseY - G.levelH * m / G.cap;
+      const big = m % 20 === 0, mid = m % 10 === 0;
+      const x1 = 31, x2 = big ? 21 : (mid ? 25 : 28);
+      ticks.push(`<line x1="${x1}" y1="${yy.toFixed(1)}" x2="${x2}" y2="${yy.toFixed(1)}" stroke="#a9c1d6" stroke-width="${big ? 1.1 : 0.8}" opacity=".9"/>`);
+      if (big) ticks.push(`<text x="33.5" y="${(yy + 3).toFixed(1)}" font-size="6.6" fill="#a9c1d6">${m}</text>`);
+    }
+    const rd = cylRead(v);
+    const ly = topY;
+    const eyeY = rd.eye === 'up' ? ly + 18 : (rd.eye === 'down' ? ly - 18 : ly);
+    deco = ticks.join('') + `
+      <text x="${(G.w / 2).toFixed(1)}" y="2.5" font-size="6" fill="#9fb5cb" text-anchor="middle">100 mL</text>
+      <line x1="-18" y1="${eyeY.toFixed(1)}" x2="13" y2="${ly.toFixed(1)}" stroke="#7fd4ff" stroke-width="1.1"
+        stroke-dasharray="4 3" opacity="${rd.eye === 'level' ? '.55' : '.95'}"/>
+      <circle cx="-21" cy="${eyeY.toFixed(1)}" r="3.2" fill="#dff2ff" stroke="#7fd4ff" stroke-width="1"/>
+      <text x="36" y="${(ly + 3).toFixed(1)}" font-size="7.4" fill="#8fe0ff" font-weight="700">${rd.read}</text>`;
+  }
+  if (v.kind === 'distflask') {
+    /* 侧支管：从颈部斜向右上，接冷凝管 */
+    deco = `<path d="M64,34 h12 l14,-9" stroke="#cfe0ef" stroke-width="6" stroke-linecap="round" fill="none" opacity=".95"/>
+      <path d="M64,34 h12 l14,-9" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".5"/>`;
+  }
+  if (v.kind === 'fsep') {
+    /* 分液漏斗：上口塞 + 梨形瓶体 + 下端旋塞；两层液体从下往上叠，按各自颜色填充 */
+    const cx = 33;
+    deco = `<circle cx="${cx}" cy="118" r="7" fill="#e6f1fb" opacity=".85" stroke="#9fb5cb" stroke-width="1.2"/>`;
+    deco += v.cockOpen
+      ? `<path d="M${cx},111 V125" stroke="#9fb5cb" stroke-width="3" stroke-linecap="round"/><path d="M${cx - 9},118 H${cx + 9}" stroke="#9fb5cb" stroke-width="1.4"/>`
+      : `<path d="M${cx - 8},118 H${cx + 8}" stroke="#9fb5cb" stroke-width="3" stroke-linecap="round"/>`;
+    if (v.stoppered) deco += `<rect x="23" y="-3" width="20" height="10" rx="2.5" fill="#c9a97e" opacity=".95" stroke="#a8875c" stroke-width="1"/>`;
+    if (v.shaken && v.shakenT > 0) deco += `<text x="${cx}" y="-14" font-size="7" fill="#8fb4d2" text-anchor="middle">振荡中…</text>`;
+  }
+  if (v.kind === 'burette') {
+    /* 滴定管：0 刻度在最上，往下每 5 mL 一条刻度、10 mL 带数字；右侧浮出当前读数 */
+    const ticks = [];
+    for (let m = 0; m <= 50; m += 5) {
+      const yy = 40 + m * 3;
+      const big = m % 10 === 0;
+      ticks.push(`<line x1="19" y1="${yy}" x2="${big ? 27 : 23}" y2="${yy}" stroke="#a9c1d6" stroke-width="${big ? 1 : 0.7}" opacity=".9"/>`);
+      if (big) ticks.push(`<text x="28.6" y="${yy + 2.6}" font-size="5.6" fill="#a9c1d6">${m}</text>`);
+    }
+    deco = ticks.join('') + `
+      <text x="15" y="4" font-size="6" fill="#9fb5cb" text-anchor="middle">0 在上</text>
+      <circle cx="15" cy="192" r="5.4" fill="#e6f1fb" opacity=".92" stroke="#9fb5cb" stroke-width="1.1"/>
+      ${v.cocked
+        ? `<path d="M15,187 V197" stroke="#9fb5cb" stroke-width="2.6" stroke-linecap="round"/>`
+        : `<path d="M9,192 H21" stroke="#9fb5cb" stroke-width="2.6" stroke-linecap="round"/>`}
+      ${v.vol > 0.05
+        ? `<rect x="3" y="${(40 + (50 - v.vol) * 3 - 10).toFixed(1)}" width="24" height="8.4" rx="2" fill="#0b2231" opacity=".82"/>
+      <text x="15" y="${(40 + (50 - v.vol) * 3 - 3.6).toFixed(1)}" font-size="6.8" fill="#8fe0ff" font-weight="700" text-anchor="middle">${(50 - v.vol).toFixed(2)}</text>`
+        : ''}`;
+  }
+  if (v.kind === 'funnel') {
+    const cx = G.w / 2;
+    deco = `<path d="M${cx},53 V${G.baseY}" stroke="#9fb5cb" stroke-width="6" stroke-linecap="round" fill="none" opacity=".9"/>
+      <path d="M${cx},53 V${G.baseY}" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>`;
+  }
+
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}"
+   transform="translate(${v.x},${v.y}) rotate(${v.rot || 0},${G.w / 2},${G.baseY})${v.inverted ? ` rotate(180,${G.w / 2},${G.h / 2})` : ''}">
+  <rect class="sel-ring" x="-6" y="-6" width="${G.w + 12}" height="${G.h + 12}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <path d="${G.inner}" fill="url(#gGlass)"/>
+  ${v.kind === 'funnel' && v.paper ? `<g>
+    <path d="M14,16 L39,50 L64,16 Z" fill="#fbfdff" opacity=".96" stroke="#dbe6f0" stroke-width=".9"/>
+    <path d="M39,19 V48" stroke="#cddbe8" stroke-width=".7" opacity=".9"/>
+    ${Object.keys(v.residue || {}).length ? `<g>${[[-7, 0], [0, -2], [7, 1], [3, 3], [-3, 3]].map((p, i) => {
+      const keys = Object.keys(v.residue);
+      const col = i === 0 ? '#cbb894' : (i === 1 ? '#d9c8a6' : '#c3ae8b');
+      return `<circle cx="${39 + p[0]}" cy="${42 + p[1]}" r="2.6" fill="${col}" stroke="#a89373" stroke-width=".5"/>`;
+    }).join('')}</g>` : ''}
+  </g>` : ''}
+  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : (lg ? `
+    <path class="liq" data-fill="${st.note || ''}" d="${lg.d}" fill="${st.fill}" opacity="${st.alpha}"/>
+    <path d="${lg.d}" fill="url(#gLiqShade)"/>
+    <line x1="${(lg.x1 + 2).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(lg.x2 - 2).toFixed(1)}" y2="${topY.toFixed(1)}"
+      stroke="#ffffff" stroke-width="2" opacity=".55"/>
+    ${preKeys.map(k => `<ellipse cx="${G.w / 2}" cy="${G.baseY - 6}" rx="${Math.max(6, (lg.x2 - lg.x1) / 2 - 4).toFixed(1)}" ry="5" fill="${PROD[k].c}" opacity=".95"/>`).join('')}
+    ${solidKeys.map((k, i) => solidIcon(k, G, i)).join('')}
+  ` : solidKeys.map((k, i) => solidIcon(k, G, i)).join(''))}
+  <g class="bubs" style="display:${boily ? 'block' : 'none'}">${bubbles}</g>
+  ${hoseIn ? `<g>
+    <path d="M${(G.w / 2).toFixed(1)},2 V${(G.baseY - 6).toFixed(1)}" stroke="#cfe0ef" stroke-width="5" stroke-linecap="round" opacity=".95"/>
+    <path d="M${(G.w / 2).toFixed(1)},2 V${(G.baseY - 6).toFixed(1)}" stroke="#ffffff" stroke-width="1.2" opacity=".55"/>
+  </g>` : ''}
+  ${v.covered ? `<g>
+    <rect x="${(G.w / 2 - 30).toFixed(1)}" y="-5" width="60" height="7" rx="2.5" fill="#dff0ff" opacity=".82"
+      stroke="#bcd9f0" stroke-width="1"/>
+    <rect x="${(G.w / 2 - 24).toFixed(1)}" y="-3.6" width="30" height="2" rx="1" fill="#ffffff" opacity=".6"/>
+  </g>` : ''}
+  ${v.burning ? `<g class="burn" transform="translate(0,-30)">
+    <ellipse cx="${(G.w / 2).toFixed(1)}" cy="${(G.baseY - 10).toFixed(1)}" rx="${(G.w * 0.46).toFixed(1)}" ry="17" fill="url(#${burnTint})"/>
+    <path class="bf bf1" d="M${(G.w / 2).toFixed(1)},${(G.baseY - 30).toFixed(1)} c5,8 7,13 0,19 c-7,-6 -5,-11 0,-19 z" fill="url(#${burnTint})"/>
+    <path class="bf bf2" d="M${(G.w / 2 - 8).toFixed(1)},${(G.baseY - 23).toFixed(1)} c3.6,6 5,10 0,15 c-5,-4 -3.6,-9 0,-15 z" fill="url(#${burnTint})"/>
+    <path class="bf bf3" d="M${(G.w / 2 + 8).toFixed(1)},${(G.baseY - 23).toFixed(1)} c3.6,6 5,10 0,15 c-5,-4 -3.6,-9 0,-15 z" fill="url(#${burnTint})"/>
+  </g>` : ''}
+  ${v.glowT > 0 ? `<g class="smglow">
+    <ellipse cx="${(G.w / 2).toFixed(1)}" cy="${(G.baseY - 34).toFixed(1)}" rx="26" ry="20" fill="url(#gBurn)"/>
+    <path class="bf bf1" d="M${(G.w / 2).toFixed(1)},${(G.baseY - 58).toFixed(1)} c6,9 8,15 0,21 c-8,-6 -6,-12 0,-21 z" fill="url(#gFlame)"/>
+  </g>` : ''}
+  <path class="glass-line" d="${G.outer}" fill="none" stroke="#9fb5cb" stroke-width="1.7"
+    stroke-linejoin="round" stroke-linecap="round"/>
+  ${v.kind === 'distflask'
+    ? `<rect x="29" y="72" width="3" height="36" rx="1.5" fill="#ffffff" opacity=".38"/>`
+    : `<rect x="${(G.w * 0.2).toFixed(1)}" y="8" width="3" height="${(G.baseY - 18).toFixed(0)}" rx="1.5" fill="#ffffff" opacity=".4"/>`}
+  ${deco}
+</g>`;
+}
+
+function lampSVG(v) {
+  return `
+<g class="item-g" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-6" y="-6" width="${LAMP.w + 12}" height="${LAMP.h + 12}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <ellipse cx="33" cy="16" rx="27" ry="27" fill="url(#gGlow)"/>
+  <path class="flame" d="M33,1 C41,13 45,21 33,30 C21,21 25,13 33,1 Z" fill="url(#gFlame)"/>
+  <path class="flame" d="M33,10 C37,16 39,21 33,27 C27,21 29,16 33,10 Z" fill="#fff4c8" opacity=".92" style="animation-delay:-.2s"/>
+  <rect x="26" y="29" width="14" height="7" rx="2" fill="#b7c6d6" stroke="#93a7ba" stroke-width=".8"/>
+  <path d="M16,36 h34 a4,4 0 0 1 4,4 v14 a6,6 0 0 1 -6,6 h-30 a6,6 0 0 1 -6,-6 v-14 a4,4 0 0 1 4,-4 z"
+    fill="url(#gMetal)" stroke="#9db0c2" stroke-width="1.2"/>
+  <path d="M13,46 h40" stroke="#ffffff" stroke-width="1.6" opacity=".5"/>
+</g>`;
+}
+
+/* ---- 拼装件渲染：铁架台 / 导管 / 橡皮塞 ---- */
+function standSVG(v) {
+  const W = RIG.stand.w, H = RIG.stand.h;
+  const ringY = H - 40;
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-6" y="-6" width="${W + 12}" height="${H + 12}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <path d="M6,${H - 12} h${W - 12} a4,4 0 0 1 4,4 v3 a4,4 0 0 1 -4,4 h-${W - 12} a4,4 0 0 1 -4,-4 v-3 a4,4 0 0 1 4,-4 z"
+    fill="#8e9aa7" stroke="#6d7885" stroke-width="1.1"/>
+  <rect x="${W - 34}" y="8" width="8" height="${H - 20}" rx="3.5" fill="#c6d2de" stroke="#93a2b1" stroke-width="1"/>
+  <rect x="30" y="${ringY - 2}" width="${W - 34 - 30}" height="5" rx="2.4" fill="#c6d2de" stroke="#93a2b1" stroke-width=".8"/>
+  <ellipse cx="30" cy="${ringY}" rx="30" ry="7.5" fill="none" stroke="#d3dde8" stroke-width="3.6"/>
+  <ellipse cx="30" cy="${ringY}" rx="30" ry="7.5" fill="none" stroke="#ffffff" stroke-width="1" opacity=".35"/>
+  <rect x="1" y="${ringY - 4.5}" width="58" height="4" rx="1" fill="#b6c1cc" stroke="#8b98a6" stroke-width=".7"/>
+  <path d="M6,${ringY - 3.2} h48 M6,${ringY - 1.6} h48" stroke="#9dabb9" stroke-width=".5" opacity=".8"/>
+</g>`;
+}
+
+function portOf(v) {
+  if (!v || !VESSELS[v.kind]) return null;
+  const G = VESSELS[v.kind];
+  /* 倒扣在水里的集气瓶，瓶口朝下，导管要接到瓶口 */
+  if (v.inverted) return { x: v.x + G.w / 2, y: v.y + G.h - 6 };
+  return { x: v.x + G.w / 2, y: v.y + (v.kind === 'gasjar' ? 4 : 2) };
+}
+
+function hoseSVG(v) {
+  const A = v.a ? C.items.find(x => x.id === v.a) : null;
+  const B = v.b ? C.items.find(x => x.id === v.b) : null;
+  const pa = portOf(A), pb = portOf(B);
+  const sel = C.sel === v.id;
+  if (!pa && !pb) {
+    return `
+<g class="item-g ${sel ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-5" y="-5" width="${RIG.hose.w + 10}" height="${RIG.hose.h + 10}" rx="8" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <path d="M6,32 C6,14 20,6 40,8 C60,10 68,22 70,32" fill="none"
+    stroke="${sel ? '#6aa6ff' : '#cfe0ef'}" stroke-width="5" stroke-linecap="round" opacity=".92"/>
+  <path d="M6,32 C6,14 20,6 40,8 C60,10 68,22 70,32" fill="none" stroke="#ffffff" stroke-width="1.3" opacity=".45"/>
+  <rect x="2" y="28" width="8" height="7" rx="2" fill="#c9b08a" stroke="#a8875c" stroke-width=".8"/>
+  <rect x="66" y="28" width="8" height="7" rx="2" fill="#c9b08a" stroke="#a8875c" stroke-width=".8"/>
+  <text x="38" y="44" font-size="7" fill="#8d99a7" text-anchor="middle">未连接</text>
+</g>`;
+  }
+  const sx = pa || { x: v.x + 6, y: v.y + 32 };
+  const sy = pb || { x: v.x + 70, y: v.y + 32 };
+  const sy0 = pa && pb ? Math.min(pa.y, pb.y) - 52 : sy.y - 46;
+  const d = `M${sx.x.toFixed(1)},${sx.y.toFixed(1)} Q${((sx.x + sy.x) / 2).toFixed(1)},${sy0.toFixed(1)} ${sy.x.toFixed(1)},${sy.y.toFixed(1)}`;
+  return `
+<g class="item-g ${sel ? 'sel' : ''}" data-id="${v.id}">
+  <path d="${d}" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke"/>
+  <path d="${d}" fill="none" stroke="${sel ? '#6aa6ff' : '#cfe0ef'}" stroke-width="5.2" stroke-linecap="round" opacity=".94"/>
+  <path d="${d}" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".5"/>
+  <circle cx="${sx.x.toFixed(1)}" cy="${sx.y.toFixed(1)}" r="4.6" fill="#c9b08a" stroke="#a8875c" stroke-width=".9"/>
+  <circle cx="${sy.x.toFixed(1)}" cy="${sy.y.toFixed(1)}" r="4.6" fill="#c9b08a" stroke="#a8875c" stroke-width=".9"/>
+  ${v.flow > 0 ? `<circle cx="${((sx.x + sy.x) / 2).toFixed(1)}" cy="${(sy0 + 26).toFixed(1)}" r="2.4" fill="#9fe6c0" opacity=".8"/>` : ''}
+</g>`;
+}
+
+function stopperSVG(v) {
+  const host = v.host ? C.items.find(x => x.id === v.host) : null;
+  let x = v.x, y = v.y;
+  if (host && VESSELS[host.kind]) {
+    const G = VESSELS[host.kind];
+    x = host.x + G.w / 2 - RIG.stopper.w / 2;
+    y = host.y - 11;
+  }
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${x},${y})">
+  <rect class="sel-ring" x="-5" y="-5" width="${RIG.stopper.w + 10}" height="${RIG.stopper.h + 10}" rx="7" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <path d="M5,4 h20 l-3.4,11 h-13.2 z" fill="#c9a97e" stroke="#a8875c" stroke-width="1.1"/>
+  <rect x="3" y="0" width="24" height="5" rx="2.2" fill="#d8bb92" stroke="#a8875c" stroke-width="1"/>
+</g>`;
+}
+
+/* ---- 燃烧匙：细柄 + 小勺，勺口朝上，可放少量固体直接在空气中燃烧 ---- */
+function spoonSVG(v) {
+  const G = VESSELS.spoon;
+  const solidKeys = Object.keys(v.solids || {}).filter(k => v.solids[k] > 0.02);
+  const fake = { w: 40, baseY: 58 };            /* 让 solidIcon 落在勺口正中 */
+  const tint = v.burnTint === 'violet' ? 'gBurnViolet'
+    : v.burnTint === 'blue' ? 'gBurnBlue'
+    : v.burnTint === 'spark' ? 'gBurnSpark' : 'gBurn';
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-6" y="-6" width="${G.w + 12}" height="${G.h + 12}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <path d="M30,56 L70,8" stroke="#b8c7d6" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M30,56 L70,8" stroke="#eef4fa" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+  <rect x="64" y="3" width="12" height="9" rx="4" fill="#8b96a3" stroke="#6d7885" stroke-width="1"/>
+  <ellipse cx="20" cy="52" rx="14" ry="4.6" fill="url(#gGlass)"/>
+  <path d="M6,52 A14,11 0 0 0 34,52 Z" fill="url(#gGlass)"/>
+  ${v.redT > 0 ? `<g class="redhot">
+    <ellipse cx="20" cy="53" rx="20" ry="15" fill="url(#gBurnSpark)"/>
+    <path d="M6,52 A14,11 0 0 0 34,52 Z" fill="#ff6a1a" opacity=".55"/>
+  </g>` : ''}
+  <path d="M6,52 A14,11 0 0 0 34,52" fill="none" stroke="#9fb5cb" stroke-width="1.7"
+    stroke-linejoin="round" stroke-linecap="round"/>
+  ${solidKeys.length ? solidKeys.map((k, i) => solidIcon(k, fake, i)).join('') : ''}
+  ${v.burning ? `<g class="burn">
+    <ellipse cx="20" cy="50" rx="30" ry="24" fill="url(#${tint})"/>
+    <path class="bf bf1" d="M20,18 c6,11 9,18 0,27 c-9,-9 -6,-16 0,-27 z" fill="url(#${tint})"/>
+    <path class="bf bf2" d="M8,30 c4,8 6,13 0,20 c-6,-6 -4,-12 0,-20 z" fill="url(#${tint})"/>
+    <path class="bf bf3" d="M32,30 c4,8 6,13 0,20 c-6,-6 -4,-12 0,-20 z" fill="url(#${tint})"/>
+  </g>` : ''}
+</g>`;
+}
+
+/* ---- 玻璃棒：搅拌 / 引流，插进容器时棒尖落在液体里，搅拌时轻轻摆动 ---- */
+function rodSVG(v) {
+  const host = v.host ? C.items.find(x => x.id === v.host) : null;
+  const G = RIG.rod;
+  let x = v.x, y = v.y, W = G.w, H = G.h;
+  if (host && VESSELS[host.kind]) {
+    const HG = VESSELS[host.kind];
+    x = host.x + HG.w / 2 - 12;
+    y = host.y - 28;
+    W = 24;
+    H = HG.baseY + 28;
+  }
+  const stirring = (v.stirT || 0) > 0;
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''} ${stirring ? 'stir-on' : ''}" data-id="${v.id}" transform="translate(${x},${y})">
+  <rect class="sel-ring" x="-9" y="-9" width="${W + 18}" height="${H + 18}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <g class="stir-rod">
+    <path d="M${W - 3},5 L4,${H - 5}" stroke="#cfe0ef" stroke-width="5" stroke-linecap="round" opacity=".95"/>
+    <path d="M${W - 3},5 L4,${H - 5}" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+    <circle cx="${W - 3}" cy="5" r="3.4" fill="#eaf4fd" stroke="#b9cfe2" stroke-width=".9"/>
+    <circle cx="4" cy="${H - 5}" r="2.8" fill="#e3f1fb" opacity=".92"/>
+  </g>
+</g>`;
+}
+
+/* ---- 胶头滴管：胶头 + 玻璃细管，管内液柱随吸取量升降 ---- */
+function dropperSVG(v) {
+  const G = RIG.dropper;
+  const held = v.held ? v.held.vol : 0;
+  const mk = v.held ? Object.keys(v.held.mix || {})[0] : null;
+  const col = (mk && SP[mk] && SP[mk].c) || '#8fd8ff';
+  const h = Math.min(1, held / 2) * 60;
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-8" y="-8" width="${G.w + 16}" height="${G.h + 16}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <ellipse cx="13" cy="14" rx="8.5" ry="11" fill="#5c6b7d" stroke="#48566a" stroke-width="1"/>
+  <ellipse cx="10" cy="10" rx="3" ry="4" fill="#94a2b4" opacity=".5"/>
+  <rect x="11.2" y="24" width="3.6" height="62" rx="1.4" fill="url(#gGlass)" stroke="#9fb5cb" stroke-width=".8"/>
+  ${held > 0.005 ? `<rect x="11.7" y="${(86 - h).toFixed(1)}" width="2.6" height="${h.toFixed(1)}" rx="1" fill="${col}" opacity=".95"/>` : ''}
+  <path d="M11.2,86 L14.8,86 L14,96 L12,96 Z" fill="#cfe0ef" stroke="#9fb5cb" stroke-width=".7"/>
+</g>`;
+}
+
+/* ---- 试管夹：夹住试管中上部（距管口约 1/3），加热试管时必须用它 ---- */
+function clampSVG(v) {
+  const G = RIG.clamp;
+  const host = v.hold ? C.items.find(x => x.id === v.hold) : null;
+  if (host && VESSELS[host.kind]) {
+    const HG = VESSELS[host.kind];
+    const cx = host.x + HG.w / 2, cy = host.y + Math.min(40, HG.baseY * 0.3);
+    return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${cx},${cy})">
+  <rect class="sel-ring" x="-24" y="-16" width="76" height="34" rx="8" fill="none"
+    stroke="#3f8cff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".8"/>
+  <path d="M-19,-7 H-1" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M-19,7 H-1" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="-4" y="-5" width="9" height="10" rx="2.6" fill="#8d939c" stroke="#6f7883" stroke-width=".8"/>
+  <g transform="rotate(-26)">
+    <rect x="3" y="-3.6" width="48" height="7.2" rx="3.6" fill="#a97b4e" stroke="#7d5a36" stroke-width=".9"/>
+    <rect x="3" y="-3.6" width="24" height="7.2" rx="3.6" fill="#b98a5c" opacity=".65"/>
+  </g>
+</g>`;
+  }
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-4" y="-4" width="${G.w + 8}" height="${G.h + 8}" rx="7" fill="none"
+    stroke="#3f8cff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".8"/>
+  <path d="M5,13 H60" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M5,20 H60" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="50" y="11" width="13" height="11" rx="3" fill="#8d939c" stroke="#6f7883" stroke-width=".8"/>
+  <rect x="8" y="12.4" width="40" height="8.2" rx="4" fill="#a97b4e" stroke="#7d5a36" stroke-width=".9"/>
+</g>`;
+}
+
+/* ---- 坩埚钳：夹取灼热的蒸发皿 / 燃烧匙 ---- */
+function tongsSVG(v) {
+  const G = RIG.tongs;
+  const host = v.hold ? C.items.find(x => x.id === v.hold) : null;
+  if (host && VESSELS[host.kind]) {
+    const HG = VESSELS[host.kind];
+    const cx = host.x + HG.w / 2, cy = host.y + HG.baseY * 0.45;
+    return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${cx},${cy})">
+  <rect class="sel-ring" x="-22" y="-18" width="86" height="38" rx="8" fill="none"
+    stroke="#3f8cff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".8"/>
+  <path d="M-18,-11 Q-8,-11 -3,-4" stroke="#9aa3ad" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M-18,11 Q-8,11 -3,4" stroke="#9aa3ad" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="-1" cy="0" r="4.6" fill="#7d858f" stroke="#5f6a77" stroke-width=".8"/>
+  <g transform="rotate(-30)">
+    <path d="M2,0 H60" stroke="#aab2bc" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M2,0 H22" stroke="#c8ced6" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+  </g>
+</g>`;
+  }
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-4" y="-4" width="${G.w + 8}" height="${G.h + 8}" rx="7" fill="none"
+    stroke="#3f8cff" stroke-width="1.2" stroke-dasharray="5 4" opacity=".8"/>
+  <path d="M8,6 L60,12" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M8,18 L60,12" stroke="#9aa3ad" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="62" cy="12" r="4.6" fill="#7d858f" stroke="#5f6a77" stroke-width=".8"/>
+</g>`;
+}
+
+/* ---- 冷凝管：内管走蒸气、外管通冷水，馏出液从下端滴进接收瓶 ---- */
+function condenserSVG(v) {
+  const G = RIG.condenser;
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-6" y="-8" width="${G.w + 12}" height="${G.h + 16}" rx="9" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <rect x="10" y="8" width="136" height="18" rx="9" fill="#cfe6f7" opacity=".45" stroke="#9fb5cb" stroke-width="1.2"/>
+  <rect x="2" y="14" width="152" height="6" rx="3" fill="url(#gGlass)" stroke="#9fb5cb" stroke-width="1"/>
+  <path d="M26,8 V1" stroke="#9fb5cb" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M130,26 V33" stroke="#9fb5cb" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="26" y="-1" font-size="6" fill="#8fb4d2" text-anchor="middle">出</text>
+  <text x="130" y="40" font-size="6" fill="#8fb4d2" text-anchor="middle">进</text>
+  ${(v.recv || 0) > 0.1 ? `<circle class="drop" cx="150" cy="27" r="2.3" fill="#bfe6ff"
+    style="animation:dropFall 1.1s linear infinite"/>` : ''}
+</g>`;
+}
+
+/* 温度计：细玻璃管 + 红色水银柱，插入容器后按容器当前温度显示液柱高度（0–120 ℃） */
+function thermoSVG(v) {
+  const G = RIG.thermo;
+  const host = v.host ? C.items.find(x => x.id === v.host) : null;
+  const isVapor = v.pos === 'vapor';
+  const t = !host ? 22 : (isVapor ? (host.vaporT != null ? host.vaporT : (host.temp || 22)) : (host.temp || 22));
+  const mh = Math.max(2, clamp((t - 0) / 120, 0, 1) * 104);
+  const ticks = [20, 40, 60, 80, 100].map(d =>
+    `<path d="M11.4,${(140 - d / 120 * 104).toFixed(1)} h2.6" stroke="#8fb4d2" stroke-width=".7"/>`).join('');
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-5" y="-6" width="${G.w + 10}" height="${G.h + 12}" rx="8" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <rect x="2.4" y="3" width="11.2" height="137" rx="5.6" fill="#e6f1fb" opacity=".5" stroke="#9fb5cb" stroke-width="1.1"/>
+  <circle cx="8" cy="143" r="5.8" fill="#c9413a" opacity=".9" stroke="#9fb5cb" stroke-width=".9"/>
+  <rect x="6.7" y="${(140 - mh).toFixed(1)}" width="2.6" height="${mh.toFixed(1)}" rx="1.3" fill="#d1453b"/>
+  ${ticks}
+  ${host ? `<text x="8" y="-2" font-size="7.5" fill="#ffb43c" text-anchor="middle" font-weight="600">${num(t, 0)}℃</text>` : ''}
+</g>`;
+}
+
+/* 石棉网：铁网中间夹一层石棉，垫在容器和火焰之间让受热均匀 */
+function gauzeSVG(v) {
+  const G = RIG.gauze;
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-5" y="-6" width="${G.w + 10}" height="${G.h + 12}" rx="5" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <rect x="0" y="1" width="104" height="12" rx="3" fill="#c3ccd6" opacity=".94" stroke="#8e9aa8" stroke-width="1.1"/>
+  <path d="M3,4.2 H101 M3,7 H101 M3,9.8 H101" stroke="#8e9aa8" stroke-width=".7" opacity=".85"/>
+  <path d="M18,1 V13 M52,1 V13 M86,1 V13" stroke="#8e9aa8" stroke-width=".7" opacity=".5"/>
+  <text x="52" y="-3" font-size="6.5" fill="#8fb4d2" text-anchor="middle">石棉网</text>
+</g>`;
+}
+
+/* 距离某个器材最近的容器（可选过滤条件），用于「插进最近的容器」「吸取 / 滴加」这类就近操作 */
+function nearestVessel(v, pred, maxD) {
+  const lim = maxD || 260;
+  let best = null, bd = lim * lim;
+  C.items.forEach(w => {
+    if (w === v || !VESSELS[w.kind]) return;
+    if (pred && !pred(w)) return;
+    const WG = VESSELS[w.kind];
+    const dx = (w.x + WG.w / 2) - (v.x + 13), dy = (w.y + WG.baseY / 2) - (v.y + 48);
+    const d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = w; }
+  });
+  return best;
+}
+
+const BENCH = `
+  <rect x="12" y="468" width="596" height="52" rx="6" fill="#3d444e" opacity=".72"/>
+  <line x1="12" y1="468" x2="608" y2="468" stroke="#5b646f" stroke-width="2.6" stroke-linecap="round"/>`;
+
+function renderChem() {
+  const svg = $('#chem-svg');
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
+  const body = C.items.length
+    ? ordered.map(v => {
+        if (v.kind === 'lamp') return lampSVG(v);
+        if (v.kind === 'stand') return standSVG(v);
+        if (v.kind === 'hose') return hoseSVG(v);
+        if (v.kind === 'stopper') return stopperSVG(v);
+        if (v.kind === 'rod') return rodSVG(v);
+        if (v.kind === 'dropper') return dropperSVG(v);
+        if (v.kind === 'clamp') return clampSVG(v);
+        if (v.kind === 'tongs') return tongsSVG(v);
+        if (v.kind === 'condenser') return condenserSVG(v);
+        if (v.kind === 'thermo') return thermoSVG(v);
+        if (v.kind === 'gauze') return gauzeSVG(v);
+        if (v.kind === 'spoon') return spoonSVG(v);
+        return vesselSVG(v);
+      }).join('')
+    : `<g>
+        <text x="310" y="188" text-anchor="middle" font-size="17" fill="#818d9b" font-weight="600">从右侧器材库取用器材，开始搭建实验</text>
+        <text x="310" y="216" text-anchor="middle" font-size="12" fill="#6c7683">试管 / 烧杯 / 锥形瓶 / 集气瓶 / 蒸发皿 · 酒精灯 / 铁架台 / 导管 / 橡皮塞</text>
+        <path d="M250,300 l120,0" stroke="#454e59" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round"/>
+        <text x="310" y="326" text-anchor="middle" font-size="12" fill="#6c7683" letter-spacing="2">实 验 台</text>
+      </g>`;
+  svg.innerHTML = GLASS_DEFS + BENCH + body;
+  applyChemView();
+  $$('#chem-svg .item-g').forEach(g => {
+    g.addEventListener('pointerenter', () => { const v = C.items.find(x => x.id === +g.dataset.id); if (v) showTip(v); });
+    g.addEventListener('pointerleave', hideTip);
+  });
+}
+
+function showTip(v) {
+  const el = $('#chem-tip');
+  const name = nameOf(v.kind);
+  el.textContent = name + ' #' + v.id;
+  el.style.left = '50%';
+  el.style.top = '8px';
+  el.classList.add('on');
+}
+function hideTip() { $('#chem-tip').classList.remove('on'); }
+
+function renderInspector() {
+  const box = $('#chem-inspector');
+  const v = C.sel === null ? null : C.items.find(x => x.id === C.sel);
+  if (!v) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  if (v.kind === 'lamp') {
+    box.classList.add('on');
+    box.innerHTML = `
+      <div class="insp-title"><span class="k">酒精灯</span><span class="b">#${v.id}</span>
+        <button class="x" data-act="close">✕</button></div>
+      <div class="kv"><span class="k">外焰温度</span><span class="v">约 500 ℃</span></div>
+      <div class="kv"><span class="k">用途</span><span class="v">加热</span></div>
+      <div class="hint-box">把酒精灯拖到容器<b>正下方</b>，容器就会被加热；移开即停止加热。</div>
+      <div class="insp-actions"><button class="btn sm danger" data-act="remove">移出台面</button></div>`;
+    bindInsp(box, v);
+    return;
+  }
+  if (RIG[v.kind]) {
+    box.classList.add('on');
+    const rk = v.kind;
+    if (rk === 'stand') {
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">铁架台</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">部件</span><span class="v">铁圈 · 铁夹 · 立杆</span></div>
+        <div class="kv"><span class="k">用途</span><span class="v">固定加热容器</span></div>
+        <div class="hint-box">把烧杯拖到铁圈高度，酒精灯放在它下方即可加热。</div>
+        <div class="insp-actions">
+          <button class="btn sm" data-act="rotate">旋转 15°</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'stopper') {
+      const host = v.host ? C.items.find(x => x.id === v.host) : null;
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">橡皮塞</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">当前</span><span class="v">${host ? '塞在' + nameOf(host.kind) + ' #' + host.id + ' 口上' : '未使用'}</span></div>
+        <div class="hint-box">把橡皮塞<b>拖到容器口</b>松手会自动塞上，拖动拉开即取下。用于集气或防止气体逸散。</div>
+        <div class="insp-actions">
+          ${host ? `<button class="btn sm" data-act="unstop">取下</button>` : `<button class="btn sm primary" data-act="autostop">自动塞到最近的容器口</button>`}
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'rod') {
+      const host = v.host ? C.items.find(x => x.id === v.host) : null;
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">玻璃棒</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">当前</span><span class="v">${host ? '插在' + nameOf(host.kind) + ' #' + host.id + ' 里' : '放在台面上'}</span></div>
+        <div class="kv"><span class="k">用途</span><span class="v">搅拌 · 引流 · 防暴沸</span></div>
+        <div class="hint-box">玻璃棒插进容器后点「🥄 搅拌」：<b>加快溶解</b>、让受热均匀<b>防止暴沸飞溅</b>，反应也会更快一些。</div>
+        <div class="insp-actions">
+          ${host ? `<button class="btn sm primary" data-act="stir">🥄 搅拌</button>` : `<button class="btn sm primary" data-act="insert">插进最近的容器</button>`}
+          ${host ? `<button class="btn sm" data-act="lift">拔出</button>` : ''}
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'hose') {
+      const A = v.a ? C.items.find(x => x.id === v.a) : null;
+      const B = v.b ? C.items.find(x => x.id === v.b) : null;
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">导管</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">左端</span><span class="v">${A ? nameOf(A.kind) + ' #' + A.id : '未连接'}</span></div>
+        <div class="kv"><span class="k">右端</span><span class="v">${B ? nameOf(B.kind) + ' #' + B.id : '未连接'}</span></div>
+        <div class="kv"><span class="k">已导气</span><span class="v">${v.flow || 0} 次</span></div>
+        <div class="hint-box">点下面的按钮选择一端，再点<b>容器</b>即可接通。两端都接好时，一端产生的气体会沿导管进入另一端。</div>
+        <div class="insp-actions">
+          <button class="btn sm ${v.a ? '' : 'primary'}" data-act="linkA">${v.a ? '改接左端' : '连接左端'}</button>
+          <button class="btn sm ${v.b ? '' : 'primary'}" data-act="linkB">${v.b ? '改接右端' : '连接右端'}</button>
+          <button class="btn sm" data-act="unlink">断开两端</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'dropper') {
+      const src = v.held ? C.items.find(x => x.id === v.held.src) : null;
+      const held = v.held ? v.held.vol : 0;
+      const tgt = nearestVessel(v);
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">胶头滴管</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">管内液体</span><span class="v">${held > 0.005 ? num(held, 2) + ' mL' : '空'}</span></div>
+        <div class="kv"><span class="k">吸自</span><span class="v">${src ? nameOf(src.kind) + ' #' + src.id : '—'}</span></div>
+        <div class="kv"><span class="k">已滴</span><span class="v">${v.drops || 0} 滴（1 mL ≈ 20 滴）</span></div>
+        <div class="kv"><span class="k">目标</span><span class="v">${tgt ? nameOf(tgt.kind) + ' #' + tgt.id : '附近没有容器'}</span></div>
+        <div class="hint-box">先把滴管拖到<b>盛液容器旁</b>点「💉 吸取」，再拖到<b>目标容器旁</b>点「💧 滴 1 滴 / 连滴」。滴加时滴管要<b>悬空垂直</b>，不能伸进容器、不能碰壁，更不能倒置平放。</div>
+        <div class="insp-actions">
+          <button class="btn sm ${held > 0.005 ? '' : 'primary'}" data-act="suck" ${tgt ? '' : 'disabled'}>💉 吸取（2 mL）</button>
+          <button class="btn sm primary" data-act="drip" data-n="1" ${held > 0.005 && tgt ? '' : 'disabled'}>💧 滴 1 滴</button>
+          <button class="btn sm" data-act="drip" data-n="5" ${held > 0.005 && tgt ? '' : 'disabled'}>💧 连滴 5 滴</button>
+          <button class="btn sm" data-act="dripAll" ${held > 0.005 && tgt ? '' : 'disabled'}>🫗 全部滴入</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'clamp' || rk === 'tongs') {
+      const isClamp = rk === 'clamp';
+      const host = v.hold ? C.items.find(x => x.id === v.hold) : null;
+      const cand = nearestVessel(v, o => isClamp ? o.kind === 'tube' : (o.kind === 'dish' || o.kind === 'spoon'));
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">${isClamp ? '试管夹' : '坩埚钳'}</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">当前</span><span class="v">${host ? '夹住' + nameOf(host.kind) + ' #' + host.id : '未夹持'}</span></div>
+        <div class="kv"><span class="k">用途</span><span class="v">${isClamp ? '夹持试管加热' : '夹取灼热的蒸发皿 / 燃烧匙'}</span></div>
+        <div class="kv"><span class="k">附近可夹</span><span class="v">${cand ? nameOf(cand.kind) + ' #' + cand.id : '—'}</span></div>
+        <div class="hint-box">${isClamp
+          ? '加热试管必须用<b>试管夹</b>夹住试管<b>中上部</b>（距管口约 1/3 处）；手要握在木柄上，不能接触金属夹口，管口不要对着人。'
+          : '蒸发皿、燃烧匙灼热时不能直接用手拿，要用<b>坩埚钳</b>夹取；取下的热器材放在石棉网上冷却，不能直接放桌面。'}</div>
+        <div class="insp-actions">
+          ${host ? `<button class="btn sm" data-act="ungrip">松开</button>`
+                 : `<button class="btn sm primary" data-act="grip" ${cand ? '' : 'disabled'}>${isClamp ? '夹住最近的试管' : '夹住最近的蒸发皿'}</button>`}
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'thermo') {
+      const host = v.host ? C.items.find(x => x.id === v.host) : null;
+      const cand = nearestVessel(v, null, 320);
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">温度计</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">读数</span><span class="v">${host ? num(host ? (v.pos === 'vapor' ? (host.vaporT != null ? host.vaporT : (host.temp || 22)) : (host.temp || 22)) : 22, 0) + ' ℃' : '—'}</span></div>
+        <div class="kv"><span class="k">插入</span><span class="v">${host ? nameOf(host.kind) + ' #' + host.id + (v.pos === 'vapor' ? '（支管口 · 测蒸气）' : '（液体中 · 测液体）') : '未插入'}</span></div>
+        <div class="kv"><span class="k">量程</span><span class="v">0 – 120 ℃</span></div>
+        <div class="kv"><span class="k">附近容器</span><span class="v">${cand ? nameOf(cand.kind) + ' #' + cand.id : '—'}</span></div>
+        <div class="hint-box">温度计的<b>水银球</b>要插到液体里才准；<b>蒸馏</b>时水银球应与<b>支管口齐平</b>，测的是<b>蒸气</b>温度而不是液体温度。读数时视线与液柱上表面相平，温度计不能当搅拌棒用。</div>
+        <div class="insp-actions">
+          <button class="btn sm ${host && v.pos === 'vapor' ? '' : 'primary'}" data-act="therm" data-pos="vapor" ${cand ? '' : 'disabled'}>插入支管口（测蒸气）</button>
+          <button class="btn sm ${host && v.pos !== 'vapor' ? '' : (host ? '' : 'primary')}" data-act="therm" data-pos="liquid" ${cand ? '' : 'disabled'}>插入液体中（测液体）</button>
+          ${host ? `<button class="btn sm" data-act="thermOut">拔出</button>` : ''}
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'gauze') {
+      const under = v.under ? C.items.find(x => x.id === v.under) : null;
+      const cand = nearestVessel(v, o => o.kind === 'distflask' || o.kind === 'flask' || o.kind === 'beaker' || o.kind === 'dish', 320);
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">石棉网</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">位置</span><span class="v">${under ? '垫在' + nameOf(under.kind) + ' #' + under.id + ' 下面' : '放在台面上'}</span></div>
+        <div class="kv"><span class="k">作用</span><span class="v">分散火焰热量 · 受热均匀</span></div>
+        <div class="kv"><span class="k">附近容器</span><span class="v">${cand ? nameOf(cand.kind) + ' #' + cand.id : '—'}</span></div>
+        <div class="hint-box">烧杯、锥形瓶、蒸馏烧瓶这类玻璃容器<b>不能直接架在火焰上</b>加热，中间要垫一层<b>石棉网</b>：它把火焰集中在一点的热量摊开，容器不会因受热不匀而炸裂。</div>
+        <div class="insp-actions">
+          ${under ? `<button class="btn sm" data-act="gauzeOff">取走</button>`
+                  : `<button class="btn sm primary" data-act="gauzeOn" ${cand ? '' : 'disabled'}>垫到最近容器下面</button>`}
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    } else if (rk === 'condenser') {
+      const a = v.a ? C.items.find(x => x.id === v.a) : null;
+      const b = v.b ? C.items.find(x => x.id === v.b) : null;
+      box.innerHTML = `
+        <div class="insp-title"><span class="k">冷凝管</span><span class="b">#${v.id}</span>
+          <button class="x" data-act="close">✕</button></div>
+        <div class="kv"><span class="k">左端（蒸气）</span><span class="v">${a ? nameOf(a.kind) + ' #' + a.id : '未连接'}</span></div>
+        <div class="kv"><span class="k">右端（馏出）</span><span class="v">${b ? nameOf(b.kind) + ' #' + b.id : '未连接'}</span></div>
+        <div class="kv"><span class="k">已馏出</span><span class="v">${num(v.recv || 0, 1)} mL</span></div>
+        <div class="kv"><span class="k">冷凝水</span><span class="v">下口进 · 上口出（与蒸气逆流）</span></div>
+        <div class="hint-box">蒸馏时<b>内管</b>走蒸气、<b>外管</b>夹层通冷水：水从<b>下口进、上口出</b>，与蒸气方向相反（逆流）冷却效果最好。蒸气在内管里冷凝成液滴，沿管的下端滴进接收瓶。左端接蒸馏烧瓶的<b>支管</b>，右端接接收容器。</div>
+        <div class="insp-actions">
+          <button class="btn sm ${v.a ? '' : 'primary'}" data-act="condA">${v.a ? '改接' : '连接'}蒸馏烧瓶</button>
+          <button class="btn sm ${v.b ? '' : 'primary'}" data-act="condB">${v.b ? '改接' : '连接'}接收容器</button>
+          <button class="btn sm" data-act="condClear">断开</button>
+          <button class="btn sm danger" data-act="remove">移出台面</button>
+        </div>`;
+    }
+    bindInsp(box, v);
+    return;
+  }
+  const G = VESSELS[v.kind];
+  const st = liquidStyle(v);
+  const isGas = k => SP[k] && SP[k].gas;
+  const sol = Object.keys(v.solutes).filter(k => v.solutes[k] > 0.05 && !isGas(k));
+  const gases = Object.keys(v.solutes).filter(k => v.solutes[k] > 0.05 && isGas(k));
+  const soli = Object.keys(v.solids).filter(k => v.solids[k] > 0.05);
+  const pre = Object.keys(v.precip).filter(k => v.precip[k] > 0.02);
+  const stateTxt = v.burning ? '🔥 燃烧中' : (v.boiling ? '沸腾' : (v.heating ? '加热中' : (v.temp > 40 ? '温热' : '常温')));
+
+  box.classList.add('on');
+  box.innerHTML = `
+    <div class="insp-title"><span class="k">${G.name}</span><span class="b">#${v.id}</span>
+      <button class="x" data-act="close">✕</button></div>
+    <div class="kv"><span class="k">液体体积</span><span class="v">${num(v.vol)} / ${G.cap} mL</span></div>
+    <div class="kv"><span class="k">温度</span><span class="v">${num(v.temp, 0)} ℃</span></div>
+    <div class="kv"><span class="k">状态</span><span class="v">${stateTxt}</span></div>
+    ${v.kmeta && v.kmeta.K ? `<div class="kv"><span class="k">平衡常数 K</span><span class="v">${v.kmeta.K}（${v.temp >= 40 ? '放热：升温 K 减小' : (v.temp < 15 ? '低温 K 增大' : '随温度变化')}）</span></div>` : ''}
+    ${v.kmeta && v.kmeta.eqCp != null ? `<div class="kv"><span class="k">初次平衡 Fe(SCN)₃</span><span class="v">${v.kmeta.eqCp.toFixed(2)}</span></div>` : ''}
+    ${v.kind === 'cylinder' ? (() => {
+      const rd = cylRead(v);
+      return `<div class="kv"><span class="k">读数（${rd.eyeName}）</span><span class="v">${rd.read} mL</span></div>
+      <div class="kv"><span class="k">视线</span><span class="v">${rd.eye === 'level' ? '凹液面最低处与视线相平（正确）'
+        : (rd.eye === 'up' ? '仰视：读数偏小 ' + Math.abs(rd.err) + ' mL' : '俯视：读数偏大 ' + rd.err + ' mL')}</span></div>`;
+    })() : ''}
+    ${v.vol > 0.5 && v.kind !== 'fsep' ? `<div class="kv"><span class="k">溶液浓度</span><span class="v">${(v.conc || 1).toFixed(1)} mol/L</span></div>` : ''}
+    ${v.kind === 'burette' ? `<div class="kv"><span class="k">读数</span><span class="v">${buretteRead(v).toFixed(2)} mL（0 在上）</span></div>
+    <div class="kv"><span class="k">已放出</span><span class="v">${num(v.used || 0, 2)} mL</span></div>
+    <div class="kv"><span class="k">旋塞</span><span class="v">${v.cocked ? '打开（正在放液）' : '关闭'}</span></div>` : ''}
+    ${v.kind === 'fsep' ? (() => {
+      const ls = layerSummary(v);
+      return `<div class="kv"><span class="k">分层</span><span class="v">${ls.length > 1 ? (v.settled ? '已静置分层（' + ls.length + ' 层）' : '两层混在一起，需要振荡后静置') : '只有一层液体'}</span></div>
+      <div class="kv"><span class="k">上口塞</span><span class="v">${v.stoppered ? '已塞紧' : '未塞（振荡前必须检查）'}</span></div>
+      ${ls.length ? `<div class="chips">${ls.map((l, i) => `<span class="chip">${i === 0 ? '下层' : i === ls.length - 1 ? '上层' : '中层'}：${l.name} ${num(l.vol, 1)} mL${(l.tint === '#8e4bb5' || l.tint === '#7c3fa8') ? '（紫红）' : ''}</span>`).join('')}</div>` : ''}`;
+    })() : ''}
+    ${v.satFor && (v.solids[v.satFor] || 0) > 0.02 ? `<div class="kv"><span class="k">溶解状态</span><span class="v">已饱和（底部有未溶解的固体）</span></div>` : ''}
+    ${v.kind === 'funnel' ? `<div class="kv"><span class="k">滤纸</span><span class="v">${v.paper ? '已垫好（用水润湿贴壁）' : '未垫'}</span></div>` : ''}
+    ${v.kind === 'funnel' && Object.keys(v.residue || {}).length ? `<div class="kv"><span class="k">滤渣</span><span class="v">${Object.keys(v.residue).map(k => (SP[k] && SP[k].n) || (PROD[k] && PROD[k].n) || k).join('、')}</span></div>` : ''}
+    ${v.phTest ? `<div class="kv"><span class="k">pH 试纸</span><span class="v"><i style="display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:5px;background:${v.phTest.fill}"></i>≈ ${v.phTest.ph}（${v.phTest.name}）</span></div>` : ''}
+    <div class="kv"><span class="k">外观</span><span class="v">${v.kind === 'fsep'
+      ? ((v.layers || []).length > 1 ? '两层液体：' + (() => { const ls = layerSummary(v); const hasOrg = ls.some(l => l.tint === '#8e4bb5' || l.tint === '#7c3fa8'); return hasOrg ? '下层紫红色（含碘）、上层褪色' : (v.settled ? '已分层' : '混浊，两层未分开'); })() : '一层液体')
+      : (v.vol > 0.5 ? st.note : (gases.length ? '瓶中气体：' + gases.map(k => SP[k].n).join('、') : (soli.length ? '固体' : '空')))}</span></div>
+    ${sol.length ? `<div class="chips">${sol.map(k => `<span class="chip">${SP[k] ? SP[k].n : (PROD[k] ? PROD[k].n : k)}</span>`).join('')}</div>` : ''}
+    ${gases.length ? `<div class="chips">${gases.map(k => `<span class="chip">通入 ${SP[k].n}</span>`).join('')}</div>` : ''}
+    ${soli.length ? `<div class="chips">${soli.map(k => `<span class="chip solid">${SP[k].n} ${num(v.solids[k], 1)} g</span>`).join('')}</div>` : ''}
+    ${pre.length ? `<div class="chips">${pre.map(k => `<span class="chip preci">${PROD[k].n} 沉淀</span>`).join('')}</div>` : ''}
+    <div class="insp-actions">
+      ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`}
+      ${v.kind === 'spoon' ? `<button class="btn sm primary" data-act="igniteAir">🔥 在空气中点燃</button>` : ''}
+      ${v.kind === 'gasjar' && !v.inverted ? `<button class="btn sm primary" data-act="topple">🔄 倒扣进水里（排水法）</button>` : ''}
+      ${v.kind === 'gasjar' && !v.inverted ? `<button class="btn sm" data-act="cover">${v.covered ? '🪟 移开玻璃片' : '🪟 盖玻璃片'}</button>` : ''}
+      ${v.kind === 'gasjar' && v.inverted ? `<button class="btn sm" data-act="untopple">⬆ 取出正放</button>` : ''}
+      ${v.kind === 'trough' ? `<button class="btn sm primary" data-act="fillwater">💧 注满水</button>` : ''}
+      ${v.kind === 'funnel' ? `<button class="btn sm ${v.paper ? '' : 'primary'}" data-act="paper">${v.paper ? '🧻 取下滤纸' : '🧻 垫滤纸'}</button>` : ''}
+      ${v.kind === 'funnel' && v.paper ? `<button class="btn sm primary" data-act="filter">🚰 过滤</button>` : ''}
+      ${v.gas || v.gasType ? `<button class="btn sm" data-act="smstick">🕯 插入带火星木条</button>` : ''}
+      ${v.vol > 0.5 ? `<button class="btn sm" data-act="ph">🧪 pH 试纸</button>` : ''}
+      ${v.kind === 'burette' ? `<button class="btn sm primary" data-act="bfill" data-id="naoh">装 NaOH 标准液</button>
+      <button class="btn sm" data-act="bfill" data-id="hcl">装盐酸标准液</button>
+      <button class="btn sm" data-act="cock">${v.cocked ? '🔒 关闭旋塞' : '🔓 打开旋塞'}</button>
+      <button class="btn sm" data-act="tit" data-ml="5">快放 5 mL</button>
+      <button class="btn sm" data-act="tit" data-ml="1">慢放 1 mL</button>
+      <button class="btn sm" data-act="tit" data-n="5">滴 5 滴</button>
+      <button class="btn sm" data-act="tit" data-n="1">滴 1 滴</button>
+      <button class="btn sm" data-act="tit" data-n="0.5">加半滴</button>` : ''}
+      ${v.kind === 'fsep' ? `<button class="btn sm primary" data-act="shake">🌀 振荡萃取</button>
+      <button class="btn sm" data-act="settle">⏳ 静置分层</button>
+      <button class="btn sm" data-act="lower">⬇ 放出下层液体</button>
+      <button class="btn sm" data-act="upper">⬆ 倒出上层液体</button>
+      <button class="btn sm" data-act="fstop">${v.stoppered ? '取下上口塞' : '塞上上口塞'}</button>` : ''}
+      <button class="btn sm primary" data-act="pour" ${v.vol > 0.5 ? '' : 'disabled'}>倒入其他容器</button>
+      ${v.kind === 'cylinder' ? `<button class="btn sm ${(v.eye || 'level') === 'level' ? 'primary' : ''}" data-act="eye" data-eye="level">👁 平视读数</button>
+      <button class="btn sm ${v.eye === 'up' ? 'primary' : ''}" data-act="eye" data-eye="up">👁 仰视读数</button>
+      <button class="btn sm ${v.eye === 'down' ? 'primary' : ''}" data-act="eye" data-eye="down">👁 俯视读数</button>` : ''}
+      <button class="btn sm" data-act="rotate">旋转 15°</button>
+      ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'burette' ? '' : `<button class="btn sm" data-act="dilute">加水稀释</button>
+      <button class="btn sm" data-act="conc" data-c="0.5">0.5 mol/L</button>
+      <button class="btn sm" data-act="conc" data-c="1">1 mol/L</button>
+      <button class="btn sm" data-act="conc" data-c="2">2 mol/L</button>`}
+      <button class="btn sm" data-act="empty">倒空洗净</button>
+      <button class="btn sm danger" data-act="remove">移出台面</button>
+    </div>
+    <div class="hint-box">${v.kind === 'spoon'
+      ? '燃烧匙只能放<b>少量固体</b>。先在右侧药品库点药品加到勺里，再点「🔥 在空气中点燃」，观察火焰颜色与生成物。'
+      : v.kind === 'trough'
+      ? '水槽用于<b>排水法集气</b>：先点「💧 注满水」，再用集气瓶的「🔄 倒扣进水里」，最后把导管口对准瓶口。'
+      : v.kind === 'gasjar'
+      ? '集气瓶可以<b>倒扣进水槽</b>用排水法收集气体，也可以正放用向上排空气法；插入带火星的木条可检验氧气。'
+      : v.kind === 'burette'
+      ? '滴定管的刻度 <b>0 在最上面</b>，往下数字变大：读数越大，说明放出的液体越多。装液前先关旋塞，把标准液灌到 0 刻度；滴定时先快放，接近终点再改成<b>逐滴 / 半滴</b>，锥形瓶里的酚酞出现<b>浅红色且半分钟不褪色</b>就是终点，立即关闭旋塞读数。'
+      : v.kind === 'fsep'
+      ? '分液漏斗用来<b>萃取和分液</b>：先倒入碘水，再加<b>四氯化碳</b>（密度比水大，在下层）；塞紧上口塞后「🌀 振荡萃取」，碘被四氯化碳"抢"过去，水层褪色、下层变紫红；「⏳ 静置分层」后旋开旋塞从<b>下口</b>放出下层，上层从<b>上口</b>倒出。'
+      : '把<b>酒精灯</b>拖到容器正下方即可加热，沸腾时会持续产生气泡。'}</div>`;
+  bindInsp(box, v);
+}
+
+/* 一键把酒精灯摆到某个容器正下方（和手拖酒精灯等价，lampUnder 会照常判定） */
+function lampPlace(vid) {
+  const v = C.items.find(x => x.id === vid);
+  if (!v || !VESSELS[v.kind]) return null;
+  let lamp = C.items.find(x => x.kind === 'lamp');
+  if (!lamp) lamp = addItem('lamp');
+  const G = VESSELS[v.kind];
+  if (v.kind === 'dish') {
+    /* 蒸发皿太矮，直接压在灯上会整只被火焰吃掉：先把皿架到灯上方，灯落在台面 */
+    v.y = Math.max(20, 468 - LAMP.h - G.h - 8);
+    v.x = clamp(v.x, 8, 640 - G.w);
+    lamp.x = clamp(v.x + G.w / 2 - 33, 8, 630);
+    lamp.y = 468 - LAMP.h;
+  } else if (v.kind === 'tube' || v.kind === 'distflask' || v.kind === 'flask' || v.kind === 'beaker') {
+    /* 试管 / 烧瓶 / 烧杯都不能立在台面上直接烧：架高后让底部悬在火焰上方（底下垫石棉网的位置同步跟随） */
+    v.y = Math.max(20, 468 - LAMP.h - G.h + 40);
+    v.x = clamp(v.x, 8, 640 - G.w);
+    C.items.forEach(g => {
+      if (g.kind !== 'gauze') return;
+      if (g.under !== v.id) return;
+      g.x = clamp(v.x + G.w / 2 - 52, 4, 636);
+      g.y = v.y + G.baseY + 2;
+    });
+    lamp.x = clamp(v.x + G.w / 2 - 33, 8, 630);
+    lamp.y = 468 - LAMP.h;
+  } else {
+    lamp.x = clamp(v.x + G.w / 2 - 33, 8, 630);
+    lamp.y = clamp(v.y + G.baseY - 22, 6, 468 - LAMP.h);
+  }
+  v.heating = true;
+  logIt('hot', '把<b>酒精灯</b>移到<b>' + G.name + '</b>正下方开始加热');
+  toast('酒精灯已就位，正在加热…');
+  return { x: lamp.x, y: lamp.y };
+}
+
+function bindInsp(box, v) {
+  box.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      const act = b.dataset.act;
+      if (act === 'close') { C.sel = null; renderChem(); renderInspector(); }
+      if (act === 'ph') {
+        const r = phPaper(v);
+        if (!r) { toast('容器里还没有可以测的溶液'); return; }
+        v.phTest = r;
+        const judge = r.kind === 'acid' ? '酸性' : r.kind === 'base' ? '碱性' : '中性';
+        logIt('color', `用 pH 试纸测<b>${VESSELS[v.kind].name}</b>里的溶液，试纸显<b>${r.name}</b>，pH ≈ <b>${r.ph}</b>，溶液显<b>${judge}</b>`, r.why);
+        toast(`pH ≈ ${r.ph}（${r.name}），${judge}`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'smstick') {
+        const g = v.gasType || 'o2';
+        v.smTest = g;
+        const gn = SP[g] ? SP[g].n : g.toUpperCase();
+        if (g === 'o2') {
+          v.glowT = 6;
+          logIt('gas', `把带火星的木条伸入<b>${VESSELS[v.kind].name}</b>，木条<b>复燃</b>，说明收集到的气体是<b>氧气</b>`, 'O₂ 支持燃烧：带火星木条复燃');
+          toast('木条复燃 —— 这是氧气');
+        } else {
+          v.glowT = 0;
+          logIt('', `把带火星的木条伸入<b>${VESSELS[v.kind].name}</b>，木条<b>熄灭</b>，说明不是氧气（是${gn}）`, `${gn} 不支持燃烧`);
+          toast('木条熄灭 —— 不是氧气');
+        }
+        renderChem(); renderInspector();
+      }
+      if (act === 'lamp') {
+        if (v.heating) { logIt('hot', `<b>${VESSELS[v.kind].name}</b>还在酒精灯上加热`); toast('已经在加热了，把酒精灯拖走就会停止'); return; }
+        lampPlace(v.id);
+        renderChem(); renderInspector();
+      }
+      if (act === 'igniteAir') {
+        igniteAir(v);
+        renderChem(); renderInspector();
+      }
+      if (act === 'topple') {
+        /* 排水法：把集气瓶灌满水倒扣进水槽（瓶口朝下） */
+        const GG = VESSELS[v.kind];
+        const tr = C.items.filter(x => x.kind === 'trough').sort((a, b) =>
+          Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y))[0];
+        if (!tr) { toast('先取一个水槽放到台面上'); return; }
+        if (tr.vol < 30) { toast('水槽里水太少，先给水槽注满水'); return; }
+        v.inverted = true;
+        v.vol = GG.cap; v.solutes = {}; v.solids = {}; v.precip = {}; v.gas = false; v.gasType = null;
+        v.fullLogged = false; v.gasLogged = false;
+        v.x = clamp(tr.x + (168 - GG.w) / 2, tr.x + 6, tr.x + 150 - GG.w);
+        v.y = tr.y - 10;
+        logIt('', `把<b>集气瓶</b>灌满水后<b>倒扣</b>进水槽里，瓶口朝下准备收集气体`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'untopple') {
+        v.inverted = false;
+        v.vol = 0; v.solutes = {}; v.precip = {};
+        const had = v.gasType;
+        logIt('gas', `把<b>集气瓶</b>从水槽里取出正放，瓶内收集到的气体是<b>${had && SP[had] ? SP[had].n : '空气'}</b>`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'fillwater') {
+        const GG = VESSELS[v.kind];
+        v.vol = GG.cap;
+        v.solutes = { h2o: GG.cap };
+        logIt('', '向<b>水槽</b>中注满水');
+        renderChem(); renderInspector();
+      }
+      if (act === 'cover') {
+        v.covered = !v.covered;
+        logIt(v.covered ? 'gas' : '', v.covered
+          ? '用<b>玻璃片</b>盖住集气瓶口，防止收集到的气体逸散'
+          : '把<b>玻璃片</b>从集气瓶口移开');
+        renderChem(); renderInspector();
+      }
+      if (act === 'eye') {
+        const e = b.dataset.eye || 'level';
+        v.eye = e;
+        const rd = cylRead(v);
+        logIt('', e === 'level'
+          ? `视线与量筒内<b>凹液面最低处</b>保持水平，读到 <b>${rd.read} mL</b>（这是正确读数）`
+          : (e === 'up'
+            ? `眼睛在液面<b>下方仰视</b>刻度线，读到的体积<b>偏小</b>（偏小约 ${Math.abs(rd.err)} mL），实际液体比读数多`
+            : `眼睛在液面<b>上方俯视</b>刻度线，读到的体积<b>偏大</b>（偏大约 ${rd.err} mL），实际液体比读数少`));
+        toast(e === 'level' ? '平视：读数 ' + rd.read + ' mL' : (e === 'up' ? '仰视：读数偏小' : '俯视：读数偏大'));
+        renderChem(); renderInspector();
+      }
+      if (act === 'paper') {
+        v.paper = !v.paper;
+        if (!v.paper) { v.residue = {}; }
+        logIt('', v.paper
+          ? '把圆形滤纸对折两次成扇形，放入<b>漏斗</b>并用蒸馏水润湿，使它紧贴漏斗内壁（不留气泡）'
+          : '把<b>滤纸</b>从漏斗上取下来');
+        renderChem(); renderInspector();
+      }
+      if (act === 'filter') {
+        const r = doFilter(v);
+        if (r.err === 'no_paper') { toast('先在漏斗里垫一张滤纸'); return; }
+        if (r.err === 'no_dst') { toast('漏斗下面要放一个承接滤液的容器（烧杯/锥形瓶）'); return; }
+        if (r.err === 'no_src') { toast('没有找到可以过滤的浑浊液体（先做一个有沉淀的容器）'); return; }
+        if (r.err === 'dst_full') { toast('下面的容器快满了，换个容器'); return; }
+        const stirred = C.items.some(x => x.kind === 'rod' && x.host === v.id);
+        logIt('', `把<b>${VESSELS[r.src.kind].name}</b>里的浑浊液${stirred ? '用<b>玻璃棒</b>引流，' : ''}沿漏斗内壁慢慢倒入<b>漏斗</b>，滤纸上留下<b>${r.residue.join('、')}</b>，${num(r.move, 0)} mL 清澈的滤液顺着漏斗颈流进<b>${VESSELS[r.dst.kind].name}</b>`,
+          '过滤：分离不溶性固体和液体');
+        if (!stirred) logIt('hot', '倒液体时没有用<b>玻璃棒引流</b>，液体容易溅出、冲破滤纸——过滤时应当用玻璃棒引流');
+        toast('过滤完成，滤液已流进下方容器');
+        C.sel = v.id;
+        renderChem(); renderInspector();
+      }
+      if (act === 'pour') { C.pour = v.id; C.pick = null; refreshPickUI(); setStatus('请点击要倒入的目标容器（Esc 取消）'); }
+      if (act === 'rotate') { v.rot = ((v.rot || 0) + 15) % 360; renderChem(); }
+      if (act === 'conc') {
+        const c = parseFloat(b.dataset.c) || 1;
+        v.conc = c;
+        logIt('', `调节<b>${VESSELS[v.kind].name}</b>中溶液浓度为 ${c.toFixed(1)} mol/L`);
+        renderChem(); renderInspector();
+        toast('溶液浓度已调节为 ' + c.toFixed(1) + ' mol/L');
+      }
+      if (act === 'dilute') {
+        const G = VESSELS[v.kind];
+        if (v.vol >= G.cap - 0.5) { toast('容器已满，无法加水'); return; }
+        const old = Math.max(0.5, v.vol);
+        v.vol = Math.min(G.cap, v.vol + 10);
+        v.conc = Math.max(0.05, (v.conc || 1) * old / v.vol);   /* 加水稀释：浓度按体积比下降 */
+        v.phTest = null;                                        /* 稀释后要重新测 pH */
+        logIt('', `向<b>${G.name}</b>中加入蒸馏水稀释，浓度变为 ${v.conc.toFixed(2)} mol/L`);
+        react(v); renderInspector();
+      }
+      if (act === 'empty') {
+        v.vol = 0; v.solutes = {}; v.solids = {}; v.precip = {}; v.boiling = false; v.gas = false; v.fired = {};
+        logIt('', `<b>${v.kind === 'lamp' ? '酒精灯' : VESSELS[v.kind].name}</b>被倒空、洗净`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'linkA' || act === 'linkB') {
+        C.linkEnd = act === 'linkA' ? 'a' : 'b';
+        C.linkHose = v.id;
+        setStatus('请点击要连接这一端的<b>容器</b>（Esc 取消）');
+        toast('点击一个容器，把导管这一端接上去');
+      }
+      if (act === 'unlink') {
+        v.a = null; v.b = null; v.flow = 0;
+        logIt('', '<b>导管</b>两端已断开');
+        renderChem(); renderInspector();
+      }
+      if (act === 'unstop') { v.host = null; renderChem(); renderInspector(); }
+      if (act === 'autostop') {
+        let best = null, bd = 1e9;
+        C.items.forEach(o => {
+          if (!VESSELS[o.kind]) return;
+          const p = portOf(o);
+          const d = Math.hypot(p.x - (v.x + RIG.stopper.w / 2), p.y - (v.y + 6));
+          if (d < bd) { bd = d; best = o; }
+        });
+        if (!best) { toast('台面上还没有可以塞的容器'); return; }
+        v.host = best.id;
+        logIt('', `把<b>橡皮塞</b>塞在<b>${nameOf(best.kind)}</b>口上`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'insert') {
+        let best = null, bd = 1e9;
+        C.items.forEach(o => {
+          if (!VESSELS[o.kind]) return;
+          const d = Math.hypot(o.x + VESSELS[o.kind].w / 2 - (v.x + RIG.rod.w / 2), o.y + VESSELS[o.kind].baseY / 2 - (v.y + RIG.rod.baseY / 2));
+          if (d < bd) { bd = d; best = o; }
+        });
+        if (!best) { toast('台面上还没有可以搅拌的容器'); return; }
+        v.host = best.id;
+        logIt('', `把<b>玻璃棒</b>插进<b>${nameOf(best.kind)}</b>里`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'lift') {
+        v.host = null; v.stirT = 0;
+        logIt('', '把<b>玻璃棒</b>从容器里取出来');
+        renderChem(); renderInspector();
+      }
+      if (act === 'stir') {
+        const host = v.host ? C.items.find(x => x.id === v.host) : null;
+        if (!host) { toast('先把玻璃棒插进容器里'); return; }
+        const r = stir(host, v);
+        const nm = VESSELS[host.kind].name;
+        if (r && r.dissolved.length) {
+          logIt('', `用<b>玻璃棒</b>不断搅拌<b>${nm}</b>里的液体，<b>${r.dissolved.join('、')}</b>很快溶解，固体消失`);
+        } else if (host.vol > 0.5) {
+          logIt('', `用<b>玻璃棒</b>搅拌<b>${nm}</b>里的液体，受热与浓度更均匀${host.heating ? '，能防止局部过热暴沸' : ''}`);
+        } else {
+          logIt('', `用<b>玻璃棒</b>在空容器里搅了搅，什么也没发生（先在容器里加液体和药品）`);
+        }
+        renderChem(); if (C.sel !== null) renderInspector();
+      }
+      if (act === 'suck') {
+        const src = nearestVessel(v, o => (o.vol || 0) >= 0.1);
+        if (!src) { toast('附近没有盛着液体的容器，把滴管拖到它旁边再吸取'); return; }
+        const r = suck(v, src);
+        if (r && r.err) { toast(r.err === 'no_liq' ? '容器里液体太少，吸不上来' : '吸不了，换个容器试试'); return; }
+        renderChem(); renderInspector();
+      }
+      if (act === 'drip') {
+        const dst = nearestVessel(v, o => (o.vol || 0) < VESSELS[o.kind].cap - 0.01);
+        if (!dst) { toast('附近没有可以接液体的容器'); return; }
+        const n = +(b.dataset.n || 1);
+        const r = drip(v, dst, n);
+        if (r && r.err) {
+          toast(r.err === 'empty' ? '滴管里没有液体，先吸取' : r.err === 'dst_full' ? '目标容器已经装满了' : '滴不进去');
+          return;
+        }
+        if (r) toast(`滴入 ${r.drops} 滴 · ${nameOf(dst.kind)}里现有 ${num(r.dstVol, 2)} mL`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'dripAll') {
+        const dst = nearestVessel(v, o => (o.vol || 0) < VESSELS[o.kind].cap - 0.01);
+        if (!dst) { toast('附近没有可以接液体的容器'); return; }
+        const r = dropAll(v, dst);
+        if (r && r.err) { toast('滴管里没有液体，先吸取'); return; }
+        if (r) toast(`全部滴入 ${r.drops} 滴 · ${nameOf(dst.kind)}里现有 ${num(r.dstVol, 2)} mL`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'grip') {
+        const isClamp = v.kind === 'clamp';
+        const host = nearestVessel(v, o => isClamp ? o.kind === 'tube' : (o.kind === 'dish' || o.kind === 'spoon'));
+        if (!host) { toast(isClamp ? '附近没有试管，把试管夹拖到试管旁' : '附近没有蒸发皿或燃烧匙'); return; }
+        if (host.clampId) { toast('这件容器已经被夹住了'); return; }
+        v.hold = host.id; host.clampId = v.id;
+        if (isClamp) logIt('', `用<b>试管夹</b>夹住<b>试管</b>的<b>中上部</b>（距管口约 1/3 处），手握住木柄，手指不要接触金属夹口`);
+        else logIt('hot', `用<b>坩埚钳</b>夹住灼热的<b>${nameOf(host.kind)}</b>，夹稳后再移动`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'ungrip') {
+        const host = v.hold ? C.items.find(x => x.id === v.hold) : null;
+        if (host) host.clampId = null;
+        v.hold = null;
+        logIt('', `松开<b>${v.kind === 'clamp' ? '试管夹' : '坩埚钳'}</b>`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'therm') {
+        const pos = b.dataset.pos === 'vapor' ? 'vapor' : 'liquid';
+        const host = nearestVessel(v, null, 320);
+        if (!host) { toast('附近没有可以插温度计的容器'); return; }
+        const HG = VESSELS[host.kind];
+        const tgt = pos === 'vapor' ? (host.kind === 'distflask' ? 34 : 22) : HG.baseY * 0.45;
+        v.host = host.id; v.pos = pos;
+        v.x = clamp(host.x + HG.w / 2 - 8, 4, 640);
+        v.y = clamp(host.y + tgt - 140, 4, 464 - RIG.thermo.h);
+        if (pos === 'vapor') {
+          logIt('', host.kind === 'distflask'
+            ? '把<b>温度计</b>的水银球放到<b>支管口</b>位置：蒸馏时它测的是<b>蒸气</b>温度，读数稳定在酒精的沸点 78 ℃ 左右'
+            : `把<b>温度计</b>的水银球悬在<b>${nameOf(host.kind)}</b>液面上方，测的是液面上方的蒸气（气体）温度`);
+        } else {
+          logIt('', `把<b>温度计</b>的水银球浸没在<b>${nameOf(host.kind)}</b>里的液体中，测的是<b>液体</b>温度`);
+        }
+        renderChem(); renderInspector();
+      }
+      if (act === 'thermOut') {
+        v.host = null;
+        logIt('', '把<b>温度计</b>从容器里取出来');
+        renderChem(); renderInspector();
+      }
+      if (act === 'gauzeOn') {
+        const host = nearestVessel(v, o => o.kind === 'distflask' || o.kind === 'flask' || o.kind === 'beaker' || o.kind === 'dish', 320);
+        if (!host) { toast('附近没有需要垫石棉网的容器'); return; }
+        const HG = VESSELS[host.kind];
+        v.under = host.id;
+        v.x = clamp(host.x + HG.w / 2 - 52, 4, 636);
+        v.y = clamp(host.y + HG.baseY + 2, 4, 464 - RIG.gauze.h);
+        logIt('', `把<b>石棉网</b>垫在<b>${nameOf(host.kind)}</b>和火焰之间：火焰集中在一点的热量被<b>摊开</b>，容器受热更均匀`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'gauzeOff') {
+        v.under = null;
+        logIt('', '把<b>石棉网</b>从容器下面抽走');
+        renderChem(); renderInspector();
+      }
+      if (act === 'condA') {
+        const src = C.items.filter(x => x.kind === 'distflask')
+          .sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+        if (!src) { toast('台面上还没有蒸馏烧瓶'); return; }
+        v.a = src.id;
+        logIt('', '把<b>冷凝管</b>的左端接到<b>蒸馏烧瓶</b>的支管上，蒸气沿内管流进冷凝管');
+        renderChem(); renderInspector();
+      }
+      if (act === 'condB') {
+        const dst = C.items.filter(x => VESSELS[x.kind] && x.kind !== 'distflask' && x.id !== v.a)
+          .sort((p, q) => Math.hypot(p.x - v.x, p.y - v.y) - Math.hypot(q.x - v.x, q.y - v.y))[0];
+        if (!dst) { toast('台面上没有可以接馏出液的容器'); return; }
+        v.b = dst.id; v.recv = 0;
+        logIt('', `冷凝管的下端接到<b>${nameOf(dst.kind)}</b>，馏出液会滴进里面`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'condClear') {
+        v.a = null; v.b = null; v.recv = 0;
+        logIt('', '<b>冷凝管</b>两端已断开');
+        renderChem(); renderInspector();
+      }
+      if (act === 'bfill') {
+        const id = b.dataset.id || 'naoh';
+        const r = buretteFill(v, id);
+        if (r.err === 'cock_open') { toast('装液前先关闭旋塞，否则液体全漏下去'); logIt('warn', '⚠ 装标准液前要把<b>旋塞关闭</b>，否则溶液会直接从下端流走'); return; }
+        if (r.err === 'bad_agent') { toast('这种药品不能装进滴定管'); return; }
+        logIt('', `关闭旋塞，把<b>${SP[id].n}</b>灌进<b>滴定管</b>到 <b>0 刻度</b>；先放出少量液体润洗 2～3 次，再正式装液，尖嘴处不能留气泡`,
+          '滴定管刻度 0 在上方，读数从上往下增大');
+        toast('滴定管已装到 0 刻度，读数 0.00 mL');
+        renderChem(); renderInspector();
+      }
+      if (act === 'cock') {
+        v.cocked = !v.cocked;
+        logIt('', v.cocked ? '打开<b>滴定管</b>的旋塞，开始放液' : '关闭<b>滴定管</b>旋塞，停止放液');
+        renderChem(); renderInspector();
+      }
+      if (act === 'tit') {
+        const ml = parseFloat(b.dataset.ml || '0');
+        const n = parseFloat(b.dataset.n || '0');
+        const isDrops = !ml;
+        const dst = C.items.filter(x => VESSELS[x.kind] && x.id !== v.id && x.y > v.y + 20
+          && Math.abs(x.x + VESSELS[x.kind].w / 2 - (v.x + 15)) < 90)
+          .sort((a, b2) => a.y - b2.y)[0]
+          || nearestVessel(v, o => o.kind !== 'burette', 320);
+        const r = buretteDrop(v, dst, isDrops ? n : ml, isDrops);
+        if (r.err === 'cock_closed') { toast('先打开旋塞'); return; }
+        if (r.err === 'empty') { toast('滴定管里没有液体，先装标准液'); return; }
+        if (r.err === 'no_dst') { toast('滴定管下面要放一个锥形瓶盛待测液'); return; }
+        if (r.err === 'dst_full') { toast('下面的容器装不下了'); return; }
+        const nm = VESSELS[dst.kind].name;
+        const ph = phOf(dst);
+        const pink = has(dst, 'phenol') && ph && ph.kind === 'base';
+        if (isDrops && n <= 0.5) logIt('', `用滴定管滴入<b>半滴</b>（约 0.02 mL）：把管尖靠在瓶壁上，再用洗瓶冲下去`);
+        else logIt('', `滴定管放出 ${num(r.added, 2)} mL，读数为 <b>${r.read.toFixed(2)} mL</b>，液滴落入<b>${nm}</b>`,
+          ph && ph.kind === 'acid' ? '溶液仍显酸性，酚酞无色' : (pink ? '溶液显碱性，酚酞变红——到达滴定终点' : ''));
+        if (pink && !v.endLogged) {
+          v.endLogged = true;
+          logIt('color', `<b>${nm}</b>里的无色酚酞<b>变成浅红色</b>，且半分钟内不褪色：到达<b>滴定终点</b>，立即关闭旋塞并读数 V = ${r.read.toFixed(2)} mL`,
+            'c(待测) = c(标准) × V(标准) / V(待测)');
+          toast('到达终点！记录读数 ' + r.read.toFixed(2) + ' mL');
+        } else {
+          toast(`已放出 ${num(r.added, 2)} mL，读数 ${r.read.toFixed(2)} mL`);
+        }
+        renderChem(); renderInspector();
+      }
+      if (act === 'fstop') {
+        v.stoppered = !v.stoppered;
+        logIt('', v.stoppered
+          ? '把<b>上口塞</b>塞紧：振荡萃取前一定要检查上口塞是否严密，否则一倒转液体会漏出来'
+          : '把<b>分液漏斗</b>的上口塞取下');
+        renderChem(); renderInspector();
+      }
+      if (act === 'shake') {
+        const r = shakeExtract(v);
+        if (r.err === 'need_two') { toast('分液漏斗里要同时有碘水和不溶于水的萃取剂'); return; }
+        if (r.err === 'no_stopper') { toast('振荡前先把上口塞塞紧'); logIt('warn', '⚠ 振荡萃取前要把<b>上口塞</b>塞紧，否则一倒转液体就会从口里漏出来'); return; }
+        if (r.err === 'need_pair') { toast('要加四氯化碳（或苯）作萃取剂'); return; }
+        if (r.err === 'no_iodine') { toast('水层里已经没有可萃取的碘了'); return; }
+        v.shakenT = 6;
+        logIt('color', `塞紧上口塞，把分液漏斗<b>倒转、用力振荡</b>再打开旋塞<b>放气</b>：碘在<b>${SP[r.agent].n}</b>里的溶解度远大于在水里，${r.moved} g 碘被"抢"到有机层——<b>水层褪色</b>，${r.upper ? '上层' : '下层'}的<b>${SP[r.agent].n}</b>层显<b>紫红色</b>`,
+          '萃取：溶质在两种互不相溶的溶剂里溶解度不同，就从一种溶剂转到另一种溶剂里');
+        toast('振荡完成：碘转移到四氯化碳层，水层褪色');
+        const tick = setInterval(() => {
+          v.shakenT -= 1; renderChem();
+          if (v.shakenT <= 0) clearInterval(tick);
+        }, 200);
+        renderChem(); renderInspector();
+      }
+      if (act === 'settle') {
+        const r = settleLayers(v);
+        if (r.err) { toast('只有一层液体，不需要分层'); return; }
+        logIt('', '把分液漏斗放在<b>铁架台</b>上<b>静置</b>片刻，两层液体慢慢分开：密度大的在<b>下层</b>、密度小的在<b>上层</b>，两层之间出现清晰的界面');
+        toast('已静置分层');
+        renderChem(); renderInspector();
+      }
+      if (act === 'lower') {
+        const dst = nearestVessel(v, o => o.kind !== 'fsep' && (o.vol || 0) < VESSELS[o.kind].cap - 0.5, 340);
+        const r = drawLower(v, dst);
+        if (r.err === 'not_settled') { toast('先点「⏳ 静置分层」，两层分开后再放液'); return; }
+        if (r.err === 'need_two') { toast('只有一层液体，没有下层可放'); return; }
+        if (r.err === 'no_dst') { toast('下面要放一个承接液体的容器'); return; }
+        if (r.err === 'dst_full') { toast('承接的容器太满了，换一个'); return; }
+        v.cockOpen = true;
+        logIt('', `打开下端<b>旋塞</b>，把<b>下层</b>的<b>${SP[r.id] ? SP[r.id].n : r.id}</b> ${num(r.moved, 1)} mL 放进<b>${nameOf(dst.kind)}</b>；放完立即关闭旋塞`,
+          '分液：下层液体从下口放出，上层液体从上口倒出');
+        setTimeout(() => { v.cockOpen = false; renderChem(); }, 900);
+        toast(`放出 ${num(r.moved, 1)} mL 下层液体`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'upper') {
+        const dst = nearestVessel(v, o => o.kind !== 'fsep' && (o.vol || 0) < VESSELS[o.kind].cap - 0.5, 340);
+        const r = pourUpper(v, dst);
+        if (r.err === 'not_settled') { toast('先点「⏳ 静置分层」'); return; }
+        if (r.err === 'need_two') { toast('只有一层液体，没有上层可倒'); return; }
+        if (r.err === 'no_dst') { toast('旁边要放一个承接液体的容器'); return; }
+        if (r.err === 'dst_full') { toast('承接的容器太满了，换一个'); return; }
+        logIt('', `把剩下的<b>上层</b>液体（${SP[r.id] ? SP[r.id].n : r.id} ${num(r.moved, 1)} mL）从<b>上口</b>倒进<b>${nameOf(dst.kind)}</b>——上层液体必须从上口倒出，否则会混上下层的液体`,
+          '分液时先放下层，再从上口倒出上层');
+        toast(`倒出 ${num(r.moved, 1)} mL 上层液体`);
+        renderChem(); renderInspector();
+      }
+      if (act === 'remove') {
+        C.items = C.items.filter(x => x.id !== v.id);
+        C.items.forEach(o => { if (o.kind === 'hose') { if (o.a === v.id) o.a = null; if (o.b === v.id) o.b = null; } if (o.host === v.id) o.host = null; if (o.hold === v.id) o.hold = null; if (o.clampId === v.id) o.clampId = null; if (o.under === v.id) o.under = null; });
+        C.sel = null; renderChem(); renderInspector();
+      }
+    });
+  });
+}
+
+function logIt(cls, txt, eq) {
+  C.log.push({ cls, txt, eq, t: Date.now() });
+  if (C.log.length > 40) C.log.shift();
+  renderLog();
+}
+function renderLog() {
+  const box = $('#chem-log');
+  renderChemChart();
+  if (!C.log.length) {
+    box.innerHTML = '<div class="log-empty">实验开始后，这里会实时记录观察到的现象与反应方程式。</div>';
+    return;
+  }
+  box.innerHTML = `<div class="log">${C.log.slice().reverse().map(x => {
+    const s = Math.max(0, Math.round((x.t - C.t0) / 1000));
+    return `<div class="log-item ${x.cls}"><span class="t">${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}</span>${x.txt}${x.eq ? `<span class="eq">${x.eq}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+
+function setStatus(t) { $('#chem-status').innerHTML = t; }
+
+/* 加热过程实时温度曲线（对标 NB 的实时数据） */
+function renderChemChart() {
+  const box = $('#chem-chart');
+  if (!box) return;
+  const s = C.series || [];
+  if (s.length < 2) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  const W = 236, H = 62;
+  const tMin = s[0].t, tMax = Math.max(s[s.length - 1].t, tMin + 1);
+  const span = Math.max(1, tMax - tMin);
+  const yMin = 18, yMax = 108;
+  const px = t => 10 + (t - tMin) / span * (W - 20);
+  const py = T => H - 9 - (T - yMin) / (yMax - yMin) * (H - 20);
+  const d = s.map((p, i) => (i ? 'L' : 'M') + px(p.t).toFixed(1) + ' ' + py(p.temp).toFixed(1)).join(' ');
+  const last = s[s.length - 1];
+  box.classList.add('on');
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none">
+    <line x1="8" y1="${py(100).toFixed(1)}" x2="${W - 6}" y2="${py(100).toFixed(1)}"
+      stroke="rgba(255,120,120,.35)" stroke-width=".8" stroke-dasharray="3 3"/>
+    <line x1="8" y1="${py(22).toFixed(1)}" x2="${W - 6}" y2="${py(22).toFixed(1)}"
+      stroke="rgba(255,255,255,.12)" stroke-width=".8"/>
+    <path d="${d}" fill="none" stroke="#ff9f43" stroke-width="1.7" stroke-linejoin="round"/>
+    <circle cx="${px(last.t).toFixed(1)}" cy="${py(last.temp).toFixed(1)}" r="2.2" fill="#ffcf8a"/>
+    <text x="9" y="11" fill="#8d99a7" font-size="8">温度/℃ · ${last.temp.toFixed(0)}℃</text>
+    <text x="${W - 8}" y="${H - 3}" fill="#6f7a87" font-size="8" text-anchor="end">${span.toFixed(0)} s</text>
+  </svg>`;
+}
+let chemZoom = 1;
+function chemFitBox() {
+  if (!C.items.length) return { x: 0, y: 0, w: 620, h: 520 };
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  C.items.forEach(v => {
+    const G = geomOf(v);
+    x1 = Math.min(x1, v.x); y1 = Math.min(y1, v.y);
+    x2 = Math.max(x2, v.x + G.w); y2 = Math.max(y2, v.y + G.h);
+  });
+  x1 -= 34; y1 -= 24; x2 += 34; y2 += 36;
+  let w = x2 - x1, h = y2 - y1;
+  if (w < 430) { const cx = (x1 + x2) / 2; x1 = cx - 215; w = 430; }
+  if (h < 390) { y1 = y2 - 390; h = 390; }
+  return { x: x1, y: y1, w: w, h: h };
+}
+function applyChemView() {
+  const stage = document.getElementById('chem-stage');
+  const wide = stage && stage.clientWidth >= 720;
+  const f = chemFitBox();
+  let b;
+  if (wide) {
+    const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+    const n = C.items.length;
+    const k = !n ? 1 : (n <= 2 ? 0.6 : (n <= 4 ? 0.78 : 1));
+    /* 器材摆得散时按内容框放大取景，避免固定视窗把器材顶出屏幕 */
+    const w = Math.max(620 * k, f.w * 1.16);
+    const h = Math.max(520 * k, f.h * 1.16);
+    b = { x: cx - w / 2, y: cy - h / 2, w, h };
+  } else b = f;
+  const z = chemZoom;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  $('#chem-svg').setAttribute('viewBox',
+    `${(cx - b.w / 2 / z).toFixed(1)} ${(cy - b.h / 2 / z).toFixed(1)} ${(b.w / z).toFixed(1)} ${(b.h / z).toFixed(1)}`);
+}
+function setChemZoom(z) {
+  chemZoom = z;
+  applyChemView();
+  $('#chem-zoom').textContent = Math.round(z * 100) + '%';
+}
+
+
+export { BENCH, GLASS_DEFS, applyChemView, bindInsp, cylRead, chemFitBox, chemZoom, hideTip, hoseSVG, lampPlace, lampSVG, logIt, portOf, renderChem, renderChemChart, renderInspector, renderLog, setChemZoom, setStatus, showTip, solidIcon, spoonSVG, standSVG, stopperSVG, vesselSVG };

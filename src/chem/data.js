@@ -1,0 +1,92 @@
+/* chem/data.js — 试剂、产物与反应规则表（纯数据） */
+/* ===================== 化学：数据 ===================== */
+const SP = {
+  // 液体药品
+  hcl:      { n: '稀盐酸',       f: 'HCl',      c: null,      g: '液体' },
+  h2so4:    { n: '稀硫酸',       f: 'H₂SO₄',    c: null,      g: '液体' },
+  naoh:     { n: '氢氧化钠溶液', f: 'NaOH',     c: null,      g: '液体' },
+  caoh2:    { n: '澄清石灰水',   f: 'Ca(OH)₂',  c: null,      g: '液体' },
+  cuso4:    { n: '硫酸铜溶液',   f: 'CuSO₄',    c: '#3f8fd0', g: '液体' },
+  fecl3:    { n: '氯化铁溶液',   f: 'FeCl₃',    c: '#b98b3e', g: '液体' },
+  na2co3:   { n: '碳酸钠溶液',   f: 'Na₂CO₃',   c: null,      g: '液体' },
+  agno3:    { n: '硝酸银溶液',   f: 'AgNO₃',    c: null,      g: '液体' },
+  h2o2:     { n: '过氧化氢溶液', f: 'H₂O₂',     c: null,      g: '液体' },
+  h2o:      { n: '蒸馏水',       f: 'H₂O',      c: null,      g: '液体' },
+  etoh:     { n: '酒精（乙醇）', f: 'C₂H₅OH',  c: '#dfeaf7', bp: 78, g: '液体' },
+  /* 碘水：碘溶于水形成的棕黄色溶液，碘含量少、颜色浅；用四氯化碳萃取后水层褪色 */
+  iwater:   { n: '碘水（I₂ 溶液）', f: 'I₂ + H₂O', c: '#d9b06a', g: '液体' },
+  /* 四氯化碳：不溶于水、密度比水大（1.59 g/cm³），碘在其中的溶解度远大于在水里 */
+  ccl4:     { n: '四氯化碳', f: 'CCl₄', c: '#eae4f4', dens: 1.59, g: '液体' },
+  /* 苯：不溶于水、密度比水小（0.88 g/cm³），萃取后有机层浮在上层 */
+  benzene:  { n: '苯', f: 'C₆H₆', c: '#eef1e6', dens: 0.88, g: '液体' },
+  litmus:   { n: '紫色石蕊试液', f: '石蕊',     c: '#8a5fbe', ind: 1, g: '指示剂' },
+  phenol:   { n: '无色酚酞试液', f: '酚酞',     c: '#eef4fa', ind: 1, g: '指示剂' },
+  kscn:     { n: '硫氰化钾溶液', f: 'KSCN',     c: null,      g: '液体' },
+  na2s2o3:  { n: '硫代硫酸钠溶液', f: 'Na₂S₂O₃', c: null,     g: '液体' },
+  fescn:    { n: '硫氰化铁',     f: 'Fe(SCN)₃', c: '#c0272d', hidden: 1, g: '液体' },
+  // 固体药品
+  zn:       { n: '锌粒',         f: 'Zn',       c: '#c3ccd6', s: 1, g: '固体' },
+  fe:       { n: '铁钉',         f: 'Fe',       c: '#8c96a1', s: 1, g: '固体' },
+  caco3:    { n: '大理石',       f: 'CaCO₃',    c: '#f2f4f6', s: 1, g: '固体' },
+  cuo:      { n: '氧化铜',       f: 'CuO',      c: '#2f3338', s: 1, g: '固体' },
+  mno2:     { n: '二氧化锰',     f: 'MnO₂',     c: '#3b3f45', s: 1, g: '固体' },
+  cu:       { n: '铜片',         f: 'Cu',       c: '#c8773f', s: 1, g: '固体' },
+  kmno4:    { n: '高锰酸钾',     f: 'KMnO₄',    c: '#6b2a6b', s: 1, g: '固体' },
+  nahco3:   { n: '碳酸氢钠',     f: 'NaHCO₃',   c: '#f4f7fa', s: 1, g: '固体' },
+  mg:       { n: '镁条',         f: 'Mg',       c: '#cfd8e0', s: 1, g: '固体' },
+  carbon:   { n: '木炭',         f: 'C',        c: '#24262b', s: 1, g: '固体' },
+  sulfur:   { n: '硫粉',         f: 'S',        c: '#e9e07a', s: 1, g: '固体' },
+  nacl:     { n: '氯化钠（食盐）', f: 'NaCl',   c: '#f6f9fc', s: 1, sol: 1, g: '固体' },
+  sand:     { n: '河沙（不溶性杂质）', f: 'SiO₂', c: '#cbb894', s: 1, g: '固体' },
+  /* 沸石（碎瓷片）：本身不反应，加热时提供气泡核，防止液体暴沸 */
+  chips:    { n: '沸石（碎瓷片）', f: '防暴沸', c: '#c9d3dd', s: 1, g: '固体' },
+  /* 反应生成的固体产物（不在药品库里单独列出，但要知道名字和颜色） */
+  mgo:      { n: '氧化镁',       f: 'MgO',      c: '#f6f8fa', s: 1, hidden: 1, g: '固体' },
+  fe3o4:    { n: '四氧化三铁',   f: 'Fe₃O₄',    c: '#2b2f36', s: 1, hidden: 1, g: '固体' },
+  // 气体药品
+  o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
+  co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
+  h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
+  so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' }
+};
+const PROD = {
+  caco3p: { n: '碳酸钙',   c: '#eef2f5' },
+  cuoh2:  { n: '氢氧化铜', c: '#3f8fd0' },
+  feoh3:  { n: '氢氧化铁', c: '#a4542a' },
+  agcl:   { n: '氯化银',   c: '#f5f6f7' },
+  cu:     { n: '铜',       c: '#c8773f' },
+  s:      { n: '硫',       c: '#e9e07a' }
+};
+const RULES = [
+  { a: 'hcl',   b: 'naoh',   hot: 1, eq: 'HCl + NaOH → NaCl + H₂O', tx: '发生中和反应，溶液温度升高，仍为无色' },
+  { a: 'h2so4', b: 'naoh',   hot: 1, eq: 'H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O', tx: '发生中和反应，溶液温度升高' },
+  { a: 'hcl',   b: 'na2co3', gas: 1, eq: 'Na₂CO₃ + 2HCl → 2NaCl + H₂O + CO₂↑', tx: '产生大量气泡，生成的气体能使澄清石灰水变浑浊' },
+  { a: 'h2so4', b: 'na2co3', gas: 1, eq: 'Na₂CO₃ + H₂SO₄ → Na₂SO₄ + H₂O + CO₂↑', tx: '产生大量气泡' },
+  { a: 'caco3', b: 'hcl',    gas: 1, solid: 1, eq: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑', tx: '固体表面剧烈冒出气泡，大理石逐渐溶解变小' },
+  { a: 'zn',    b: 'hcl',    gas: 1, solid: 1, eq: 'Zn + 2HCl → ZnCl₂ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
+  { a: 'zn',    b: 'h2so4',  gas: 1, solid: 1, eq: 'Zn + H₂SO₄ → ZnSO₄ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
+  { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
+  { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
+  { a: 'cuo',   b: 'h2so4',  solid: 1, eq: 'CuO + H₂SO₄ → CuSO₄ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝色' },
+  { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
+  { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },
+  { a: 'agno3', b: 'hcl',    pre: 'agcl', eq: 'AgNO₃ + HCl → AgCl↓ + HNO₃', tx: '产生白色沉淀，加稀硝酸后沉淀不溶解' },
+  { a: 'fe',    b: 'cuso4',  pre: 'cu', solid: 1, eq: 'Fe + CuSO₄ → FeSO₄ + Cu', tx: '铁钉表面覆盖一层红色的铜，蓝色溶液逐渐变浅绿色' },
+  { a: 'co2',   b: 'caoh2',  pre: 'caco3p', gasUse: 1, eq: 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O', tx: '澄清石灰水变浑浊，出现白色沉淀' },
+  { a: 'co2',   b: 'naoh',   gasUse: 1, eq: 'CO₂ + 2NaOH → Na₂CO₃ + H₂O', tx: '通入的气体被溶液吸收，无明显现象' },
+  /* —— 条件反应：need:'heat' 要酒精灯加热，need:'ignite' 要加热到引燃 —— */
+  { solo: 'kmno4', need: 'heat', gas: 1, gasKey: 'o2', eq: '2KMnO₄ —Δ→ K₂MnO₄ + MnO₂ + O₂↑', tx: '紫黑色固体受热，产生气泡，可收集到一瓶氧气' },
+  { solo: 'nahco3', need: 'heat', gas: 1, gasKey: 'co2', eq: '2NaHCO₃ —Δ→ Na₂CO₃ + H₂O + CO₂↑', tx: '白色固体受热分解，试管口出现水珠，产生能使石灰水变浑浊的气体' },
+  { precip: 'cuoh2', need: 'heat', solidOut: 'cuo', eq: 'Cu(OH)₂ —Δ→ CuO + H₂O', tx: '蓝色絮状沉淀受热变成黑色固体' },
+  { a: 'mg', b: 'o2', need: 'ignite', burnTint: 'white', gasUse: 1, solidOut: 'mgo', eq: '2Mg + O₂ —点燃→ 2MgO', tx: '发出耀眼的白光，放出大量热，生成白色固体' },
+  { a: 'fe', b: 'o2', need: 'ignite', burnTint: 'spark', gasUse: 1, solidOut: 'fe3o4', eq: '3Fe + 2O₂ —点燃→ Fe₃O₄', tx: '剧烈燃烧，火星四射，放出大量热，生成黑色固体' },
+  { a: 'carbon', b: 'o2', need: 'ignite', burnTint: 'white', gasUse: 1, gas: 1, gasKey: 'co2', eq: 'C + O₂ —点燃→ CO₂', tx: '发出白光，放出热量，生成能使澄清石灰水变浑浊的气体' },
+  { a: 'sulfur', b: 'o2', need: 'ignite', burnTint: 'violet', gasUse: 1, gas: 1, gasKey: 'so2', eq: 'S + O₂ —点燃→ SO₂', tx: '发出明亮的蓝紫色火焰，生成有刺激性气味的气体' },
+  { a: 'h2', b: 'o2', need: 'ignite', burnTint: 'blue', gasUse: 1, eq: '2H₂ + O₂ —点燃→ 2H₂O', tx: '产生淡蓝色火焰，放出大量热，容器内壁出现水雾' },
+  /* —— 常温显色：Fe³⁺ 遇 SCN⁻ 变血红 —— */
+  { a: 'fecl3', b: 'kscn', keep: 1, mk: 'fescn', eq: 'Fe³⁺ + 3SCN⁻ → Fe(SCN)₃', tx: '溶液立即变成血红色' },
+  /* 注：2H₂O₂ —MnO₂→ 2H₂O + O₂↑ 已迁到 src/chem/kinetics.js 按速率积分（可体现催化剂用量与温度影响） */
+];
+
+
+export { PROD, RULES, SP };

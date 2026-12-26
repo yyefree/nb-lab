@@ -1,0 +1,93 @@
+/* styles/chem-fx.css */
+/* 化学 SVG 动效 */
+.item-g{cursor:grab}
+.item-g.dragging{cursor:grabbing}
+.item-g .sel-ring{display:none}
+.item-g.sel .sel-ring{display:block}
+.item-g:hover .glass-line{stroke:#c8dcee}
+.bub{animation:bubUp 1.9s linear infinite}
+@keyframes bubUp{0%{opacity:0;transform:translateY(5px)}18%{opacity:.9}100%{opacity:0;transform:translateY(-32px)}}
+.flame{transform-origin:33px 30px;animation:flameSway 1.15s ease-in-out infinite alternate}
+@keyframes flameSway{0%{transform:scaleY(.93) scaleX(1.02)}100%{transform:scaleY(1.07) scaleX(.95)}}
+.lib-cat:disabled{opacity:.35;cursor:default}
+
+/* 化学实时温度曲线 */
+.chem-chart{margin:6px 8px 2px;height:66px;border:1px solid rgba(255,255,255,.09);
+  border-radius:7px;background:rgba(255,255,255,.03);overflow:hidden;display:none}
+.chem-chart.on{display:block}
+
+/* 药品 A-Z 索引 */
+.sp-index{display:flex;flex-wrap:wrap;gap:3px;margin:0 2px 6px;padding:4px 5px;
+  border:1px solid #333b45;border-radius:7px;background:rgba(255,255,255,.03)}
+.sp-index b{font-size:9.5px;color:#8d99a7;cursor:pointer;padding:1px 4px;border-radius:4px;font-weight:600}
+.sp-index b:hover{background:rgba(63,140,255,.2);color:#bcd7ff}
+.sp-group{font-size:9.5px;color:#6f7a87;padding:5px 2px 3px;margin-top:2px;
+  border-bottom:1px solid rgba(255,255,255,.06);letter-spacing:.5px}
+
+
+/* ---------- 托盘天平称量框 ---------- */
+.weigh-mask{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
+  background:rgba(4,7,11,.62);backdrop-filter:blur(3px)}
+.weigh-mask.on{display:flex}
+.weigh-card{width:min(360px,92vw);background:#161b22;border:1px solid #2b3440;border-radius:14px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.weigh-hd{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;
+  border-bottom:1px solid #232b35;font-size:12.5px;color:#e7edf5}
+.weigh-hd .weigh-x{border:0;background:transparent;color:#8894a3;font-size:16px;line-height:1;cursor:pointer}
+.weigh-hd .weigh-x:hover{color:#fff}
+.weigh-body{padding:8px 14px 4px}
+.weigh-svg{width:100%;height:96px;display:block}
+.weigh-read{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:2px 0 6px}
+.weigh-read b{font-size:30px;color:#7fe0a8;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.weigh-read span{font-size:13px;color:#7f8b99}
+.weigh-scale input{width:100%;accent-color:#3f8cff}
+.weigh-quick{display:flex;gap:6px;justify-content:center;margin:8px 0 2px;flex-wrap:wrap}
+.weigh-quick button{border:1px solid #333c47;background:rgba(255,255,255,.03);color:#b9c6d4;
+  font-size:11px;padding:4px 9px;border-radius:7px;cursor:pointer}
+.weigh-quick button:hover{border-color:#3f8cff;color:#cfe2ff}
+.weigh-tip{font-size:10.5px;line-height:1.6;color:#78848f;margin:8px 0 4px}
+.weigh-ft{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px 12px;border-top:1px solid #232b35}
+.weigh-ft button{font-size:12px;padding:6px 14px;border-radius:8px;cursor:pointer;border:1px solid #333c47;
+  background:rgba(255,255,255,.04);color:#c8d3df}
+.weigh-ft .weigh-ok{background:#2f6fd0;border-color:#3f8cff;color:#fff;font-weight:600}
+.weigh-ft .weigh-ok:hover{background:#3f8cff}
+@media (max-height:520px){.weigh-svg{height:64px}}
+
+/* ===== 浓度-时间曲线面板（v4.3） ===== */
+.curve-panel{position:absolute;right:14px;bottom:86px;width:314px;display:none;background:#0e1c2b;border:1px solid #2b4866;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);padding:8px 8px 6px;z-index:34}
+.curve-panel.on{display:block}
+.curve-head{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfe0f0;font-weight:600;margin-bottom:4px}
+.curve-head .curve-t{margin-left:auto;font-family:Consolas,monospace;font-size:11px;color:#7fb2ff}
+.curve-head .x{background:none;border:0;color:#8ba3ba;font-size:13px;cursor:pointer;padding:0 2px}
+.curve-svg{width:100%;height:132px;display:block}
+.curve-foot{display:flex;justify-content:space-between;font-size:11px;color:#8ba3ba;font-family:Consolas,monospace;padding:2px 2px 0;border-top:1px solid #1e3450}
+.curve-foot span{white-space:nowrap}
+.curve-legend{display:flex;gap:10px;padding:2px 2px 3px;font-size:10px;color:#9db3c8}
+.curve-legend span{display:flex;align-items:center;gap:4px}
+.curve-legend i{width:10px;height:2.4px;border-radius:2px;display:inline-block}
+.curve-head .mini{background:#16293c;border:1px solid #2f5478;color:#9fc4e8;font-size:10px;border-radius:5px;padding:1px 6px;cursor:pointer}
+.curve-head .mini:hover{background:#22456a}
+
+/* ===== 速率分析页签（v4.5） ===== */
+.kin-tabs{display:flex;gap:4px;margin:2px 0 6px}
+.kin-tabs button{flex:1;font-size:11px;padding:3px 0;border-radius:6px;cursor:pointer;border:1px solid #24384f;background:rgba(255,255,255,.03);color:#8fa8bf}
+.kin-tabs button.on{background:#1c3a5a;border-color:#3f8cff;color:#d8e9ff;font-weight:600}
+.kin-body{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.kin-row{display:flex;justify-content:space-between;font-size:11px;color:#8ba3ba;padding:1px 2px}
+.kin-row b{color:#dbe8f5;font-family:Consolas,monospace;font-weight:600}
+.kin-fit{font-size:10.5px;line-height:1.65;color:#8fc7ff;background:#12283c;border:1px solid #23486c;border-radius:7px;padding:6px 8px}
+.kin-fit b{color:#ffd479}
+.kin-fit.dim{color:#8899aa;border-color:#24384f;background:#101c28}
+.kin-note2{color:#7fe0a8}
+.kin-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:10.5px;font-family:Consolas,monospace;color:#b7c9da}
+.kin-table th{color:#7d93a9;font-weight:500;text-align:right;padding:2px 3px;border-bottom:1px solid #1e3450}
+.kin-table td{text-align:right;padding:2px 3px;border-bottom:1px solid #16283c}
+.kin-table th:first-child,.kin-table td:first-child{text-align:left;color:#6f8298}
+.kin-foot{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#7d93a9;padding:5px 2px 1px}
+.kin-foot .mini{background:#16293c;border:1px solid #2f5478;color:#9fc4e8;font-size:10px;border-radius:5px;padding:1px 8px;cursor:pointer}
+
+/* 活化能结果框（v4.6） */
+.kin-fit.ea{color:#ffce7a;border-color:#5a4526;background:#241d10;margin-top:5px}
+.kin-fit.ea b{color:#ffd479}
+.kin-fit.ea .kin-note2{color:#9fe0b6}
+.kin-table th:nth-child(2),.kin-table td:nth-child(2){color:#ffce7a}

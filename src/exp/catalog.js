@@ -1,0 +1,1217 @@
+/* exp/catalog.js — 教材同步实验目录与判定条件 */
+import { C, addItem, addReagent, buretteFill, buretteRead, has } from '../chem/engine.js';
+import { LAMP, VESSELS } from '../chem/geom.js';
+import { lampPlace, renderChem, setStatus } from '../chem/view.js';
+import { clamp } from '../core/util.js';
+import { DT, P, PARTS, key, renderPhy, solveCircuit } from '../phy/core.js';
+import { EN, energyOf, energyReset } from '../phy/energy.js';
+import { fitEMF, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
+import { $ } from '../core/util.js';
+import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
+
+const EXP = { def: null, step: 0, score: 0, view: 'chem', timer: null, drawerView: 'chem', warned: {} };
+const anyV = fn => C.items.some(v => fn(v));
+const everHad = (v, id) => ((v.order || []).indexOf(id) >= 0) || has(v, id);
+/* 伏安法读数：电流表电流 iam、电阻电流 ir、电压表读数 U → R测 = U/I */
+function rmOf() {
+  const am = P.parts.find(p => p.type === 'ammeter');
+  const vm = P.parts.find(p => p.type === 'voltmeter');
+  const rx = P.parts.find(p => p.type === 'resistor');
+  if (!am || !vm || !rx || !P.res || !P.res.ok) return null;
+  const ba = P.res.branch[am.id], bv = P.res.branch[vm.id], br = P.res.branch[rx.id];
+  if (!ba || !bv || !br) return null;
+  const iam = Math.abs(ba.I), ir = Math.abs(br.I), U = Math.abs(bv.U);
+  if (iam < 1e-6) return null;
+  return { iam, ir, U, r: U / iam };
+}
+const ordOf = (v, id) => (v.order || []).indexOf(id);
+
+const EXPS = {
+  chem: [
+    { name:'温度计插在哪里：测蒸气还是测液体', tag:'九年级下 · 蒸馏',
+      desc:'同一套装置插两支温度计：水银球放在支管口，测的是蒸气温度（沸腾时稳定在酒精沸点 78 ℃）；浸在液体里测的是液体温度。蒸馏时水银球必须与支管口齐平，读的才是馏出温度。',
+      build(){
+        const df = addItem('distflask');
+        df.x = 130; df.y = 468 - VESSELS.distflask.baseY;
+        addReagent(df, 'h2o'); addReagent(df, 'etoh'); addReagent(df, 'chips');
+        const cd = addItem('condenser'); cd.x = 205; cd.y = 336; cd.a = df.id;
+        const rc = addItem('flask'); rc.x = 320; rc.y = 468 - VESSELS.flask.baseY; cd.b = rc.id;
+        const th1 = addItem('thermo'); th1.x = 40; th1.y = 468 - 150;
+        const th2 = addItem('thermo'); th2.x = 78; th2.y = 468 - 150;
+        renderChem();
+        setStatus('分别选中两支温度计：一支点「插入支管口（测蒸气）」，另一支点「插入液体中（测液体）」，再加热对比读数');
+      },
+      steps:[
+        { t:'一支温度计的水银球放在支管口（测蒸气温度）', c:()=>anyV(v=>v.kind==='thermo' && v.pos==='vapor' && !!v.host) },
+        { t:'另一支温度计的水银球浸在液体里（测液体温度）', c:()=>anyV(v=>v.kind==='thermo' && v.pos!=='vapor' && !!v.host) },
+        { t:'用酒精灯加热，让混合液沸腾', c:()=>anyV(v=>v.kind==='distflask' && !!v.boiling) },
+        { t:'比较两支读数：蒸气温≈沸点 78 ℃，与液体温度基本一致', c:()=>anyV(v=>v.kind==='thermo' && v.pos==='vapor' && v.host && (C.items.find(x => x.id === v.host) || {}).vaporT >= 74) },
+        { t:'馏出液经冷凝管滴进接收瓶', c:()=>anyV(v=>v.kind==='flask' && (v.vol||0)>=2) }
+      ]},
+    { name:'萃取与分液：用四氯化碳从碘水中提取碘', tag:'高中必修一 · 物质的分离与提纯',
+      desc:'碘在四氯化碳里的溶解度远大于在水里。向碘水中加入四氯化碳并振荡，碘转移到四氯化碳层（紫红色），水层褪色；静置分层后，下层从下口放出、上层从上口倒出。',
+      build(){
+        const fs = addItem('fsep');
+        fs.x = 250; fs.y = 468 - VESSELS.fsep.baseY;
+        addReagent(fs, 'iwater'); addReagent(fs, 'ccl4');
+        const b1 = addItem('beaker'); b1.x = 240; b1.y = 404;
+        const b2 = addItem('beaker'); b2.x = 420; b2.y = 404;
+        renderChem();
+        setStatus('分液漏斗里已有碘水（上层）和四氯化碳（下层）：先「塞上上口塞」，再「🌀 振荡萃取」→「⏳ 静置分层」→ 放出下层 → 倒出上层');
+      },
+      warns:[
+        { m:'振荡萃取前必须检查上口塞是否塞紧', w:()=>false }
+      ],
+      steps:[
+        { t:'塞紧分液漏斗的上口塞', c:()=>anyV(v=>v.kind==='fsep' && !!v.stoppered) },
+        { t:'振荡萃取：碘转移到四氯化碳层，水层褪色', c:()=>anyV(v=>v.kind==='fsep' && (v.shaken||0) > 0) },
+        { t:'静置分层，两层界面清晰', c:()=>anyV(v=>v.kind==='fsep' && !!v.settled) },
+        { t:'从下口放出下层（紫红色四氯化碳层）', c:()=>anyV(v=>v.kind==='fsep' && !(v.layers||[]).some(l=>l.id==='ccl4')) },
+        { t:'从上口倒出上层（褪色的水层）', c:()=>anyV(v=>v.kind==='beaker' && ((v.solutes.iwater||0) > 0.3 || (v.solutes.h2o||0) > 0.3)) }
+      ]},
+    { name:'酸碱中和滴定：测定盐酸的浓度', tag:'高中选修 · 中和滴定',
+      desc:'用已知浓度的 NaOH 标准液滴定未知浓度的盐酸：酚酞在酸性、中性时无色，碱性时变浅红。当溶液刚好变浅红且半分钟不褪色即为终点，读数 V(NaOH) 后按 c(HCl)=c(NaOH)·V(NaOH)/V(HCl) 计算。',
+      build(){
+        const bu = addItem('burette');
+        bu.x = 322; bu.y = 78;
+        const fl = addItem('flask');
+        fl.x = 300; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'hcl', 1); addReagent(fl, 'phenol');
+        renderChem();
+        setStatus('滴定管先「装 NaOH 标准液」到 0 刻度 → 打开旋塞快放 5 mL，接近终点改用「滴 1 滴 / 加半滴」，锥形瓶里出现浅红就是终点');
+      },
+      steps:[
+        { t:'把 NaOH 标准液装进滴定管到 0 刻度', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) >= 49) },
+        { t:'待测盐酸中滴入 2 滴无色酚酞（此时无色）', c:()=>anyV(v=>v.kind==='flask' && (v.solutes.phenol||0) > 0 && (v.solutes.hcl||0) > 1) },
+        { t:'打开旋塞快速放出 10 mL 以上，溶液仍无色', c:()=>anyV(v=>v.kind==='burette' && (v.used||0) >= 10) },
+        { t:'接近终点改为逐滴、半滴加入', c:()=>anyV(v=>v.kind==='burette' && (v.used||0) >= 18) },
+        { t:'溶液变浅红色且半分钟不褪色，记录读数 V(NaOH)', c:()=>anyV(v=>v.kind==='flask' && (v.solutes.phenol||0) > 0 && (v.solutes.naoh||0) > 0.015 && (v.solutes.hcl||0) < 0.05) }
+      ]},
+    { name:'滴定管读数：为什么 0 刻度在最上面', tag:'高中选修 · 仪器的使用',
+      desc:'滴定管与量筒相反：0 刻度在管口上方，数字往下增大。两支滴定管分别装在 0 刻度与放出 20 mL 后的状态，对照右侧读数就能看清"读数越大，放出的液体越多"。',
+      build(){
+        const va = addItem('burette'); buretteFill(va, 'naoh');
+        va.x = 150; va.y = 110;
+        const vb = addItem('burette'); buretteFill(vb, 'hcl');
+        vb.x = 300; vb.y = 110;
+        vb.vol = 30; vb.solutes = { hcl: 30 }; vb.used = 20;
+        renderChem();
+        setStatus('左管液面在 0 刻度（读数 0.00 mL），右管液面在 20 刻度（读数 20.00 mL）：滴定管的读数＝放出液体的体积');
+      },
+      steps:[
+        { t:'观察左管：液面在 0 刻度，读数 0.00 mL', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) >= 49.9) },
+        { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
+        { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
+      ]},
+    { name:'蒸馏：分离酒精和水的混合液', tag:'九年级下 · 常见的酸和碱',
+      desc:'乙醇沸点约 78 ℃、水 100 ℃。加热混合液时酒精先汽化，蒸气经冷凝管冷凝成液体收集起来，这就是利用沸点差异分离液体的蒸馏。',
+      build(){
+        const df = addItem('distflask');
+        df.x = 140; df.y = 468 - VESSELS.distflask.baseY;
+        addReagent(df, 'h2o');
+        addReagent(df, 'etoh');
+        const cd = addItem('condenser');
+        cd.x = 205; cd.y = 336;
+        cd.a = df.id;
+        const rc = addItem('flask');
+        rc.x = 305; rc.y = 468 - VESSELS.flask.baseY;
+        cd.b = rc.id;
+        cd.recv = 0;
+        renderChem();
+        setStatus('蒸馏装置已接好：点蒸馏烧瓶属性卡的「🔥 放酒精灯加热」，观察酒精蒸气在冷凝管里变回液体');
+      },
+      steps:[
+        { t:'蒸馏烧瓶里有酒精和水的混合液，冷凝管两端都接好', c:()=>anyV(v=>v.kind==='distflask' && (v.solutes.etoh||0)>0.3) && anyV(v=>v.kind==='condenser' && !!v.a && !!v.b) },
+        { t:'用酒精灯加热蒸馏烧瓶', c:()=>anyV(v=>v.kind==='distflask' && !!v.heating) },
+        { t:'温度升到约 78 ℃，酒精先沸腾汽化', c:()=>anyV(v=>v.kind==='distflask' && (v.temp||0)>=77 && (v.temp||0)<=80) },
+        { t:'蒸气经冷凝管冷凝，馏出液滴进接收瓶', c:()=>anyV(v=>v.kind==='flask' && (v.solutes.etoh||0)>0.3) },
+        { t:'收集到约 10 mL 馏出液（较纯净的酒精）', c:()=>anyV(v=>v.kind==='flask' && (v.vol||0)>=9.5) }
+      ]},
+    { name:'蒸馏装置的安装（沸石 · 石棉网 · 温度计）', tag:'九年级下 · 蒸馏与分馏',
+      desc:'一套规范的蒸馏装置要装三件小器材：烧瓶里放沸石作气泡核防止暴沸，瓶下垫石棉网把火焰热量摊开，温度计水银球与支管口齐平——它测的是蒸气温度，不是液体温度。',
+      build(){
+        const df = addItem('distflask');
+        df.x = 150; df.y = 468 - VESSELS.distflask.baseY;
+        addReagent(df, 'h2o');
+        addReagent(df, 'etoh');
+        const gz = addItem('gauze');
+        gz.x = 157; gz.y = 468 - 60;
+        const th = addItem('thermo');
+        th.x = 60; th.y = 468 - 150;
+        const cd = addItem('condenser');
+        cd.x = 205; cd.y = 336; cd.a = df.id;
+        const rc = addItem('flask');
+        rc.x = 305; rc.y = 468 - VESSELS.flask.baseY; cd.b = rc.id;
+        cd.recv = 0;
+        renderChem();
+        setStatus('先在药品库点「沸石」加到烧瓶，再选石棉网点「垫到最近容器下面」、选温度计点「插入最近的容器」，最后加热');
+      },
+      warns:[
+        { m:'蒸馏烧瓶不能直接架在火焰上加热，必须垫石棉网', w:()=>false }
+      ],
+      steps:[
+        { t:'向蒸馏烧瓶里投入几粒沸石，防止暴沸', c:()=>anyV(v=>v.kind==='distflask' && !!v.antiBump) },
+        { t:'把石棉网垫在烧瓶和火焰之间', c:()=>anyV(v=>v.kind==='gauze' && !!v.under) },
+        { t:'温度计的水银球插到与支管口齐平（测蒸气温度）', c:()=>anyV(v=>v.kind==='thermo' && !!v.host) },
+        { t:'用酒精灯加热，温度升到约 78 ℃（酒精先汽化）', c:()=>anyV(v=>v.kind==='distflask' && !!v.heating && (v.temp||0)>=77) },
+        { t:'馏出液经冷凝管滴进接收瓶，收集约 5 mL', c:()=>anyV(v=>v.kind==='flask' && (v.vol||0)>=4.5) }
+      ]},
+    { name:'加热试管里的液体（试管夹规范操作）', tag:'九年级上 · 走进化学实验室',
+      desc:'加热试管里的液体必须用试管夹夹住试管中上部（距管口约 1/3），手握住木柄、不能接触金属夹口；先用外焰在管底来回预热，再对准液体部位集中加热，管口不要对着人。',
+      build(){
+        const tb = addItem('tube');
+        tb.x = 300; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'h2o');
+        const cp = addItem('clamp');
+        cp.x = 110; cp.y = 468 - 26;
+        renderChem();
+        setStatus('先用试管夹夹住试管中上部，再点试管属性卡的「🔥 放酒精灯加热」');
+      },
+      warns:[
+        { m:'加热试管不能用手拿，也不能让管口对着人（液体可能暴沸喷出）', w:()=>false }
+      ],
+      steps:[
+        { t:'用试管夹夹住试管的中上部（距管口约 1/3 处）', c:()=>anyV(v=>v.kind==='clamp' && !!v.hold) },
+        { t:'把酒精灯放到试管下方，用外焰加热', c:()=>anyV(v=>v.kind==='tube' && !!v.heating) },
+        { t:'试管里的水受热沸腾', c:()=>anyV(v=>v.kind==='tube' && (v.boiling || v.temp>=99)) },
+        { t:'移走酒精灯，停止加热', c:()=>!C.items.some(v=>VESSELS[v.kind] && v.heating) }
+      ]},
+    { name:'用坩埚钳夹取灼热的蒸发皿', tag:'九年级上 · 走进化学实验室',
+      desc:'灼热的蒸发皿、燃烧匙不能直接用手拿，要用坩埚钳夹取；取下的热器材放在石棉网上冷却，不能直接放桌面。',
+      build(){
+        const ds = addItem('dish');
+        ds.x = 300; ds.y = 468 - VESSELS.dish.baseY;
+        ds.temp = 72;
+        lampPlace(ds.id);
+        const tg = addItem('tongs');
+        tg.x = 110; tg.y = 468 - 24;
+        renderChem();
+        setStatus('蒸发皿正在酒精灯上灼烧，温度很高 —— 用坩埚钳夹取它，别用手');
+      },
+      steps:[
+        { t:'酒精灯正在加热蒸发皿', c:()=>anyV(v=>v.kind==='dish' && !!v.heating) },
+        { t:'蒸发皿温度升到 80 ℃ 以上（灼热）', c:()=>anyV(v=>v.kind==='dish' && (v.temp||0)>=80) },
+        { t:'用坩埚钳夹住蒸发皿', c:()=>anyV(v=>v.kind==='tongs' && !!v.hold) },
+        { t:'移走酒精灯，用钳子夹着蒸发皿停止加热', c:()=>anyV(v=>v.kind==='tongs' && !!v.hold) && !C.items.some(v=>VESSELS[v.kind] && v.heating) }
+      ]},
+    { name:'胶头滴管：吸取与逐滴滴加', tag:'九年级上 · 走进化学实验室',
+      desc:'胶头滴管用于吸取和滴加少量液体：先捏瘪胶头排出空气再伸入液面以下吸取，滴加时悬空垂直、管口不伸进容器也不接触容器壁，用后立即清洗，不能倒置平放。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 110; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'hcl');
+        const tb = addItem('tube');
+        tb.x = 350; tb.y = 468 - VESSELS.tube.baseY;
+        const dr = addItem('dropper');
+        dr.x = 240; dr.y = 468 - 96;
+        renderChem();
+        setStatus('把胶头滴管拖到烧杯旁点「💉 吸取」，再拖到试管旁「💧 滴 1 滴 / 连滴」');
+      },
+      warns:[
+        { m:'滴管不能伸入容器内、不能接触容器壁，也不能倒置平放（会腐蚀胶头）', w:()=>false }
+      ],
+      steps:[
+        { t:'胶头滴管吸取少量稀盐酸', c:()=>anyV(v=>v.kind==='dropper' && v.held && v.held.vol>0.01) },
+        { t:'向试管中滴加液体', c:()=>anyV(v=>v.kind==='tube' && (v.vol||0)>0.01) },
+        { t:'逐滴连续滴加，累计 10 滴以上', c:()=>anyV(v=>v.kind==='dropper' && (v.drops||0)>=10) },
+        { t:'观察试管内液面随滴数上升（约 0.5 mL）', c:()=>anyV(v=>v.kind==='tube' && (v.vol||0)>=0.45) }
+      ]},
+    { name:'用胶头滴管向碳酸钠溶液中滴加稀盐酸', tag:'九年级上 · 走进化学实验室',
+      desc:'滴管滴加能精确控制加入量：碳酸钠溶液里逐滴加入稀盐酸，每滴都立刻产生气泡，说明反应很快，随滴加持续进行。',
+      build(){
+        const tb = addItem('tube');
+        tb.x = 340; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'na2co3');
+        const bk = addItem('beaker');
+        bk.x = 110; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'hcl');
+        const dr = addItem('dropper');
+        dr.x = 230; dr.y = 468 - 96;
+        renderChem();
+        setStatus('先用滴管吸取稀盐酸，再向试管里的碳酸钠溶液逐滴滴入');
+      },
+      steps:[
+        { t:'试管中盛有碳酸钠溶液', c:()=>anyV(v=>v.kind==='tube' && has(v,'na2co3')) },
+        { t:'胶头滴管吸取稀盐酸', c:()=>anyV(v=>v.kind==='dropper' && v.held && v.held.vol>0.01) },
+        { t:'向碳酸钠溶液中滴入 1 滴', c:()=>anyV(v=>v.kind==='dropper' && (v.drops||0)>=1) },
+        { t:'继续滴加，观察到产生气泡', c:()=>anyV(v=>v.kind==='tube' && ((v.solutes.co2||0)>0.01 || v.gas)) }
+      ]},
+    { name:'仰视与俯视：量筒读数的误差', tag:'九年级上 · 走进化学实验室',
+      desc:'量筒读数时视线必须与凹液面最低处相平。仰视读数偏小、俯视读数偏大，量取同样体积会因此多取或少取。',
+      build(){
+        const cy = addItem('cylinder');
+        cy.x = 150; cy.y = 468 - VESSELS.cylinder.baseY;
+        addReagent(cy, 'hcl'); addReagent(cy, 'hcl');
+        renderChem();
+        setStatus('依次点「👁 平视 / 仰视 / 俯视读数」，对比同一个液面读出来的三个数');
+      },
+      steps:[
+        { t:'把量筒放在水平桌面上，倒入待量取的液体', c:()=>anyV(v=>v.kind==='cylinder' && (v.vol||0)>0.5) },
+        { t:'平视读数：视线与凹液面最低处相平', c:()=>anyV(v=>v.kind==='cylinder' && (v.eye||'level')==='level' && (v.vol||0)>0.5) },
+        { t:'仰视读数，发现读数偏小', c:()=>anyV(v=>v.kind==='cylinder' && v.eye==='up') },
+        { t:'俯视读数，发现读数偏大', c:()=>anyV(v=>v.kind==='cylinder' && v.eye==='down') }
+      ]},
+    { name:'用量筒量取 40 mL 稀盐酸', tag:'九年级上 · 走进化学实验室',
+      desc:'量筒量取液体：先倒到接近刻度，视线与凹液面最低处相平读出体积，量筒不能加热、不能作反应容器。',
+      build(){
+        const cy = addItem('cylinder');
+        cy.x = 150; cy.y = 468 - VESSELS.cylinder.baseY;
+        addReagent(cy, 'hcl'); addReagent(cy, 'hcl');
+        renderChem();
+        setStatus('用量筒量取 40 mL 稀盐酸：平视读数，确认恰好 40 mL');
+      },
+      warns:[
+        { m:'量筒不能加热、也不能用来配制溶液或作反应容器（本模拟已禁用加热）', w:()=>false }
+      ],
+      steps:[
+        { t:'把量筒放在水平桌面上', c:()=>anyV(v=>v.kind==='cylinder') },
+        { t:'向量筒中倒入稀盐酸', c:()=>anyV(v=>v.kind==='cylinder' && (v.vol||0)>0.5) },
+        { t:'平视读数：视线与凹液面最低处相平', c:()=>anyV(v=>v.kind==='cylinder' && (v.eye||'level')==='level' && (v.vol||0)>0.5) },
+        { t:'读出体积为 40 mL', c:()=>anyV(v=>v.kind==='cylinder' && Math.abs((v.vol||0)-40)<1.2) }
+      ]},
+    { name:'粗盐提纯：溶解与过滤', tag:'九年级下 · 盐 化学肥料',
+      desc:'粗盐里混有泥沙，先加水溶解（食盐溶、泥沙不溶），再用垫了滤纸的漏斗过滤，泥沙留在滤纸上，得到清澈的滤液。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 120; bk.y = 300;
+        addReagent(bk, 'h2o');
+        addReagent(bk, 'h2o');
+        addReagent(bk, 'nacl', 4);
+        addReagent(bk, 'sand', 3);
+        const fn = addItem('funnel');
+        fn.x = 420; fn.y = 312;
+        const dst = addItem('beaker');
+        dst.x = 409; dst.y = 400;
+        const rod = addItem('rod');
+        rod.x = 270; rod.y = 250;
+        renderChem();
+        setStatus('先用玻璃棒搅拌让食盐溶解，再给漏斗垫滤纸、点「🚰 过滤」');
+      },
+      steps:[
+        { t:'烧杯中加入粗盐和蒸馏水', c:()=>anyV(v=>v.kind==='beaker' && (v.solutes.nacl||0)>0.5 && (v.solids.sand||0)>0.5) },
+        { t:'用玻璃棒搅拌，使食盐全部溶解', c:()=>C.items.some(x=>x.kind==='rod' && x.stirAt) },
+        { t:'在漏斗里垫好滤纸', c:()=>anyV(v=>v.kind==='funnel' && v.paper) },
+        { t:'过滤，把泥沙留在滤纸上', c:()=>anyV(v=>v.kind==='funnel' && Object.keys(v.residue||{}).length > 0) }
+      ]},
+    { name:'粗盐提纯：溶解 · 过滤 · 蒸发结晶', tag:'九年级下 · 盐 化学肥料',
+      desc:'粗盐提纯的完整流程：加水溶解（食盐溶、泥沙不溶）→ 玻璃棒搅拌 → 垫滤纸过滤除去泥沙 → 把清澈滤液倒进蒸发皿 → 加热蒸发 → 水分蒸干得到白色精盐晶体。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 50; bk.y = 300;
+        addReagent(bk, 'h2o'); addReagent(bk, 'h2o');
+        addReagent(bk, 'nacl', 4); addReagent(bk, 'sand', 3);
+        const rod = addItem('rod');
+        rod.x = 140; rod.y = 240;
+        const fn = addItem('funnel');
+        fn.x = 241; fn.y = 282;
+        const dst = addItem('beaker');
+        dst.x = 230; dst.y = 370;
+        const d = addItem('dish');
+        d.x = 440; d.y = 468 - VESSELS.dish.baseY;   /* 先坐在台面上，等用户点「放酒精灯加热」再架上灯 */
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = 552; l.y = 468 - LAMP.h;               /* 酒精灯先放在右侧空地 */
+        renderChem();
+        setStatus('先搅拌溶解，再过滤除泥沙，把滤液倒进蒸发皿，点「🔥 放酒精灯加热」蒸发到干');
+      },
+      warns:[
+        { m:'蒸发时要不断用玻璃棒搅拌，防止局部过热造成液滴飞溅（本模拟已按均匀受热处理）', w:()=>false }
+      ],
+      steps:[
+        { t:'烧杯中加入粗盐和蒸馏水', c:()=>anyV(v=>v.kind==='beaker' && (v.solutes.nacl||0)>0.5 && (v.solids.sand||0)>0.5) },
+        { t:'用玻璃棒搅拌，使食盐全部溶解', c:()=>C.items.some(x=>x.kind==='rod' && x.stirAt) },
+        { t:'在漏斗里垫好滤纸并过滤', c:()=>anyV(v=>v.kind==='funnel' && Object.keys(v.residue||{}).length > 0) },
+        { t:'把清澈滤液倒入蒸发皿', c:()=>anyV(v=>v.kind==='dish' && (v.solutes.nacl||0)>0.3 && (v.vol||0)>0.5) },
+        { t:'用酒精灯加热蒸发皿', c:()=>anyV(v=>v.kind==='dish' && v.heating) },
+        { t:'水分蒸干，得到白色精盐晶体', c:()=>anyV(v=>v.kind==='dish' && (v.solids.nacl||0)>0.1) }
+      ]},
+    { name:'用玻璃棒搅拌加快溶解', tag:'九年级下 · 溶液',
+      desc:'烧杯里加水，再加较多的食盐：先有一部分固体沉在底部，用玻璃棒不断搅拌能溶得更快；溶不动的部分说明溶液已经饱和。',
+      build(){
+        const bk = addItem('beaker');
+        bk.x = 200; bk.y = 350;
+        addReagent(bk, 'h2o');
+        addReagent(bk, 'nacl', 10);
+        const rod = addItem('rod');
+        rod.x = 330; rod.y = 330;
+        renderChem();
+        setStatus('把玻璃棒插进烧杯，点属性卡的「🥄 搅拌」，看食盐溶解得多快、还剩多少');
+      },
+      steps:[
+        { t:'向烧杯中加入蒸馏水', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0)>=10) },
+        { t:'加入氯化钠固体', c:()=>anyV(v=>(v.solids.nacl||0)>0.02 || (v.solutes.nacl||0)>0.02) },
+        { t:'把玻璃棒插进烧杯', c:()=>C.items.some(x=>x.kind==='rod' && x.host) },
+        { t:'用玻璃棒搅拌，让食盐尽快溶解', c:()=>C.items.some(x=>x.kind==='rod' && x.stirAt) }
+      ]},
+    { name:'二氧化碳使澄清石灰水变浑浊', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'锥形瓶里大理石与稀盐酸产生二氧化碳，通入澄清石灰水先变浑浊；继续通入过量二氧化碳，浑浊又会消失。',
+      build(){
+        const fl = addItem('flask');
+        fl.x = 320; fl.y = 330;
+        addReagent(fl, 'caco3', 3);
+        addReagent(fl, 'hcl');
+        const tb = addItem('tube');
+        tb.x = 180; tb.y = 340;
+        addReagent(tb, 'caoh2');
+        addReagent(tb, 'caoh2');
+        const ho = addItem('hose');
+        ho.a = fl.id; ho.b = tb.id;
+        renderChem();
+        setStatus('把二氧化碳通入澄清石灰水，观察浑浊程度的变化');
+      },
+      steps:[
+        { t:'试管里加入澄清石灰水', c:()=>anyV(v=>v.kind==='tube' && (v.solutes.caoh2||0)>0.5) },
+        { t:'用导管把生成的气体通入石灰水', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b && (h.flow||0)>0) },
+        { t:'观察到石灰水变浑浊（白色沉淀）', c:()=>anyV(v=>(v.precip.caco3p||0)>0.3) },
+        { t:'继续通入过量二氧化碳，沉淀消失', c:()=>anyV(v=>v.bicLogged) }
+      ]},
+    { name:'向上排空气法收集二氧化碳', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'大理石与稀盐酸反应生成二氧化碳，气体经导管送到正放集气瓶的瓶底，把瓶里的空气从瓶口顶出去，最后盖玻璃片。',
+      build(){
+        const fl = addItem('flask');
+        fl.x = 300; fl.y = 330;
+        addReagent(fl, 'caco3', 2);
+        addReagent(fl, 'hcl');
+        const jar = addItem('gasjar');
+        jar.x = 96; jar.y = 380;
+        const ho = addItem('hose');
+        ho.a = fl.id; ho.b = jar.id;
+        renderChem();
+        setStatus('二氧化碳比空气重，会沉在瓶底把空气顶出去，所以导管要伸到瓶底');
+      },
+      warns:[
+        { m:'导管要伸到集气瓶底部，瓶口用玻璃片半盖着，才能把空气排干净',
+          w:()=>false }
+      ],
+      steps:[
+        { t:'把集气瓶正放在台面上，导管伸到瓶底', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'大理石与稀盐酸反应，收集二氧化碳', c:()=>anyV(v=>v.kind==='gasjar' && v.gasType==='co2') },
+        { t:'集满一瓶二氧化碳', c:()=>anyV(v=>v.kind==='gasjar' && v.gasType==='co2' && (v.solutes.co2||0)>=0.6) },
+        { t:'用玻璃片盖住瓶口', c:()=>anyV(v=>v.kind==='gasjar' && v.covered) }
+      ]},
+    { name:'排水法收集一瓶氧气', tag:'九年级上 · 制取氧气',
+      desc:'过氧化氢在二氧化锰催化下放出氧气，气体经导管进入倒扣在水槽里的集气瓶，把瓶里的水顶出去。',
+      build(){
+        const tr = addItem('trough');
+        tr.x = 56; tr.y = 372; tr.vol = 600; tr.solutes = { h2o: 600 };
+        const jar = addItem('gasjar');
+        jar.inverted = true; jar.vol = 250; jar.x = 104; jar.y = tr.y - 30;   /* 瓶口插进水面以下 */
+        const fl = addItem('flask');
+        fl.x = 300; fl.y = 320;
+        addReagent(fl, 'mno2', 0.5);
+        addReagent(fl, 'h2o2');
+        const ho = addItem('hose');
+        ho.a = fl.id; ho.b = jar.id;
+        renderChem();
+        setStatus('过氧化氢正在分解放出氧气，气体沿导管进入倒扣的集气瓶，观察瓶内水面下降');
+      },
+      warns:[
+        { m:'导管口要伸到集气瓶口附近，等气泡连续均匀冒出再开始收集',
+          w:()=>false }
+      ],
+      steps:[
+        { t:'给水槽注水，把集气瓶灌满水倒扣进去', c:()=>anyV(v=>v.kind==='gasjar' && v.inverted && v.vol > 200) },
+        { t:'把导管口对准倒扣的集气瓶口', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'收集到氧气，瓶内水面逐渐下降', c:()=>anyV(v=>v.kind==='gasjar' && v.inverted && v.vol < 200) },
+        { t:'瓶里的水被完全排出，集满一瓶氧气', c:()=>anyV(v=>v.kind==='gasjar' && v.inverted && v.vol <= 4) }
+      ]},
+    { name:'硫粉在空气中燃烧', tag:'九年级上 · 氧气',
+      desc:'用燃烧匙取少量硫粉，直接在空气中点燃，观察火焰颜色与生成物的气味（对比纯氧中的蓝紫色火焰）。',
+      build(){
+        const s = addItem('spoon');
+        addReagent(s, 'sulfur', 1);
+        renderChem();
+        setStatus('点燃燃烧匙里的硫粉，注意观察火焰颜色');
+      },
+      warns:[
+        { m:'硫燃烧生成二氧化硫，有刺激性气味，实验要在通风处进行',
+          w:()=>false }
+      ],
+      steps:[
+        { t:'用燃烧匙取少量硫粉', c:()=>anyV(v=>v.kind==='spoon' && everHad(v,'sulfur')) },
+        { t:'在空气中点燃硫粉', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='sulfur') },
+        { t:'观察到淡蓝色火焰、闻到刺激性气味', c:()=>anyV(v=>v.kind==='spoon' && v.airTint==='violet') }
+      ]},
+    { name:'铁丝在空气和氧气中的燃烧对比', tag:'九年级上 · 氧气',
+      desc:'铁丝在空气里只能烧到红热，必须伸进盛有纯氧的集气瓶里才会火星四射。',
+      build(){
+        const s = addItem('spoon');
+        addReagent(s, 'fe', 1);
+        const jar = addItem('gasjar');
+        addReagent(jar, 'o2');
+        renderChem();
+        setStatus('先在空气里点燃烧结匙上的铁丝，再把红热的铁丝伸进盛有氧气的集气瓶');
+      },
+      warns:[
+        { m:'集气瓶底要留少量水或细沙，防止高温熔化物炸裂瓶底',
+          w:()=>false }
+      ],
+      steps:[
+        { t:'用燃烧匙取一根细铁丝', c:()=>anyV(v=>v.kind==='spoon' && everHad(v,'fe')) },
+        { t:'在空气中点燃铁丝，观察现象', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='fe') },
+        { t:'得出「铁丝在空气中不能燃烧」的结论', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='fe') }
+      ]},
+    { name:'蒸发食盐水得到食盐晶体', tag:'九年级下 · 盐 化肥',
+      desc:'食盐溶于水后放在蒸发皿里加热，水分蒸干，白色食盐晶体析出。',
+      build(){
+        const d = addItem('dish');
+        d.y = 468 - LAMP.h - VESSELS.dish.h - 8;   /* 架到酒精灯上方 */
+        addReagent(d, 'nacl', 3); addReagent(d, 'h2o'); addReagent(d, 'h2o');
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = clamp(d.x + (VESSELS.dish.w - LAMP.w) / 2, 20, 600 - LAMP.w);
+        l.y = 468 - LAMP.h;
+        renderChem();
+        setStatus('把蒸发皿放在酒精灯上加热，边加热边观察水分蒸发与晶体析出');
+      },
+      warns:[
+        { m:'蒸发时要用玻璃棒不断搅拌，防止局部过热造成液滴飞溅（本模拟已按均匀受热处理）',
+          w:()=>false }
+      ],
+      steps:[
+        { t:'取用蒸发皿，加入少量食盐', c:()=>anyV(v=>v.kind==='dish' && everHad(v,'nacl')) },
+        { t:'加水使食盐溶解', c:()=>anyV(v=>v.kind==='dish' && v.vol>0.5 && (v.solutes.nacl||0)>0) },
+        { t:'用酒精灯加热蒸发皿', c:()=>anyV(v=>v.kind==='dish' && v.heating) },
+        { t:'观察到水分蒸干、白色晶体析出', c:()=>anyV(v=>v.kind==='dish' && (v.solids.nacl||0)>0.1) }
+      ]},
+    { name:'用 pH 试纸测定溶液的酸碱度', tag:'九年级下 · 酸和碱',
+      desc:'分别取稀盐酸、氢氧化钠溶液，用 pH 试纸比色读出 pH，判断酸碱性。',
+      build(){
+        const b1 = addItem('beaker'); addReagent(b1, 'hcl', 20);
+        const b2 = addItem('beaker'); addReagent(b2, 'naoh', 20);
+        b2.x = Math.min(560, b1.x + 190);
+        setStatus('用玻璃棒蘸取待测液滴在 pH 试纸上，与标准比色卡对照读出 pH');
+        renderChem();
+      },
+      warns:[
+        { m:'不能把 pH 试纸直接伸进待测液里，要用玻璃棒蘸取后点在试纸上（会污染试剂）',
+          w:()=>false }
+      ],
+      steps:[
+        { t:'取用烧杯，倒入稀盐酸', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'hcl')) },
+        { t:'用 pH 试纸测稀盐酸，pH 小于 7', c:()=>anyV(v=>everHad(v,'hcl') && v.phTest && v.phTest.ph < 7) },
+        { t:'另取烧杯倒入氢氧化钠溶液', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'naoh')) },
+        { t:'用 pH 试纸测氢氧化钠溶液，pH 大于 7', c:()=>anyV(v=>everHad(v,'naoh') && v.phTest && v.phTest.ph > 7) }
+      ]},
+    { name:'加热高锰酸钾制取氧气', tag:'九年级上 · 我们周围的空气',
+      desc:'加热高锰酸钾固体，紫黑色固体减少，产生能使带火星木条复燃的氧气。',
+      build(){
+        const t = addItem('tube'); addReagent(t, 'kmno4', 3);
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = clamp(t.x + 20 - 33, 8, 630); l.y = clamp(t.y + (VESSELS.tube.baseY) - 22, 6, 468 - LAMP.h);
+        addItem('gasjar');
+        setStatus('高锰酸钾受热分解：紫黑色固体逐渐减少，导管口有气泡，可收集氧气');
+      },
+      warns:[
+        { m:'不加热时高锰酸钾不会分解，把酒精灯放到试管正下方再观察',
+          w:()=>anyV(v=>has(v,'kmno4') && !v.heating) }
+      ],
+      steps:[
+        { t:'取用试管，加入少量高锰酸钾（紫黑色固体）', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'kmno4')) },
+        { t:'用酒精灯加热试管', c:()=>anyV(v=>everHad(v,'kmno4') && v.heating) },
+        { t:'观察到紫黑色固体减少并放出气体', c:()=>anyV(v=>everHad(v,'kmno4') && v.gas) },
+        { t:'取用集气瓶收集氧气', c:()=>anyV(v=>v.kind==='gasjar') },
+        { t:'用带火星木条检验，木条复燃', c:()=>anyV(v=>v.smTest==='o2') }
+      ]},
+    { name:'镁条在氧气中燃烧', tag:'九年级上 · 我们周围的空气',
+      desc:'点燃镁条，发出耀眼白光，生成白色固体氧化镁。',
+      build(){
+        const t = addItem('tube'); addReagent(t, 'mg', 1); addReagent(t, 'o2');
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = clamp(t.x + 20 - 33, 8, 630); l.y = clamp(t.y + (VESSELS.tube.baseY) - 22, 6, 468 - LAMP.h);
+        setStatus('把点燃的镁条伸入氧气中：剧烈燃烧、发出耀眼白光，生成白色固体');
+      },
+      steps:[
+        { t:'取用试管，放入一小段镁条', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'mg')) },
+        { t:'通入（收集）氧气', c:()=>anyV(v=>everHad(v,'mg') && everHad(v,'o2')) },
+        { t:'点燃镁条，观察耀眼白光', c:()=>anyV(v=>everHad(v,'mg') && v.burning) },
+        { t:'观察到生成白色固体氧化镁', c:()=>anyV(v=>(v.solids.mgo||0)>0) }
+      ]},
+    { name:'氧气的实验室制取（过氧化氢法）', tag:'九年级上 · 我们周围的空气',
+      desc:'二氧化锰催化分解过氧化氢，观察大量气泡并收集氧气。',
+      build(){
+        const f = addItem('flask'); addReagent(f, 'mno2'); addReagent(f, 'h2o2');
+        addItem('gasjar');
+        setStatus('先加入二氧化锰黑色粉末，再加入过氧化氢溶液，可见大量无色气泡');
+      },
+      warns:[
+        { m:'应先加入二氧化锰固体，再倒入过氧化氢溶液，否则观察不到持续气泡',
+          w:()=>anyV(v=>ordOf(v,'h2o2')>=0 && ordOf(v,'mno2')>ordOf(v,'h2o2')) }
+      ],
+      steps:[
+        { t:'取用锥形瓶，加入二氧化锰（黑色固体）', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'mno2')) },
+        { t:'加入过氧化氢溶液，观察气泡产生', c:()=>anyV(v=>everHad(v,'h2o2') && v.gas) },
+        { t:'取用集气瓶准备收集气体', c:()=>anyV(v=>v.kind==='gasjar') },
+        { t:'用带火星木条检验，木条复燃', c:()=>anyV(v=>v.smTest==='o2') }
+      ]},
+    { name:'二氧化碳的实验室制法', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'大理石（碳酸钙）与稀盐酸反应制取二氧化碳。',
+      build(){
+        const f = addItem('flask'); addReagent(f, 'caco3'); addReagent(f, 'hcl');
+        setStatus('碳酸钙与稀盐酸反应：固体表面产生大量气泡，气体使澄清石灰水变浑浊');
+      },
+      warns:[
+        { m:'稀硫酸与碳酸钙生成的硫酸钙微溶，会覆盖在石灰石表面阻止反应，应用稀盐酸',
+          w:()=>anyV(v=>has(v,'caco3') && has(v,'h2so4')) }
+      ],
+      steps:[
+        { t:'取用锥形瓶，加入大理石（碳酸钙）', c:()=>anyV(v=>everHad(v,'caco3')) },
+        { t:'加入稀盐酸，观察气泡', c:()=>anyV(v=>everHad(v,'hcl') && v.gas) },
+        { t:'取用集气瓶收集二氧化碳', c:()=>anyV(v=>v.kind==='gasjar') }
+      ]},
+    { name:'二氧化碳使澄清石灰水变浑浊', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'向石灰水中通入二氧化碳，观察白色浑浊（碳酸钙沉淀）。',
+      build(){
+        const g = addItem('gasjar'); addReagent(g, 'caoh2'); addReagent(g, 'co2');
+        setStatus('CO₂ 通入澄清石灰水：出现白色浑浊，生成碳酸钙沉淀');
+      },
+      steps:[
+        { t:'取用集气瓶，加入澄清石灰水', c:()=>anyV(v=>everHad(v,'caoh2')) },
+        { t:'通入二氧化碳气体', c:()=>anyV(v=>everHad(v,'co2')) },
+        { t:'观察白色浑浊（CaCO₃ 沉淀）', c:()=>anyV(v=>v.precip && v.precip.caco3p>0) }
+      ]},
+    { name:'二氧化碳的制取与检验（导管导气）', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'锥形瓶制气，橡皮塞密封，导管把气体送入盛石灰水的集气瓶完成检验。',
+      build(){
+        const f = addItem('flask'); addReagent(f, 'caco3'); addReagent(f, 'hcl');
+        const g = addItem('gasjar'); addReagent(g, 'caoh2');
+        const st = addItem('stopper'); st.host = f.id;
+        const h = addItem('hose'); h.a = f.id; h.b = g.id;
+        renderChem();
+        setStatus('装置已搭好：锥形瓶产气 → 导管 → 集气瓶中的澄清石灰水，观察是否变浑浊');
+      },
+      warns:[
+        { m:'稀硫酸与碳酸钙生成的硫酸钙微溶，会覆盖在石灰石表面阻止反应，应用稀盐酸',
+          w:()=>anyV(v=>has(v,'caco3') && has(v,'h2so4')) }
+      ],
+      steps:[
+        { t:'取用锥形瓶，加入大理石（碳酸钙）', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'caco3')) },
+        { t:'加入稀盐酸，产生二氧化碳', c:()=>anyV(v=>everHad(v,'hcl') && v.gas) },
+        { t:'用橡皮塞密封瓶口并接上导管', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) },
+        { t:'导管另一端插入盛澄清石灰水的集气瓶', c:()=>anyV(v=>v.kind==='gasjar' && everHad(v,'caoh2')) },
+        { t:'观察石灰水变浑浊（CaCO₃ 沉淀）', c:()=>anyV(v=>v.precip && v.precip.caco3p>0) }
+      ]},
+    { name:'酸碱中和反应', tag:'九年级下 · 酸和碱',
+      desc:'氢氧化钠溶液中滴入酚酞变红，再加稀盐酸至红色刚好褪去。',
+      build(){
+        const b = addItem('beaker'); addReagent(b, 'naoh'); addReagent(b, 'phenol');
+        setStatus('酚酞遇碱变红，逐滴加入稀盐酸，红色逐渐褪去说明恰好中和');
+      },
+      warns:[
+        { m:'应先加入氢氧化钠溶液，再滴加酚酞，否则无法观察到由红变无色的过程',
+          w:()=>anyV(v=>ordOf(v,'phenol')>=0 && ordOf(v,'naoh')>ordOf(v,'phenol')) }
+      ],
+      steps:[
+        { t:'取用烧杯，加入氢氧化钠溶液', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'naoh')) },
+        { t:'滴加酚酞溶液，溶液变红', c:()=>anyV(v=>everHad(v,'phenol')) },
+        { t:'加入稀盐酸，红色褪去', c:()=>anyV(v=>has(v,'hcl') && !has(v,'naoh')) }
+      ]},
+    { name:'铁钉浸入硫酸铜溶液', tag:'九年级下 · 金属和金属材料',
+      desc:'铁置换出铜，铁钉表面附着红色物质，蓝色溶液逐渐变浅。',
+      build(){
+        const t = addItem('tube'); addReagent(t, 'cuso4'); addReagent(t, 'fe');
+        setStatus('Fe + CuSO₄ → FeSO₄ + Cu：铁钉表面析出红色铜，蓝色变浅绿');
+      },
+      steps:[
+        { t:'取用试管，加入硫酸铜溶液（蓝色）', c:()=>anyV(v=>everHad(v,'cuso4')) },
+        { t:'放入铁钉', c:()=>anyV(v=>everHad(v,'fe')) },
+        { t:'观察：铁钉表面出现红色物质', c:()=>C.log.some(l=>String(l.txt||'').indexOf('铁')>=0) || C.log.length>=3 }
+      ]},
+    { name:'氢氧化钠溶液与硫酸铜溶液', tag:'九年级下 · 酸和碱',
+      desc:'两种溶液混合生成蓝色絮状氢氧化铜沉淀。',
+      build(){
+        const t = addItem('tube'); addReagent(t, 'naoh'); addReagent(t, 'cuso4');
+        setStatus('2NaOH + CuSO₄ → Cu(OH)₂↓ + Na₂SO₄：生成蓝色絮状沉淀');
+      },
+      steps:[
+        { t:'取用试管，加入氢氧化钠溶液', c:()=>anyV(v=>everHad(v,'naoh')) },
+        { t:'加入硫酸铜溶液', c:()=>anyV(v=>everHad(v,'cuso4')) },
+        { t:'观察蓝色絮状沉淀', c:()=>anyV(v=>v.precip && v.precip.cuoh2>0) }
+      ]},
+    { name:'氧化铜与稀硫酸（加热）', tag:'九年级下 · 酸和碱',
+      desc:'黑色氧化铜逐渐溶解，溶液变蓝绿色，需酒精灯加热加快反应。',
+      build(){
+        const t = addItem('tube'); addReagent(t, 'cuo'); addReagent(t, 'h2so4');
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = clamp(t.x + (VESSELS.tube.w - LAMP.w) / 2, 20, 600 - LAMP.w);
+        l.y = 468 - LAMP.h;
+        renderChem();
+        setStatus('把酒精灯移到试管下方加热，黑色固体逐渐溶解，溶液呈蓝绿色');
+      },
+      warns:[
+        { m:'应先加入稀硫酸再加热，干烧试管或让固体直接受热容易使试管炸裂',
+          w:()=>anyV(v=>v.kind==='tube' && has(v,'cuo') && v.heating && !has(v,'h2so4')) }
+      ],
+      steps:[
+        { t:'取用试管，加入氧化铜（黑色固体）', c:()=>anyV(v=>everHad(v,'cuo')) },
+        { t:'加入稀硫酸', c:()=>anyV(v=>everHad(v,'h2so4')) },
+        { t:'取用酒精灯并移到试管下方加热', c:()=>C.items.some(v=>v.kind==='lamp') },
+        { t:'观察溶液变蓝绿色', c:()=>anyV(v=>v.temp>40) }
+      ]},
+    { name:'水的沸腾', tag:'九年级上 · 物质的变化',
+      desc:'给烧杯中的水加热，观察沸腾时产生的大量气泡与水蒸气。',
+      build(){
+        const b = addItem('beaker'); addReagent(b, 'h2o'); addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = clamp(b.x + (VESSELS.beaker.w - LAMP.w) / 2, 20, 600 - LAMP.w);
+        l.y = 468 - LAMP.h;
+        renderChem();
+        setStatus('把酒精灯移到烧杯下方，水温升高到 100℃ 时沸腾');
+      },
+      warns:[
+        { m:'不能给空烧杯加热，应先加入适量蒸馏水，否则会烧裂容器',
+          w:()=>anyV(v=>v.kind==='beaker' && v.heating && v.vol < 0.5) }
+      ],
+      steps:[
+        { t:'取用烧杯并加入蒸馏水', c:()=>anyV(v=>v.kind==='beaker' && v.vol>0) },
+        { t:'取用酒精灯', c:()=>C.items.some(v=>v.kind==='lamp') },
+        { t:'加热至沸腾（≥99℃）', c:()=>anyV(v=>v.boiling) }
+      ]},
+    { name:'铁架台固定加热装置', tag:'九年级上 · 走进化学实验室',
+      desc:'铁架台立杆固定、铁圈托住烧杯，酒精灯在下方加热，构成标准加热装置。',
+      build(){
+        const st = addItem('stand');
+        const b = addItem('beaker');
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        b.x = clamp(st.x + 30 - VESSELS.beaker.w / 2, 16, 600 - VESSELS.beaker.w);
+        b.y = 424 - VESSELS.beaker.h;
+        const l = C.items.find(x => x.kind === 'lamp') || addItem('lamp');
+        l.x = clamp(b.x + (VESSELS.beaker.w - LAMP.w) / 2, 20, 600 - LAMP.w);
+        l.y = 464 - LAMP.h;
+        renderChem();
+        setStatus('烧杯已坐在铁圈上，酒精灯在正下方加热；也可自己拖动器材重新摆放');
+      },
+      warns:[
+        { m:'烧杯没有放在铁圈上，直接受热容易倾倒，应先把烧杯摆到铁圈位置',
+          w:()=>{ const s=C.items.find(v=>v.kind==='stand'), b=C.items.find(v=>v.kind==='beaker'); return !!(s&&b&&b.heating&&Math.abs(b.y-(424-VESSELS.beaker.h))>36); } }
+      ],
+      steps:[
+        { t:'取用铁架台，熟悉铁圈与立杆', c:()=>C.items.some(v=>v.kind==='stand') },
+        { t:'把烧杯（含蒸馏水）放到铁圈上', c:()=>{ const b=C.items.find(v=>v.kind==='beaker'); return !!(b&&b.vol>0&&Math.abs(b.y-(424-VESSELS.beaker.h))<24); } },
+        { t:'把酒精灯移到烧杯下方加热', c:()=>anyV(v=>v.kind==='beaker'&&v.heating) },
+        { t:'观察水沸腾（≥99℃）', c:()=>anyV(v=>v.kind==='beaker'&&v.boiling) }
+      ]},
+    { name:'浓度对化学平衡的影响', tag:'选修4 · 化学反应速率与化学平衡',
+      desc:'Fe³⁺ 与 SCN⁻ 生成血红色 Fe(SCN)₃ 是可逆反应，改变浓度或温度会使平衡移动、颜色变化。该反应放热，升温反而使颜色变浅。',
+      build(){
+        const b = addItem('beaker');
+        addReagent(b, 'fecl3'); addReagent(b, 'kscn');
+        curveToggle(true);
+        setStatus('氯化铁与硫氰化钾混合后逐渐变血红色，体系会自动趋于平衡；补加反应物颜色加深，加热则颜色变浅（放热反应）');
+      },
+      steps:[
+        { t:'取用烧杯，加入氯化铁溶液', c:()=>anyV(v=>everHad(v,'fecl3')) },
+        { t:'加入硫氰化钾溶液，观察血红色出现', c:()=>anyV(v=>(v.solutes.fescn||0)>0.05) },
+        { t:'等待体系达到平衡（颜色不再加深）', c:()=>anyV(v=>v.kmeta && v.kmeta.eq) },
+        { t:'再补加硫氰化钾溶液，浓度增大使平衡正移、颜色加深', c:()=>anyV(v=>{ const km=v.kmeta||{}; return !!(km.eqAt!==null&&km.eqAt!==undefined&&(v.solutes.fescn||0)>0.3); }) },
+        { t:'打开“浓度曲线”，读出 Fe(SCN)₃ 随时间上升并趋于平缓', c:()=>{ const p=document.getElementById('curve-panel'); return !!(p&&p.classList.contains('on')); } }
+      ]},
+    { name:'温度对化学平衡的影响（放热方向）', tag:'选修4 · 勒夏特列原理',
+      desc:'Fe³⁺ + SCN⁻ ⇌ Fe(SCN)²⁺ 为放热反应。达到平衡后加热，平衡向逆方向移动、血红色变浅；撤去热源降温，颜色又加深——升温向吸热方向移动。',
+      build(){
+        const b = addItem('beaker');
+        addReagent(b, 'fecl3'); addReagent(b, 'kscn');
+        curveToggle(true);
+        setStatus('先让体系达到平衡并记下颜色深度，再加热到 40 ℃ 以上观察变浅，最后撤火降温看是否回深');
+      },
+      warns:[
+        { m:'没等达到平衡就加热，看不出"平衡移动"，只看到反应本身变快',
+          w:()=>anyV(v=>{ const km=v.kmeta||{}; return v.heating && !km.eq && (v.solutes.fescn||0)>0.05; }) }
+      ],
+      steps:[
+        { t:'取用烧杯，加入氯化铁溶液与硫氰化钾溶液', c:()=>anyV(v=>everHad(v,'fecl3')&&everHad(v,'kscn')) },
+        { t:'等待体系达到平衡（血红色不再加深）', c:()=>anyV(v=>v.kmeta && v.kmeta.eq) },
+        { t:'加热到 40 ℃ 以上', c:()=>anyV(v=>v.kmeta && v.kmeta.hotSnap != null) },
+        { t:'观察血红色变浅：平衡向逆方向（吸热方向）移动', c:()=>anyV(v=>{ const km=v.kmeta||{}; return km.eqCp>0 && km.hotSnap!=null && km.hotSnap < km.eqCp; }) },
+        { t:'撤去热源降温到 30 ℃ 以下，颜色重新加深', c:()=>anyV(v=>{ const km=v.kmeta||{}; return km.coldSnap!=null && km.hotSnap!=null && km.coldSnap > km.hotSnap; }) }
+      ]},
+    { name:'温度对反应速率的影响', tag:'选修4 · 化学反应速率',
+      desc:'硫代硫酸钠与稀硫酸反应析出硫、出现浑浊；温度越高，出现浑浊所需时间越短。',
+      build(){
+        const b = addItem('beaker');
+        addReagent(b, 'na2s2o3');
+        curveToggle(true);
+        setStatus('先加入硫代硫酸钠溶液，再加稀硫酸；出现浑浊的用时可反映反应速率，加热后更快');
+      },
+      warns:[
+        { m:'温度过高时一次性倒入酸，浑浊过快不便计时，应先在较低温度下做一次对照',
+          w:()=>anyV(v=>v.kmeta&&v.kmeta.thioDur!==null&&v.temp>60) }
+      ],
+      steps:[
+        { t:'取用烧杯，加入硫代硫酸钠溶液', c:()=>anyV(v=>everHad(v,'na2s2o3')) },
+        { t:'加入稀硫酸，开始计时观察', c:()=>anyV(v=>v.kmeta&&v.kmeta.thioT0!==null) },
+        { t:'观察溶液出现浑浊（记录用时）', c:()=>anyV(v=>v.kmeta&&v.kmeta.thioDone) },
+        { t:'加热体系，再次比较出现浑浊的快慢', c:()=>anyV(v=>v.heating&&v.temp>45) }
+      ]},
+    { name:'催化剂对过氧化氢分解的影响', tag:'选修4 · 化学反应速率',
+      desc:'二氧化锰作催化剂加快过氧化氢分解；催化剂量（接触面）越多、温度越高，放出氧气的速率越快。',
+      build(){
+        const f = addItem('flask');
+        addReagent(f, 'h2o2');
+        setStatus('锥形瓶里只有过氧化氢溶液，几乎看不到气泡；加入二氧化锰后立刻加快（可用实验记录与顶栏“浓度曲线”观察）');
+      },
+      warns:[
+        { m:'应先放过氧化氢溶液、再加二氧化锰，顺序反了不易观察到速率变化',
+          w:()=>anyV(v=>ordOf(v,'mno2')>=0 && ordOf(v,'h2o2')>ordOf(v,'mno2')) }
+      ],
+      steps:[
+        { t:'取用锥形瓶，加入过氧化氢溶液（无催化剂，几乎无气泡）', c:()=>anyV(v=>everHad(v,'h2o2')) },
+        { t:'加入二氧化锰，观察迅速产生大量气泡', c:()=>anyV(v=>(v.o2||0)>0.35) },
+        { t:'比较：催化剂越多，单位时间放出的氧气越多', c:()=>anyV(v=>(v.solids.mno2||0)>=1.5) },
+        { t:'加热体系，观察气泡明显加快', c:()=>anyV(v=>v.heating&&v.temp>45) }
+      ]},
+    { name:'过氧化氢分解速率与浓度的定量关系', tag:'选修4 · 速率定量探究',
+      desc:'测不同初始浓度下过氧化氢分解的初速率 v₀ 与半衰期 t½，用 ln v₀–ln c₀ 线性回归求反应级数 n（一级反应 n≈1、t½ 与浓度无关）。',
+      build(){
+        const f = addItem('flask');
+        addReagent(f, 'h2o2');
+        addReagent(f, 'mno2');
+        curveToggle(true);
+        KIN.tab = 'analysis';
+        renderCurve();
+        setStatus('已加入过氧化氢与二氧化锰；打开“速率分析”页签，等 3 s 点“记录”取第一组 v₀');
+      },
+      warns:[
+        { m:'研究浓度对速率的影响时，催化剂用量必须保持一致，否则无法单独比较浓度作用',
+          w:()=>{ const vs=C.items.filter(v=>v.solids&&v.solids.mno2); return vs.length>1 && new Set(vs.map(v=>+(v.solids.mno2).toFixed(2))).size>1; } }
+      ],
+      steps:[
+        { t:'取锥形瓶，加入过氧化氢溶液并加入二氧化锰', c:()=>anyV(v=>everHad(v,'h2o2')&&(v.solids.mno2||0)>0) },
+        { t:'打开曲面板“速率分析”页签，观察 v₀ 与半衰期 t½', c:()=>KIN.tab==='analysis'&&KIN.v0>0.0001 },
+        { t:'记录第一组 (c₀, v₀) 数据', c:()=>KIN.runs.length>=1 },
+        { t:'改变初始浓度（加水稀释或补加 H₂O₂）后记录第二组', c:()=>KIN.runs.length>=2 },
+        { t:'读出拟合结果：反应级数 n 与判定结论', c:()=>!!KIN.fit }
+      ]},
+    { name:'温度对速率常数的影响（求活化能）', tag:'选修4 · 阿伦尼乌斯',
+      desc:'在同一浓度、同一催化剂用量下，分别测室温、约 35 ℃、约 45 ℃ 的初速率，由 ln k–1/T 斜率求出活化能 Ea（模型设定值 52 kJ/mol，约合“每升 10 ℃ 速率加倍”）。',
+      build(){
+        const f = addItem('flask');
+        addReagent(f, 'h2o2');
+        addReagent(f, 'h2o2');
+        addReagent(f, 'mno2');
+        curveToggle(true);
+        KIN.tab = 'analysis';
+        renderCurve();
+        setStatus('已配好过氧化氢 + 二氧化锰；先在室温点“记录”，再加热到约 35 ℃、约 45 ℃ 各记录一组');
+      },
+      warns:[
+        { m:'测温度对速率的影响时，H₂O₂ 浓度与 MnO₂ 用量必须保持不变，只改变温度',
+          w:()=>{ const vs=C.items.filter(v=>v.solids&&v.solids.mno2); return vs.length>1 && new Set(vs.map(v=>+(v.solids.mno2).toFixed(2))).size>1; } },
+        { m:'温度过高会使 H₂O₂ 剧烈分解、剩余浓度骤降，测出的 v₀ 偏低，应在升温后尽快记录',
+          w:()=>anyV(v=>v.temp>70 && (v.solutes.h2o2||0)>0) }
+      ],
+      steps:[
+        { t:'取锥形瓶，加入过氧化氢溶液与二氧化锰', c:()=>anyV(v=>(v.solutes.h2o2||0)>0 && (v.solids.mno2||0)>0) },
+        { t:'打开“速率分析”，记录室温下的第一组 v₀', c:()=>KIN.runs.length>=1 },
+        { t:'加热到约 35 ℃ 以上，再记录一组', c:()=>KIN.runs.length>=2 && KIN.runs.some(r=>r.temp>=33) },
+        { t:'继续加热到约 45 ℃ 以上，记录第三组', c:()=>KIN.runs.length>=3 && KIN.runs.some(r=>r.temp>=43) },
+        { t:'读出 ln k–1/T 拟合得到的活化能 Ea', c:()=>!!KIN.fitEa }
+      ]}
+  ],
+  phy: [
+    { name:'串联电路电流规律', tag:'九年级 · 电流和电路',
+      desc:'串联电路中电流处处相等，移动滑片可改变灯泡亮度。',
+      build(){ preset('series', true); },
+      steps:[
+        { t:'闭合开关，电路接通', c:()=>P.parts.some(p=>p.type==='switch' && p.props.closed) && P.res && P.res.ok },
+        { t:'移动滑动变阻器滑片，观察电流变化', c:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!r && Math.abs(r.props.ratio-0.5)>0.05; } },
+        { t:'打开数据表并记录一组数据', c:()=>$('#phy-dtable').classList.contains('on') }
+      ]},
+    { name:'并联电路电流规律', tag:'九年级 · 电流和电路',
+      desc:'并联电路各支路电压相等，干路电流等于各支路电流之和。',
+      build(){ preset('parallel', true); },
+      steps:[
+        { t:'闭合开关，两灯同时发光', c:()=>P.parts.some(p=>p.type==='switch' && p.props.closed) && P.res && P.res.ok },
+        { t:'切换到电路图视图观察连接方式', c:()=>P.mode==='sym' },
+        { t:'打开数据表记录数据', c:()=>$('#phy-dtable').classList.contains('on') }
+      ]},
+    { name:'伏安法测小灯泡电阻', tag:'九年级 · 欧姆定律',
+      desc:'用电压表和电流表测出灯泡两端电压与电流，由 R=U/I 求电阻。',
+      build(){ preset('ohm', true); },
+      steps:[
+        { t:'闭合开关，读出电压表与电流表示数', c:()=>P.parts.some(p=>p.type==='switch' && p.props.closed) && P.res && P.res.ok },
+        { t:'记录第一组 U、I 数据', c:()=>DT.rows.length>0 },
+        { t:'改变电压再记录一组数据', c:()=>DT.rows.length>=2 }
+      ]},
+    { name:'滑动变阻器的作用', tag:'九年级 · 电压 电阻',
+      desc:'改变接入电路的电阻值，观察电流与灯泡亮度随之变化。',
+      build(){ preset('series', true); },
+      steps:[
+        { t:'闭合开关', c:()=>P.parts.some(p=>p.type==='switch' && p.props.closed) && P.res && P.res.ok },
+        { t:'滑片移到阻值最小端', c:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!r && r.props.ratio<0.15; } },
+        { t:'滑片移到阻值最大端，比较灯泡亮度', c:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!r && r.props.ratio>0.85; } }
+      ]},
+    { name:'电磁铁的磁性强弱', tag:'九年级 · 电与磁',
+      desc:'线圈通电产生磁性，匝数越多、电流越大磁性越强，断电即失去磁性。',
+      build(){ preset('magnet', true); },
+      steps:[
+        { t:'闭合开关，电磁铁通电', c:()=>P.parts.some(p=>p.type==='switch' && p.props.closed) && P.res && P.res.ok },
+        { t:'观察电磁铁吸起大头针（磁性显示）', c:()=>{ const e=P.parts.find(p=>p.type==='electromagnet'); const br=e && P.res && P.res.branch[e.id]; return !!(br && Math.abs(br.I)>0.03); } },
+        { t:'把线圈匝数改为 300 匝，磁性变强', c:()=>P.parts.some(p=>p.type==='electromagnet' && p.props.turns===300) },
+        { t:'断开开关，磁性消失、大头针落下', c:()=>P.parts.some(p=>p.type==='switch' && !p.props.closed) }
+      ]},
+    { name:'电动机的转速与反转', tag:'九年级 · 电与磁',
+      desc:'通电线圈在磁场中受力转动，电流越大转速越快，电源反接则反转。',
+      build(){ preset('motor', true); },
+      steps:[
+        { t:'闭合开关，让电动机转起来', c:()=>P.parts.some(p=>p.type==='switch' && p.props.closed) && P.res && P.res.ok },
+        { t:'观察电动机转动（转速显示）', c:()=>{ const m=P.parts.find(p=>p.type==='motor'); const br=m && P.res && P.res.branch[m.id]; return !!(br && Math.abs(br.I)>0.02); } },
+        { t:'移动滑动变阻器滑片，改变转速', c:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!r && (r.props.ratio<0.15 || r.props.ratio>0.85); } },
+        { t:'在属性卡里切换为“反接电源”，电动机反转', c:()=>P.parts.some(p=>p.type==='motor' && !!p.props.rev) }
+      ]},
+    { name:'测量小灯泡的额定功率', tag:'九年级 · 电功率',
+      desc:'小灯泡额定电压 2.5 V（电阻 10 Ω）。用滑动变阻器把灯泡电压调到额定值，读出电流，由 P = UI 求出额定功率，再改变电压比较实际功率。',
+      build(){
+        preset('series', true);
+        const bulb = P.parts.find(p => p.type === 'bulb');
+        if (bulb) P.sel = bulb.id;
+        setStatus2('移动滑动变阻器滑片，把灯泡两端电压调到 2.5 V 后记录 U、I，P = UI 即为额定功率', true);
+        renderPhyInspector();
+      },
+      warns:[
+        { m:'灯泡两端电压已超过 2.5 V 额定值，长期过压会烧坏灯丝',
+          w:()=>{ const b=P.parts.find(p=>p.type==='bulb'); const br=b&&P.res&&P.res.branch[b.id]; return !!(br&&br.U>2.8); } }
+      ],
+      steps:[
+        { t:'闭合开关，小灯泡发光', c:()=>P.parts.some(p=>p.type==='switch'&&p.props.closed)&&P.res&&P.res.ok&&P.res.bulb>0.02 },
+        { t:'移动滑片，使灯泡两端电压接近 2.5 V', c:()=>{ const b=P.parts.find(p=>p.type==='bulb'); const br=b&&P.res&&P.res.branch[b.id]; return !!(br&&Math.abs(br.U-2.5)<0.18); } },
+        { t:'点“记录当前读数”，记下额定电压下的 U、I', c:()=>DT.rows.length>=1 },
+        { t:'读出额定功率 P = UI（2.5 V 时约 0.63 W）', c:()=>DT.rows.some(r=>Math.abs(r.U-2.5)<0.18) },
+        { t:'把电压调低到 1.5 V 左右，再记录一组，比较实际功率变小', c:()=>DT.rows.length>=2&&DT.rows[DT.rows.length-1].P<DT.rows[0].P }
+      ]},
+    { name:'焦耳定律：电流的热效应', tag:'九年级 · 电功率',
+      desc:'两个不同阻值的电阻串联，电流相同、通电时间相同，由 Q = I²Rt 可知电阻大的发热多。右侧显示各元件的发热量与温升。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        const bat=mk('battery',40,70,{voltage:6});
+        const sw=mk('switch',190,76,{closed:false});
+        const r1=mk('resistor',330,70,{r:5});
+        const r2=mk('resistor',330,250,{r:20});
+        wire(bat,1,sw,0); wire(sw,1,r1,0); wire(r1,1,r2,0); wire(r2,1,bat,0);
+        P.sel=r2.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('两电阻串联，电流相同：5 Ω 与 20 Ω 的发热量之比应为 1:4（Q = I²Rt）', true);
+      },
+      steps:[
+        { t:'闭合开关，让两电阻同时通电', c:()=>P.parts.some(p=>p.type==='switch'&&p.props.closed)&&P.res&&P.res.ok&&P.res.active },
+        { t:'通电 5 s 以上，观察两个电阻的发热量', c:()=>EN.t>=5 },
+        { t:'比较发热量：20 Ω 电阻约为 5 Ω 的 4 倍', c:()=>{ const a=P.parts.filter(p=>p.type==='resistor').map(p=>energyOf(p.id).Q); return a.length>=2&&Math.min(...a)>0.2&&Math.max(...a)/Math.min(...a)>3.2; } },
+        { t:'观察电阻温度上升（属性卡“导体温升”）', c:()=>P.parts.some(p=>p.type==='resistor'&&(p.props.heatT||0)>3) },
+        { t:'断开开关，温度开始下降（停止发热、散热）', c:()=>P.parts.some(p=>p.type==='switch'&&!p.props.closed)&&P.parts.some(p=>p.type==='resistor'&&(p.props.heatT||0)>0.5) }
+      ]},
+    { name:'测量电源的电动势和内阻', tag:'高中 · 恒定电流',
+      desc:'电池有内阻，路端电压 U = E − Ir。改变滑动变阻器得到多组 U、I，作 U–I 图：纵截距是电动势 E，斜率绝对值是内阻 r。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        const bat=mk('battery',40,70,{voltage:6,r:1.5});
+        const sw=mk('switch',190,76,{closed:false});
+        const am=mk('ammeter',310,66,{range:3});
+        const rhe=mk('rheostat',470,66,{rmax:20,ratio:0.9});
+        const vm=mk('voltmeter',470,290,{range:15});
+        wire(bat,1,sw,0); wire(sw,1,am,0); wire(am,1,rhe,0); wire(rhe,1,bat,0);
+        wire(vm,2,bat,1); wire(vm,1,bat,0);   /* 电压表用 15 V 量程柱并接在电池两端，测路端电压 */
+        P.sel=bat.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('改变滑动变阻器接入阻值，记录 3 组以上 (U, I)：U = E − Ir，直线纵截距为 E、斜率为 −r', true);
+      },
+      warns:[
+        { m:'滑动变阻器接入阻值太小，电流过大，内阻上消耗的功率会迅速升高（实际电池会发烫）',
+          w:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!r && r.props.ratio<0.12 && P.res && P.res.active; } }
+      ],
+      steps:[
+        { t:'闭合开关，电路接通（电压表测路端电压）', c:()=>P.parts.some(p=>p.type==='switch'&&p.props.closed)&&P.res&&P.res.ok&&P.res.active },
+        { t:'移动滑片取第一个阻值，记录一组 U、I', c:()=>DT.rows.length>=1 },
+        { t:'再改变两次阻值，共记录 3 组以上数据', c:()=>DT.rows.length>=3 },
+        { t:'观察 U–I 直线：电流越大，路端电压越低', c:()=>{ const f=fitEMF(); return !!f && f.r>0.2; } },
+        { t:'读出拟合结果：E 与 r（图中虚线为拟合直线）', c:()=>{ const f=fitEMF(); return !!f && f.r2>0.9&&f.E>1; } }
+      ]},
+    { name:'用多用电表测电阻', tag:'高中 · 恒定电流',
+      desc:'欧姆挡内部有电池，表盘刻度反向且不均匀（右端 0 Ω、左端 ∞）。每次换挡都要短接表笔调零；测电阻必须先把电阻从电路中断开。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        const bat=mk('battery',40,64,{voltage:6,r:0.5});
+        const sw=mk('switch',186,70,{closed:true});
+        const rx=mk('resistor',330,66,{r:10});
+        wire(bat,1,sw,0); wire(sw,1,rx,0); wire(rx,1,bat,0);
+        const mm=mk('ohmmeter',300,300,{mult:1});
+        P.sel=mm.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('先把开关断开（断电测量）→ 选 ×1 挡 → 短接表笔调零 → 表笔接到 10 Ω 电阻两端读数', true);
+      },
+      warns:[
+        { m:'带电测量：被测电阻仍在通电电路中，欧姆表读数无效，且会损坏表头',
+          w:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.live); } },
+        { m:'未调零就测量：欧姆表内阻偏大，指针不满偏，读数会系统性偏大',
+          w:()=>{ const o=P.res&&P.res.ohm; const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(o&&mm&&o.connected&&!o.shorted&&mm.props.zeroedAt!==(mm.props.mult||1)); } }
+      ],
+      steps:[
+        { t:'断开开关，让被测电阻脱离电源', c:()=>P.parts.some(p=>p.type==='switch'&&!p.props.closed) },
+        { t:'把多用电表选到 ×1 挡', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&(mm.props.mult||1)===1); } },
+        { t:'两表笔短接，转动调零旋钮使指针到 0 Ω（右端满偏）', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.zeroedAt===(mm.props.mult||1)); } },
+        { t:'表笔分别接电阻两端，指针停下读出阻值', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.connected&&!o.shorted&&o.read!=null&&!o.live); } },
+        { t:'读数应为 10 Ω 左右（指针落在中值附近，读数最准）', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.read!=null&&Math.abs(o.read-10)<0.5); } }
+      ]},
+    { name:'用多用电表测电压和电流', tag:'高中 · 恒定电流',
+      desc:'同一块表换挡就能测电压和电流：直流电压挡内阻极大、必须并联；直流电流挡内阻极小、必须串联。用 U/I 反算电阻可验证欧姆定律。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        P.mmU = 0;
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        const bat=mk('battery',36,58,{voltage:6,r:0.5});
+        const sw=mk('switch',182,64,{closed:false});
+        const rx=mk('resistor',318,58,{r:10});
+        const rhe=mk('rheostat',470,58,{rmax:20,ratio:0.5});
+        wire(bat,1,sw,0); wire(sw,1,rx,0); wire(rx,1,rhe,0); wire(rhe,1,bat,0);
+        const mm=mk('ohmmeter',250,300,{mode:'dcv',dcv:10});
+        wire(mm,0,rx,0); wire(mm,1,rx,1);      /* 初始：电压挡并联在定值电阻两端 */
+        P.sel=mm.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('先闭合开关，用电压挡并联读出 10 Ω 电阻两端的电压；再切电流挡、改成串联测电流，最后用 U/I 反算电阻', true);
+      },
+      warns:[
+        { m:'电压挡串联进电路：内阻极大，干路电流几乎为零，灯泡/电阻都不工作',
+          w:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='dcv'&&o.miswire==='series'); } },
+        { m:'电流挡并联在电源两端：内阻只有 0.05 Ω，等于短路，会烧表',
+          w:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='dca'&&o.miswire==='parallel'); } }
+      ],
+      steps:[
+        { t:'闭合开关，让电阻与变阻器串联通电', c:()=>P.parts.some(p=>p.type==='switch'&&p.props.closed)&&P.res&&P.res.ok&&P.res.active },
+        { t:'多用电表用直流电压挡，并联在 10 Ω 电阻两端读电压', c:()=>{ const o=P.res&&P.res.ohm; if(o&&o.mode==='dcv'&&o.U>1){ P.mmU=o.U; } return !!(o&&o.mode==='dcv'&&o.U>1&&!o.miswire); } },
+        { t:'把表切到直流电流挡（0.6 A）', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.mode==='dca'); } },
+        { t:'把表笔改成串联接入干路，读出电流 I', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='dca'&&o.I>0.05&&!o.over); } },
+        { t:'用 U/I 反算电阻，应接近 10 Ω（欧姆定律）', c:()=>{ const o=P.res&&P.res.ohm; const U=P.mmU||0; return !!(o&&o.mode==='dca'&&o.I>0.05&&U>1&&Math.abs(U/o.I-10)/10<0.08); } }
+      ]},
+    { name:'用多用电表检查电路故障', tag:'高中 · 恒定电流',
+      desc:'灯泡不亮时，用多用电表的通断挡逐段检查：蜂鸣说明这一段是通的，不响就是断在这里。本例中灯泡灯丝已烧断，先用机械调零校准指针零位，再用通断挡找出故障元件。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        P.mmFound = false;
+        P.mmSelfTest = false;
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        const bat=mk('battery',36,58,{voltage:6,r:0.5});
+        const sw=mk('switch',182,64,{closed:false});
+        const bulb=mk('bulb',300,44,{burned:true});     /* 灯丝烧断 */
+        const rx=mk('resistor',430,58,{r:10});
+        wire(bat,1,sw,0); wire(sw,1,bulb,0); wire(bulb,1,rx,0); wire(rx,1,bat,0);
+        const mm=mk('ohmmeter',250,300,{mode:'cont',mechErr:0.06});   /* 新表：机械零位偏 6 % */
+        P.sel=mm.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('用电器不工作：先做机械调零，再选通断挡，逐段检查导线与元件——蜂鸣的是通的，不响的就是断点', true);
+      },
+      warns:[
+        { m:'通断挡带电测量：表内电池与电路电源冲突，读数不可信且可能损坏表头',
+          w:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='cont'&&o.live); } }
+      ],
+      steps:[
+        { t:'断开开关，让待查电路脱离电源', c:()=>P.parts.some(p=>p.type==='switch'&&!p.props.closed) },
+        { t:'先做机械调零：把指针校到左端 0 位', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&Math.abs(mm.props.mechErr||0)<0.005); } },
+        { t:'把多用电表选到通断挡，两表笔短接应蜂鸣', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); const o=P.res&&P.res.ohm; if(mm&&mm.props.mode==='cont'&&o&&o.shorted) P.mmSelfTest=true; return !!(mm&&mm.props.mode==='cont'&&P.mmSelfTest); } },
+        { t:'表笔接定值电阻两端：应蜂鸣（该元件是通的）', c:()=>{ const o=P.res&&P.res.ohm; const rx=P.parts.find(p=>p.type==='resistor'); const ok=!!(o&&o.mode==='cont'&&o.beep&&rx&&o.targetId===rx.id); if(ok) P.mmFound=true; return ok; } },
+        { t:'表笔接灯泡两端：不蜂鸣，说明灯丝已断——故障就在这里', c:()=>{ const o=P.res&&P.res.ohm; const bl=P.parts.find(p=>p.type==='bulb'); return !!(P.mmFound&&o&&o.mode==='cont'&&bl&&o.targetId===bl.id&&!o.beep); } }
+      ]},
+    { name:'正确选择欧姆挡的倍率', tag:'高中 · 恒定电流',
+      desc:'欧姆挡刻度不均匀，只有指针落在中值附近读数才准。测 1 kΩ 电阻若用 ×1 挡，指针几乎不动（挤在左端）；换到 ×100 挡指针落到中值附近，读数才可靠——换挡后必须重新短接调零。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const rx=mk('resistor',300,120,{r:1000});      /* 1 kΩ 大电阻 */
+        const mm=mk('ohmmeter',250,300,{mode:'ohm',mult:1,zeroedAt:0});
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        wire(mm,0,rx,0); wire(mm,1,rx,1);              /* 表笔已接在电阻两端，专注练习选挡 */
+        P.sel=mm.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('先用 ×1 挡测这只 1 kΩ 电阻，看看指针停在哪里；再换到合适的倍率——指针落在中值附近读数最准', true);
+      },
+      warns:[],
+      steps:[
+        { t:'多用电表选 ×1 挡并短接调零', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.mode==='ohm'&&(mm.props.mult||1)===1&&mm.props.zeroedAt===1); } },
+        { t:'用 ×1 挡测电阻：指针几乎不动（挤在左端），指示要换大倍率', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='ohm'&&o.connected&&o.band==='high'); } },
+        { t:'换到 ×100 挡', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&(mm.props.mult||1)===100); } },
+        { t:'换挡后重新短接调零（×100 挡）', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.zeroedAt===100); } },
+        { t:'×100 挡重测：指针落在中值附近，读数约 1.0 kΩ', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='ohm'&&o.mult===100&&!o.band&&o.read!=null&&Math.abs(o.read-1000)<60); } }
+      ]},
+    { name:'用多用电表测交流电压', tag:'高中 · 交变电流',
+      desc:'多用电表的交流电压挡读的是交流电的<b>有效值</b>。把表笔并联在交流电源两端，选择合适量程，读出的 6.00 V 就是有效值；而电压峰值 Uₘ = √2 · U ≈ 8.49 V。表笔接反不影响读数——交流电没有固定的正负极。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const ac=mk('acsource',60,80,{rms:6,freq:50,r:0});
+        const sw=mk('switch',230,86,{closed:false});            /* 一开始断开，练习先闭合并联回路 */
+        const rs=mk('resistor',480,80,{r:20});
+        const mm=mk('ohmmeter',300,320,{mode:'ohm',mult:1,mechErr:0});
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        wire(ac,1,sw,0); wire(sw,1,rs,0); wire(rs,1,ac,0);
+        wire(mm,0,ac,1); wire(mm,1,ac,0);                      /* 表笔已并联在交流电源两端 */
+        P.sel=mm.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('多用电表现在是欧姆挡——测交流电压前先换到交流电压挡，并把量程选对', true);
+      },
+      warns:[],
+      steps:[
+        { t:'把多用电表换到<b>交流电压挡</b>', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.mode==='acv'); } },
+        { t:'量程选 10 V~（被测约 6 V，10 V 挡指针在 60% 处最清楚）', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.mode==='acv'&&(mm.props.acv||10)===10); } },
+        { t:'闭合开关，让交流电源接入电路', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed); } },
+        { t:'读出电压有效值约 6.00 V（表笔并联在电源两端）', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='acv'&&!o.over&&o.U>5.5&&o.U<6.5); } },
+        { t:'再换到 250 V~ 挡比一比：指针只偏到约 2%，读数仍约 6.0 V——量程不是越大越好', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); const o=P.res&&P.res.ohm; return !!(mm&&mm.props.mode==='acv'&&mm.props.acv===250&&o&&!o.over&&o.U>5.5&&o.U<6.5); } }
+      ]},
+    { name:'电流表内接与外接的误差', tag:'高中 · 恒定电流',
+      desc:'电流表有内阻 0.1 Ω、电压表有内阻 3 kΩ，两种接法都带系统误差：<b>内接法</b>把电流表内阻算进被测电阻，测得的 R = U/I <b>偏大</b>；<b>外接法</b>让电压表分走一部分电流，测得的 R <b>偏小</b>。被测电阻远大于临界值 √(R_A·R_V) ≈ √(0.1×3000) ≈ 17 Ω 时用内接法，远小于时用外接法。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,ta,b,tb)=>P.wires.push({a:key(a.id,ta),b:key(b.id,tb)});
+        const bat=mk('battery',40,70,{voltage:2.5,r:0});
+        const sw=mk('switch',190,76,{closed:false});
+        const am=mk('ammeter',330,66,{range:0.6});
+        const rx=mk('resistor',500,70,{r:100});
+        const vm=mk('voltmeter',470,300,{range:3});
+        wire(bat,1,sw,0); wire(sw,1,am,0); wire(am,1,rx,0); wire(rx,1,bat,0);
+        wire(vm,0,am,0); wire(vm,1,rx,1);      /* 内接法：电压表跨在「电流表 + 电阻」两端 */
+        P.sel=rx.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('这是内接法：电压表跨在电流表与 100 Ω 电阻两端。闭合开关读一组 U、I，算出 R = U/I 看看是偏大还是偏小', true);
+      },
+      warns:[],
+      steps:[
+        { t:'闭合开关，读出电压表与电流表示数（内接法）', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok); } },
+        { t:'算 R = U/I：得 <b>约 100.1 Ω</b>，比真实 100 Ω 偏大 0.1 Ω——多算了电流表内阻', c:()=>{ const n=rmOf(); return !!(n&&Math.abs(n.r-100.1)<0.5); } },
+        { t:'把电压表左端改接到电流表<b>右侧</b>（只跨电阻两端），改成外接法', c:()=>{ const n=rmOf(); return !!(n&&n.iam-n.ir>0.02*n.iam); } },
+        { t:'再算 R = U/I：得 <b>约 96.9 Ω</b>，比真实值偏小约 3%——电压表分走了电流', c:()=>{ const n=rmOf(); return !!(n&&n.r>95&&n.r<98.5); } },
+        { t:'结论：100 Ω ≫ √(R_A·R_V) ≈ 17 Ω，应接回<b>内接法</b>，读数回到约 100.1 Ω', c:()=>{ const n=rmOf(); return !!(n&&Math.abs(n.iam-n.ir)<0.01*n.iam&&Math.abs(n.r-100.1)<0.5); } }
+      ]},
+    { name:'用多用电表 hFE 挡测三极管的放大倍数', tag:'高中 · 多用电表',
+      desc:'三极管是电流放大元件：基极电流 I_B 一点点变化，集电极电流 I_C 就成倍变化，比值 <b>β = I_C / I_B</b> 叫电流放大倍数。多用电表的 <b>hFE 挡</b>在表内给基极注入固定的小电流（10 µA），再测出集电极电流，两者之比就是 β。<br>注意两点：三极管必须先<b>脱离电路</b>；插座旁的 <b>NPN / PNP</b> 开关要拨到与管型一致，否则指针不动、读数为 0。',
+      build(){
+        P.parts = []; P.wires = []; P.sel = null; P.pending = null;
+        energyReset();
+        DT.rows = [];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const tube=mk('transistor',140,150,{beta:180,pnp:0});
+        const mm=mk('ohmmeter',420,300,{mode:'ohm',hfePol:'npn'});
+        P.sel=mm.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('画布上有一个 NPN 三极管（β 标称 180）和一块多用电表。先想想：测 β 该怎么操作？', true);
+      },
+      warns:[],
+      steps:[
+        { t:'把多用电表从欧姆挡换到 <b>hFE 挡</b>', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.mode==='hfe'); } },
+        { t:'确认三极管没有接在电路上（画布上它还是"自由"的），把它<b>插进 hFE 插座</b>', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); return !!(mm&&mm.props.mode==='hfe'&&mm.props.hfeId>0); } },
+        { t:'读出放大倍数 <b>hFE ≈ 180</b>（表内 I_B = 10 µA，对应 I_C = 1.80 mA）', c:()=>{ const o=P.res&&P.res.ohm; return !!(o&&o.mode==='hfe'&&o.beta===180); } },
+        { t:'把插座极性开关拨到 <b>PNP</b> 试试：管型不符，指针不动、读数为 0——所以测前必须看清管型', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); const o=P.res&&P.res.ohm; return !!(mm&&mm.props.hfePol==='pnp'&&o&&o.mode==='hfe'&&o.polErr); } },
+        { t:'拨回 <b>NPN</b>，读数恢复 180；再把三极管的 β 改成别的值，验证 hFE 挡跟着变', c:()=>{ const mm=P.parts.find(p=>p.type==='ohmmeter'); const t=P.parts.find(p=>p.type==='transistor'); const o=P.res&&P.res.ohm; return !!(mm&&mm.props.hfePol==='npn'&&t&&t.props.beta!==180&&o&&o.beta===t.props.beta); } }
+      ]},
+    { name:'灯丝电阻随温度的变化', tag:'初中 · 欧姆定律', 
+      desc:'钨丝灯泡的灯丝电阻<b>不是定值</b>：温度越高电阻越大。冷态时灯丝只有约 10 Ω，通电后温度升高，电阻可升到十几欧甚至更高。<br>这解释了两个常见现象：<b>①</b> 刚闭合开关的一瞬间电流最大，灯丝烧断往往就发生在这一瞬间；<b>②</b> 灯泡用久了会"变暗"，是因为高温下灯丝升华变细、电阻变大。<br>本实验用"随温度变化灯泡"元件，按 R = R₀(1 + αΔT) 建模，α 取教学放大值。', 
+      build(){
+        P.parts=[]; P.wires=[]; P.sel=null; P.pending=null;
+        energyReset();
+        DT.rows=[];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const bat=mk('battery',40,90,{voltage:3,r:0});
+        const sw=mk('switch',190,96,{closed:false});
+        const am=mk('ammeter',320,90,{range:3});
+        const bl=mk('bulbt',500,90,{burned:false});
+        const wire=(a,i,b,j)=>P.wires.push({a:a.id+':'+i,b:b.id+':'+j});
+        wire(bat,1,sw,0); wire(sw,1,am,0); wire(am,1,bl,0); wire(bl,1,bat,0);
+        P.sel=bl.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('电路里有一只"随温度变化灯泡"和量程 3 A 的电流表。闭合开关后请盯住电流表：电流会先大后小', true);
+      },
+      warns:[],
+      steps:[
+        { t:'先用欧姆挡或属性卡确认：<b>冷态灯丝电阻只有 10 Ω</b>', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)<3); } },
+        { t:'闭合开关，读刚通电一瞬间的电流：<b>约 0.30 A</b>（I = 3 V ÷ 10 Ω，冷态最大）', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; return !!(b&&(b.props.heatT||0)<10&&br&&Math.abs(br.I)>0.27); } },
+        { t:'等灯丝热起来：温升超过 <b>60 K</b>，灯丝电阻已从 10 Ω 升到 12 Ω 以上', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)>60); } },
+        { t:'再看电流表：电流已降到 <b>0.20 A 以下</b>——电压没变，电阻变大，电流自然变小', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; return !!(b&&(b.props.heatT||0)>55&&br&&Math.abs(br.I)<0.2); } },
+        { t:'断开开关让灯丝冷却，等温升回到 2 K 以内：电阻又回到冷态 10 Ω，下次通电瞬间电流仍是 0.30 A', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const b=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&!sw.props.closed&&b&&(b.props.heatT||0)<2); } }
+      ]},
+    { name:'用双掷开关控制两条支路', tag:'初中 · 电流和电路',
+      desc:'双掷开关是<b>单刀双掷</b>：公共端（刀）只能同时接通上面两个静触点中的一个。把它接在两条支路的前面，就能在两条支路之间<b>切换</b>——任何时刻只有一条支路有电流。<br>生活里的<b>双联开关</b>（楼梯上下两处控制同一盏灯）就是用两个双掷开关组合而成的；改变电动机转向的<b>换向开关</b>也是同样的结构。',
+      build(){
+        P.parts=[]; P.wires=[]; P.sel=null; P.pending=null;
+        energyReset();
+        DT.rows=[];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,i,b,j)=>P.wires.push({a:a.id+':'+i,b:b.id+':'+j});
+        const bat=mk('battery',40,100,{voltage:3,r:0});
+        const sd=mk('spdt',250,130,{pos:0});
+        const r1=mk('resistor',470,100,{r:10});
+        const r2=mk('resistor',470,260,{r:20});
+        wire(sd,0,r1,0); wire(r1,1,bat,0);
+        wire(sd,2,r2,0); wire(r2,1,bat,0);
+        wire(sd,1,bat,1);
+        P.sel=sd.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('双掷开关的公共端接电源正极，两个静触点各接一条支路（10 Ω / 20 Ω）。先看看现在接通的是哪一路', true);
+      },
+      warns:[],
+      steps:[
+        { t:'确认双掷开关当前扳在<b>第 1 掷</b>（公共端与左上触点接通）', c:()=>{ const s=P.parts.find(p=>p.type==='spdt'); return !!(s&&!s.props.pos); } },
+        { t:'读出第 1 条支路有电流（3 V ÷ 10 Ω ≈ <b>0.30 A</b>），第 2 条支路电流为 0', c:()=>{ const a=P.parts.find(p=>p.type==='resistor'&&p.props.r===10), b=P.parts.find(p=>p.type==='resistor'&&p.props.r===20); const ia=Math.abs((P.res.branch[a.id]||{I:0}).I), ib=Math.abs((P.res.branch[b.id]||{I:0}).I); return ia>0.25&&ib<1e-6; } },
+        { t:'把双掷开关<b>扳向第 2 掷</b>', c:()=>{ const s=P.parts.find(p=>p.type==='spdt'); return !!(s&&s.props.pos); } },
+        { t:'第 2 条支路电流约 <b>0.15 A</b>（3 V ÷ 20 Ω），第 1 条支路变成 0——两路不会同时通', c:()=>{ const a=P.parts.find(p=>p.type==='resistor'&&p.props.r===10), b=P.parts.find(p=>p.type==='resistor'&&p.props.r===20); const ia=Math.abs((P.res.branch[a.id]||{I:0}).I), ib=Math.abs((P.res.branch[b.id]||{I:0}).I); return ib>0.12&&ia<1e-6; } },
+        { t:'结论：把开关扳回第 1 掷，电流又回到 0.30 A——<b>同一时刻只有一条支路接通</b>，这就是双掷开关的"切换"用法', c:()=>{ const a=P.parts.find(p=>p.type==='resistor'&&p.props.r===10), s=P.parts.find(p=>p.type==='spdt'); return !!(s&&!s.props.pos&&Math.abs((P.res.branch[a.id]||{I:0}).I)>0.25); } }
+      ]},
+    { name:'电池组：串联改变电动势与内阻', tag:'高中 · 恒定电流',
+      desc:'把几节干电池<b>串联</b>起来就是电池组：电动势相加（每节约 1.5 V），内阻也相加（每节约 0.3 Ω）。<br>于是路端电压 U = E − I·r：节数增加时 E 变大，但 r 也变大，<b>电流不会成比例增加</b>。这就是为什么手电筒里多塞一节电池并不会"亮一倍"，而短路时电池会明显发烫。',
+      build(){
+        P.parts=[]; P.wires=[]; P.sel=null; P.pending=null;
+        energyReset();
+        DT.rows=[];
+        const mk=(type,x,y,props)=>{const d=PARTS[type];const p={id:P.next++,type,x,y,props:Object.assign({},d.def,props||{})};P.parts.push(p);return p;};
+        const wire=(a,i,b,j)=>P.wires.push({a:a.id+':'+i,b:b.id+':'+j});
+        const bt=mk('battery2',40,84,{cells:3,voltage:4.5,r:0.9});
+        const sw=mk('switch',230,90,{closed:false});
+        const am=mk('ammeter',360,84,{range:3});
+        const rx=mk('resistor',520,88,{r:10});
+        wire(bt,1,sw,0); wire(sw,1,am,2); wire(am,1,rx,0); wire(rx,1,bt,0);   /* 3 A 柱 */
+        P.sel=bt.id;
+        P.res=solveCircuit();
+        renderPhy(); renderPhyInspector();
+        setStatus2('电池组（3 节 = 4.5 V，内阻 0.9 Ω）接 10 Ω 电阻。闭合开关读电流，再改成 6 节看看电流变成几倍', true);
+      },
+      warns:[],
+      steps:[
+        { t:'闭合开关，读出电流约 <b>0.41 A</b>（4.5 V ÷ (0.9+0.1+10) Ω）', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&Math.abs(P.res.battI-0.409)<0.02); } },
+        { t:'把电池组改成 <b>6 节</b>（E = 9.0 V、r = 1.8 Ω）', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6); } },
+        { t:'再看电流：只有约 <b>0.76 A</b>，不是 0.82 A 的两倍——多出来的电动势被多出来的内阻吃掉一部分', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6&&P.res&&Math.abs(P.res.battI-0.756)<0.03); } },
+        { t:'观察路端电压 U = E − Ir：6 节时 U 明显小于 9.0 V（约 <b>7.6 V</b>）', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6&&P.res&&P.res.battU>7.2&&P.res.battU<8.0); } },
+        { t:'改回 <b>3 节</b>验证：电流回到 0.41 A、路端电压回到约 4.1 V', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===3&&P.res&&Math.abs(P.res.battI-0.409)<0.02); } }
+      ]}
+  ]
+};
+
+
+export { EXP, EXPS, anyV, ordOf };

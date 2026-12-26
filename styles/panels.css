@@ -1,0 +1,157 @@
+/* styles/panels.css */
+/* 器材库 */
+.library{background:#20252c;border-left:1px solid #313841;display:flex;flex-direction:column;
+  min-height:0;position:relative}
+.lib-top{display:flex;align-items:center;gap:6px;padding:9px 9px 7px}
+.lib-search{flex:1;min-width:0;background:#171b21;border:1px solid #353c46;border-radius:7px;
+  color:#dbe4ef;font-size:11.5px;padding:6px 9px;outline:0;font-family:inherit}
+.lib-search::placeholder{color:#6f7a88}
+.lib-search:focus{border-color:rgba(63,140,255,.65)}
+.lib-toggle{border:1px solid #353c46;background:#262c34;color:#a7b4c3;width:24px;height:26px;
+  flex:0 0 24px;border-radius:6px;cursor:pointer;font-size:11px;line-height:1}
+.lib-toggle:hover{color:#fff;border-color:rgba(63,140,255,.6)}
+.lib-cats{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:1px;padding:0 6px 6px}
+.lib-cat{flex:0 0 auto;border:0;background:transparent;color:#8d99a7;font-size:10.5px;font-weight:600;
+  padding:4px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;font-size:10px}
+.lib-cat:hover{color:#e7edf5;background:rgba(255,255,255,.06)}
+.lib-cat.on{background:rgba(63,140,255,.2);color:#bcd7ff}
+.lib-body{flex:1;min-height:0;overflow:auto;padding:0 9px 12px}
+.lib-sec{font-size:10px;color:#78838f;letter-spacing:.7px;margin:10px 2px 5px;display:flex;
+  align-items:center;gap:6px}
+.lib-sec::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.07)}
+.lib-empty{font-size:11.5px;color:#7d8896;padding:14px 4px;line-height:1.7}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{border:1px solid #353c46;border-radius:8px;background:#272d35;padding:7px 3px 6px;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:.14s;position:relative}
+.tool:hover{border-color:rgba(63,140,255,.65);background:#2d3440;transform:translateY(-1px)}
+.tool:active{transform:scale(.97)}
+.tool svg{width:38px;height:30px;display:block}
+.tool span{font-size:10.5px;color:#b6c2d0;line-height:1.2;text-align:center}
+.reagent-list{display:flex;flex-direction:column;gap:2px}
+.reagent{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:7px;cursor:pointer;
+  border:1px solid transparent;transition:.13s}
+.reagent:hover{background:rgba(255,255,255,.06);border-color:#3a424d}
+.reagent.on{background:rgba(63,140,255,.18);border-color:rgba(63,140,255,.55)}
+.reagent .dot{width:13px;height:13px;border-radius:50%;flex:0 0 13px;border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset -2px -2px 4px rgba(0,0,0,.25)}
+.reagent .dot.solid{border-radius:3px}
+.reagent .nm{font-size:11.5px;color:#c9d4e1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.reagent .fm{font-size:9.5px;color:#78838f;font-family:Consolas,monospace}
+.reagent.on .nm{color:#e9f1fb}
+
+/* 实验库抽屉 */
+.drawer{position:fixed;left:0;top:52px;bottom:0;width:312px;z-index:60;background:#1c2128;
+  border-right:1px solid #333b45;transform:translateX(-104%);
+  transition:transform .26s cubic-bezier(.3,.8,.3,1);display:flex;flex-direction:column;
+  box-shadow:14px 0 40px rgba(0,0,0,.45)}
+.drawer.on{transform:none}
+.drawer-mask{position:fixed;left:0;right:0;top:52px;bottom:0;background:rgba(8,10,13,.45);z-index:55;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer-mask.on{opacity:1;pointer-events:auto}
+.drawer-head{height:41px;flex:0 0 41px;display:flex;align-items:center;gap:8px;padding:0 12px;
+  border-bottom:1px solid #2f363f;font-size:12.5px;font-weight:700;color:#e7edf5}
+.drawer-head .x{margin-left:auto;border:0;background:transparent;color:#8d99a7;font-size:14px;cursor:pointer}
+.drawer-head .x:hover{color:#fff}
+.drawer-body{flex:1;min-height:0;overflow:auto;padding:8px 9px 16px}
+.exp-group{font-size:10px;color:#78838f;letter-spacing:.7px;margin:11px 4px 6px;display:flex;align-items:center;gap:6px}
+.exp-group::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.07)}
+.exp-item{border:1px solid #343c46;background:#252b33;border-radius:9px;padding:9px 11px;margin-bottom:7px;
+  cursor:pointer;transition:.15s}
+.exp-item:hover{border-color:rgba(63,140,255,.6);background:#2b323c;transform:translateY(-1px)}
+.exp-item h4{margin:0 0 4px;font-size:12.5px;color:#e7edf5;font-weight:700}
+.exp-item p{margin:0;font-size:10.5px;color:#8d99a7;line-height:1.55}
+.exp-item .meta{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.exp-item .tag{font-size:9.5px;padding:2px 6px;border-radius:5px;background:rgba(63,140,255,.14);
+  color:#9dc2ff;border:1px solid rgba(63,140,255,.26)}
+.exp-item .tag.g{background:rgba(53,176,106,.13);color:#7fe0a9;border-color:rgba(53,176,106,.28)}
+
+/* 步骤引导 */
+.steps{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:6;
+  width:min(560px,calc(100% - 40px));background:rgba(20,24,29,.92);
+  border:1px solid rgba(63,140,255,.35);border-radius:12px;padding:8px 12px 9px;display:none;
+  box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.steps.on{display:block}
+.steps .st-top{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#8fa6c0}
+.steps .st-top b{color:#bcd7ff;font-size:11px}
+.steps .st-top .sc{margin-left:auto;padding-left:10px;color:#ffd166;font-weight:700;font-family:Consolas,monospace}
+.steps .st-txt{font-size:12px;color:#e7edf5;margin-top:4px;line-height:1.5}
+.steps .st-dots{display:flex;gap:4px;margin-top:8px}
+.steps .st-dots i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14)}
+.steps .st-dots i.done{background:#35b06a}
+.steps .st-dots i.cur{background:#3f8cff}
+.steps .st-txt .ok{color:#7fe0a9}
+
+/* 知识面板 */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(8,10,13,.6);display:none;
+  align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex}
+.modal-box{width:min(640px,100%);max-height:82vh;background:#20252c;border:1px solid #3b434e;
+  border-radius:13px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.modal-head{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #333b45}
+.modal-head h3{margin:0;font-size:13px;color:#e7edf5}
+.modal-head .x{margin-left:auto;border:0;background:transparent;color:#8d99a7;font-size:15px;cursor:pointer}
+.modal-head .x:hover{color:#fff}
+.modal-tabs{display:flex;gap:4px;padding:9px 13px 0;flex-wrap:wrap}
+.modal-tabs button{border:0;background:rgba(255,255,255,.07);color:#a7b4c3;font-size:11.5px;
+  padding:6px 11px;border-radius:7px;cursor:pointer}
+.modal-tabs button.on{background:#3f8cff;color:#fff}
+.modal-body{flex:1;min-height:0;overflow:auto;padding:12px 14px 18px;font-size:11.5px;color:#c6d1de}
+.modal-body table{width:100%;border-collapse:collapse;font-size:11px}
+.modal-body th{color:#8d99a7;font-weight:600;text-align:left;padding:5px 6px;
+  border-bottom:1px solid rgba(255,255,255,.1)}
+.modal-body td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.045);
+  font-family:Consolas,"PingFang SC",monospace}
+.modal-body .elbox{display:flex;flex-wrap:wrap;gap:3px}
+.modal-body .el{display:inline-flex;flex-direction:column;align-items:center;width:46px;padding:4px 0;
+  border:1px solid #3a424d;border-radius:6px;background:rgba(255,255,255,.03)}
+.modal-body .el b{font-size:12px;color:#e7edf5;line-height:1.2}
+.modal-body .el span{font-size:9px;color:#8d99a7;line-height:1.3}
+.modal-body .ys{color:#82dcaa}.modal-body .ws{color:#9dc2ff}.modal-body .nys{color:#f0c67c}
+.modal-note{font-size:10.5px;color:#7d8896;line-height:1.7;margin-top:10px}
+
+/* 提示 */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:100;background:#eef3fa;
+  color:#161b22;font-size:12.5px;padding:10px 18px;border-radius:22px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.24s;max-width:78vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+body.present .library{display:none}
+body.present .view.active{grid-template-columns:1fr}
+
+@media (max-width:1180px){
+  .view{grid-template-columns:minmax(0,1fr) 224px}
+  .tab{padding:6px 9px;font-size:11.5px}
+  .brand-txt p{display:none}
+}
+@media (max-width:880px){
+  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 38%}
+  .library{border-left:0;border-top:1px solid #313841}
+  .brand-txt{display:none}
+  .doc-title{display:none}
+  .float-card{width:184px;right:8px;top:52px;max-height:calc(100% - 96px)}
+  .float-log{width:176px;left:8px;bottom:34px;max-height:30%}
+  .tool-grid{grid-template-columns:repeat(3,1fr)}
+  .dtable-wrap{width:262px;right:8px;bottom:38px}
+  .stage-tipbar{left:8px;transform:none;max-width:calc(100% - 24px);font-size:11px}
+  .tab span{display:none}
+  .tab{padding:6px 9px}
+  .tabs{padding:2px}
+  .tbtn{padding:6px 8px;font-size:10.5px;gap:3px}
+  .brand{gap:6px}
+  .brand-txt{display:none !important}
+  #chem-present, #chem-help, #phy-present{display:none !important}
+  .top-actions{gap:4px;min-width:0}
+  .tbtn{padding:5px 6px;font-size:10px}
+  .tab{padding:5px 7px;font-size:11px}
+  .steps{top:8px;width:calc(100% - 14px);padding:6px 9px 7px;border-radius:10px}
+  .steps .st-txt{font-size:11px;margin-top:2px}
+  .steps .st-dots{margin-top:5px}
+  .steps .st-top{font-size:10px}
+  #chem-status, #phy-status{display:none}
+  .drawer{width:86%}
+}
+/* 系统高对比度（forced-colors）下保持实验界面原有配色 */
+@media (forced-colors: active){
+  .app, .app *{forced-color-adjust:none}
+  svg, svg *{forced-color-adjust:none}
+}

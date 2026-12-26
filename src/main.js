@@ -1,0 +1,163 @@
+/* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
+import { $, $$, CLOCK, docTitleGet, docTitleSet } from './core/util.js';
+import { C, DROP_V, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, settleLayers, shakeExtract, stir, suck } from './chem/engine.js';
+import { refreshPickUI, renderChemLib } from './chem/library.js';
+import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setStatus } from './chem/view.js';
+import { bindChemStage, buildChemUI, pourInto } from './chem/interact.js';
+import { startHeatLoop } from './chem/heat.js';
+import { DT, P, TB, partSize, MEAS, key, wireAB, groupOf, groupParts, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupLevel, groupPath, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale, groupRename, groupMerge, groupNest, groupUnnest, groupFromParts, partsInBox, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireBranchAt, wireDrop, wireEndPos, isJKey, jMake, jParse, wireCurrentOf, wireLenOf, wireAnchors, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopKey, wireHopSpotKey, wireHopOwner, wireHopToggle, wireHopPairs, wireCrossList, wireHopR, wireHopSide, wirePathRich, wirePathHops, wirePathMix, wireSameNet, wireSegX, selList, selBox, selRotate, selMirror, selDelete, addTable, measClear, measPush, measSetMode, measSnap, measValue, ohmMeasure, renderPhy, setPhyView, setPhyZoom, solveCircuit, syncTbLayer } from './phy/core.js';
+import { addPart, bindPhyStage, buildPhyUI, dtExport, dtRecord, dtRender, duplicateAll, duplicateGroup, duplicatePart, fitEMF, paintCtlPanel, preset, renderPhyInspector, setStatus2 } from './phy/ui.js';
+import { CTL, CTL_TOOLS, ctlSetTool, ctlToggle, ctlIsPinned, ctlClearAll, ctlUndoPath, ctlStep, ctlSummary } from './phy/ctl.js';
+import { EN, energyOf, energyReset } from './phy/energy.js';
+import { closeDrawer, expStart, openDrawer } from './exp/runner.js';
+import { EXP, EXPS } from './exp/catalog.js';
+import { CONSOLE, applySnapshot, closeConsole, initConsole, openConsole, snapshot } from './exp/console.js';
+import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzAnswer, qzPool, qzCount, qzChapters, qzScoreRate, qzOk, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset } from './exp/quiz.js';
+import { bindQuiz, qzOpen, qzClose, qzRender } from './exp/quizui.js';
+import { kbShow } from './ui/ref.js';
+import { initHistory, redo, undo } from './core/history.js';
+import { weighClose, weighOpen } from './chem/weigh.js';
+import { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor } from './chem/kinetics.js';
+import { p3matProbe, p3labelProbe, p3shadeProbe, p3projProbe, p3groundProbe, p3poseProbe, p3endProbe, p3termProbe, p3newProbe, p3ptProbe, p3setOn, p3isOn, p3resetCam, p3orbit, p3zoom, p3play, p3handPose, p3handIdle, p3handState, p3camState, p3stats, p3setHook, P3 } from './phy3d/scene3d.js';
+
+/* ---------------- 视图切换 ---------------- */
+$$('.tab').forEach(t => t.addEventListener('click', () => {
+  $$('.tab').forEach(x => x.classList.toggle('active', x === t));
+  const v = t.dataset.view;
+  $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
+  $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
+  if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
+  else { renderChem(); renderInspector(); }
+}));
+
+/* ---------------- 实验名称就地编辑（改名结果记到本机，刷新不丢） ---------------- */
+const docTitle = $('#doc-title');
+const savedDocTitle = docTitleGet();
+if (savedDocTitle) docTitle.textContent = savedDocTitle;
+docTitle.addEventListener('dblclick', () => {
+  docTitle.contentEditable = 'true';
+  docTitle.focus();
+  const sel = document.getSelection();
+  if (sel) sel.selectAllChildren(docTitle);
+});
+docTitle.addEventListener('blur', () => {
+  docTitle.contentEditable = 'false';
+  docTitleSet(docTitle.textContent);
+});
+docTitle.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); docTitle.blur(); } });
+
+/* ---------------- Esc：按层级逐层退出 ---------------- */
+function escLab(e) {
+  if (e.key !== 'Escape') return false;
+  if (weighOpen()) { weighClose(); return true; }
+  if (document.body.classList.contains('present')) { document.body.classList.remove('present'); return true; }
+  if (C.pick || C.pour) { C.pick = null; C.pour = null; refreshPickUI(); renderChemLib(); setStatus('已取消当前操作'); return true; }
+  if (C.linkEnd) { C.linkEnd = null; C.linkHose = null; renderInspector(); setStatus('已取消导管连接'); return true; }
+  if (P.pending) { P.pending = null; renderPhy(); return true; }
+  if (C.sel !== null) { C.sel = null; renderChem(); renderInspector(); return true; }
+  if (P.sel !== null) { P.sel = null; renderPhy(); renderPhyInspector(); return true; }
+  return false;
+}
+function escOverlay(e) {
+  if (e.key !== 'Escape') return false;
+  if ($('#kb-modal').classList.contains('on')) { $('#kb-modal').classList.remove('on'); return true; }
+  if ($('#drawer').classList.contains('on')) { closeDrawer(); return true; }
+  return false;
+}
+document.addEventListener('keydown', e => { if (escLab(e)) return; escOverlay(e); });
+
+/* ---------------- 抽屉与资料面板入口 ---------------- */
+$('#chem-exps').addEventListener('click', () => openDrawer('chem'));
+$('#phy-exps').addEventListener('click', () => openDrawer('phy'));
+$('#drawer-close').addEventListener('click', closeDrawer);
+$('#drawer-mask').addEventListener('click', closeDrawer);
+$('#chem-kb').addEventListener('click', () => { $('#kb-modal').classList.add('on'); kbShow('ar'); });
+$('#chem-curve').addEventListener('click', () => curveToggle());
+$('#chem-help').addEventListener('click', () => { $('#kb-modal').classList.add('on'); kbShow('rule'); });
+$('#kb-close').addEventListener('click', () => $('#kb-modal').classList.remove('on'));
+$('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') $('#kb-modal').classList.remove('on'); });
+Array.prototype.forEach.call($('#kb-tabs').children, b =>
+  b.addEventListener('click', () => kbShow(b.dataset.tab)));
+
+/* ---------------- 装配与首屏 ---------------- */
+buildChemUI();
+bindChemStage();
+renderChem();
+renderInspector();
+renderLog();
+buildPhyUI();
+bindPhyStage();
+bindQuiz();
+Array.prototype.forEach.call(document.querySelectorAll('[data-open="quiz"]'), b => b.addEventListener('click', () => qzOpen()));
+preset('series', true);
+renderPhyInspector();
+
+/* ---------------- v5.21 3D 实物视图 ---------------- */
+p3setHook(() => { renderPhy(); renderPhyInspector(); });
+const p3btn = $('#phy-mode3d');
+if (p3btn) p3btn.addEventListener('click', () => {
+  const on = p3setOn(!p3isOn());
+  if (on) { toast3d('已切到 3D 实物视图：拖动旋转、滚轮缩放，点开关会出手操作'); }
+  else toast3d('已回到二维实物图');
+});
+function toast3d(msg) { const el = $('#phy-3dhint') || $('#phy-status'); if (el) el.textContent = msg; }
+const p3demoTimers = [];
+function p3demoRun(kind) {
+  p3demoTimers.forEach(t => clearTimeout(t)); p3demoTimers.length = 0;
+  if (!p3isOn()) p3setOn(true);
+  const sw = P.parts.find(p => p.type === 'switch');
+  const rh = P.parts.find(p => p.type === 'rheostat');
+  if (kind === 'slider') {
+    if (!rh) { toast3d('当前电路里没有滑动变阻器：先从左下器材库拖一个「滑动变阻器」进来'); return false; }
+    p3play(rh.id, 'press');
+    p3demoTimers.push(setTimeout(() => p3play(rh.id, 'press'), 1500));
+    p3demoTimers.push(setTimeout(() => p3play(rh.id, 'press'), 3000));
+    toast3d('演出：手去推滑动变阻器的滑片（三次）');
+    return true;
+  }
+  if (!sw) { toast3d('当前电路里没有开关：先拖一个开关进来，或点「串联电路」预设'); return false; }
+  if (!sw.props.closed) p3play(sw.id, 'press');            /* 合闸 */
+  p3demoTimers.push(setTimeout(() => { if (sw.props.closed) p3play(sw.id, 'press'); }, 1700)); /* 断闸 */
+  p3demoTimers.push(setTimeout(() => { if (!sw.props.closed) p3play(sw.id, 'press'); }, 3400)); /* 再合闸 */
+  toast3d('演出：手去合闸 → 电流走动 → 手去断闸 → 再合闸');
+  return true;
+}
+if ($('#phy-3dreset')) $('#phy-3dreset').addEventListener('click', () => { p3resetCam(); toast3d('视角已复位'); });
+if ($('#phy-3ddemo')) $('#phy-3ddemo').addEventListener('click', () => p3demoRun('switch'));
+if ($('#phy-3dslider')) $('#phy-3dslider').addEventListener('click', () => p3demoRun('slider'));
+if ($('#phy-3dhand')) $('#phy-3dhand').addEventListener('click', e => {
+  const on = p3handIdle(!P3.hand.idle);
+  e.currentTarget.classList.toggle('on', on);
+  toast3d(on ? '手已放到场边（示意比例）· 再点一次收起' : '手已收起');
+});
+startHeatLoop();
+startKinetics();
+initHistory();
+initConsole();
+
+/* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
+window.NB = {
+  version: 'v20261227-071004',
+  state: { C, P, DT, EXP, TB, CONSOLE },
+  catalog: EXPS,
+  api: {
+    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
+    logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
+    KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
+    EN, energyOf, energyReset,
+    dtRecord, dtExport, dtRender, fitEMF, setStatus2,
+    openConsole, closeConsole, snapshot, applySnapshot,
+  QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
+  clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,
+  docTitleGet, docTitleSet,
+    MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,
+    groupOf, groupParts, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale,
+  groupRename, groupMerge, groupNest, groupUnnest, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupLevel, groupPath, groupFromParts, partsInBox, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireBranchAt, wireDrop, wireEndPos, isJKey, jMake, jParse, wireAB, key, wireCurrentOf, wireLenOf, wireAnchors, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopKey, wireHopSpotKey, wireHopOwner, wireHopToggle, wireHopPairs, wireCrossList, wireHopR, wireHopSide, wirePathRich, wirePathHops, wirePathMix, wireSameNet, wireSegX, selList, selBox, selRotate, selMirror, selDelete, duplicateGroup,
+  CTL, CTL_TOOLS, ctlSetTool, ctlIsPinned, ctlClearAll, ctlUndoPath, ctlSummary, paintCtlPanel,
+  ctlToggle: (pid, kind, part, parts) => ctlToggle(pid, kind, part, parts || P.parts, partSize),
+  ctlStep: (parts, dt) => ctlStep(parts || P.parts, dt || 0.033, partSize),
+    phy3d: { on: p3setOn, isOn: p3isOn, mat: p3matProbe, label: p3labelProbe, shade: p3shadeProbe, proj: p3projProbe, ground: p3groundProbe, ppose: p3poseProbe, ends: p3endProbe, terms: p3termProbe, news: p3newProbe, pts: p3ptProbe, resetCam: p3resetCam, orbit: p3orbit, zoom: p3zoom, play: p3play, handIdle: p3handIdle, pose: p3handPose, handState: p3handState, cam: p3camState, stats: p3stats, demo: p3demoRun, P3 }
+  }
+};
+

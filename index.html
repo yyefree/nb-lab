@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NB 虚拟实验室 · 化学 / 物理电学</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/chem.css">
+  <link rel="stylesheet" href="styles/panels.css">
+  <link rel="stylesheet" href="styles/phy.css">
+  <link rel="stylesheet" href="styles/chem-fx.css">
+  <link rel="stylesheet" href="styles/console.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='700' fill='%23fff' text-anchor='middle' font-family='Arial'%3ENB%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">NB</div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-071004</p></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
+      <button class="tab" data-view="phy"><span>⚡</span>物理电学</button>
+    </nav>
+    <div class="doc-title" id="doc-title" title="双击可修改实验名称">未命名实验</div>
+    <button class="tbtn console-entry" id="open-console"><i>▤</i>文件控制台</button>
+    <div class="top-actions">
+      <div class="grp on" data-grp="chem">
+        <button class="tbtn" id="chem-exps"><i>▦</i>实验库</button>
+        <button class="tbtn" id="chem-reset"><i>⟲</i>重置</button>
+        <button class="tbtn" id="chem-clear"><i>✕</i>清空</button>
+        <button class="tbtn" id="chem-present"><i>▷</i>演示</button>
+        <button class="tbtn" id="chem-kb"><i>📖</i>资料</button>
+        <button class="tbtn" id="chem-curve"><i>〰</i>浓度曲线</button>
+        <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="chem-help"><i>?</i>更多</button>
+      </div>
+      <div class="grp" data-grp="phy">
+        <button class="tbtn" id="phy-exps"><i>▦</i>实验库</button>
+        <button class="tbtn" id="phy-mode"><i>⌗</i>转电路图</button>
+        <button class="tbtn" id="phy-mode3d"><i>◫</i>3D 实物</button>
+        <button class="tbtn" id="phy-current"><i>≈</i>显示电流</button>
+        <button class="tbtn" id="phy-table"><i>▦</i>数据表</button>
+        <button class="tbtn" id="phy-sheet"><i>⊞</i>画布表格</button>
+        <button class="tbtn" id="phy-dup"><i>⧉</i>复制整组</button>
+        <button class="tbtn" id="phy-autoroute" title="让画布上所有导线自动绕开器材（正交走线）"><i>⤳</i>导线避障</button>
+        <button class="tbtn" id="phy-measure"><i>📐</i>测量</button>
+        <button class="tbtn" id="phy-ctl"><i>⚙</i>控件</button>
+        <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="phy-pause"><i>⏸</i>暂停</button>
+        <button class="tbtn" id="phy-present"><i>▷</i>演示</button>
+        <button class="tbtn" id="phy-clear"><i>✕</i>清空</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="view-chem">
+      <div class="canvas-wrap">
+        <div class="stage" id="chem-stage">
+          <svg id="chem-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMax meet"></svg>
+          <div class="pour-hint" id="chem-pour-hint">选择要倒入的容器 <b>Esc 取消</b></div>
+          <div class="cursor-tip" id="chem-tip"></div>
+          <div class="stage-tipbar" id="chem-status">从右侧器材库取用器材，实验台已就绪</div>
+          <div class="steps" id="chem-steps"></div>
+          <div class="stage-status">
+            <button class="zoom-btn" id="chem-zoom">100%</button>
+            <span class="env-info" id="chem-env">25℃ 101kPa</span>
+          </div>
+          <div class="zoom-menu" id="chem-zoom-menu">
+            <button data-z="0.5">50%</button><button data-z="0.75">75%</button>
+            <button data-z="1">100%</button><button data-z="1.5">150%</button><button data-z="2">200%</button>
+          </div>
+          <div class="float-card" id="chem-inspector"></div>
+          <div class="curve-panel" id="curve-panel"></div>
+          <div class="float-log collapsed" id="chem-logwrap">
+            <div class="float-log-head" id="chem-loghead"><span class="dot"></span>实验记录<span class="arr">▾</span></div>
+            <div class="chem-chart" id="chem-chart"></div>
+            <div class="float-log-body" id="chem-log">
+              <div class="log-empty">实验开始后，这里会实时记录观察到的现象与反应方程式。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="library" id="chem-lib">
+        <div class="lib-top">
+          <input class="lib-search" id="chem-search" placeholder="搜索器材、药品">
+          <button class="lib-toggle" id="chem-libtoggle" title="收起/展开器材库">⟩</button>
+        </div>
+        <div class="lib-cats" id="chem-cats"></div>
+        <div class="lib-body" id="chem-libbody">
+          <div id="chem-tools-wrap">
+            <div class="lib-sec">器 材</div>
+            <div class="tool-grid" id="chem-tools"></div>
+          </div>
+          <div id="chem-reagents-wrap">
+            <div class="lib-sec">药 品</div>
+            <div class="reagent-list" id="chem-reagents"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="view" id="view-phy">
+      <div class="canvas-wrap">
+        <div class="stage" id="phy-stage">
+          <svg id="phy-svg" viewBox="0 0 700 560" preserveAspectRatio="xMidYMid meet"></svg>
+          <canvas id="phy3d"></canvas>
+          <div class="p3-bar" id="phy-3dinfo">
+            <span class="p3-hint" id="phy-3dhint">拖动旋转视角 · 滚轮缩放 · 点开关/滑片 = 出手操作</span>
+            <button class="p3-btn" id="phy-3dreset">复位视角</button>
+            <button class="p3-btn" id="phy-3ddemo">演出：合闸→通电→断闸</button>
+            <button class="p3-btn" id="phy-3dslider">演出：推滑片</button>
+            <button class="p3-btn" id="phy-3dhand">手：开/关</button>
+            <span class="p3-stat" id="phy-3dstat">—</span>
+          </div>
+          <div class="tb-layer" id="phy-tblayer"></div>
+          <div class="cursor-tip" id="phy-tip"></div>
+          <div class="stage-tipbar" id="phy-status">点击接线柱两次即可连线 · 拖动元件调整位置</div>
+          <div class="steps" id="phy-steps"></div>
+          <div class="stage-status">
+            <button class="zoom-btn" id="phy-zoom">100%</button>
+            <span class="env-info" id="phy-energy">P 0.00 W · 电能 0 J</span>
+            <span class="env-info" id="phy-env">电与磁 · 实物图</span>
+          </div>
+          <div class="dtable-wrap" id="phy-dtable">
+            <div class="dtable-head">数据记录 <button class="x" id="dt-close">✕</button></div>
+            <div class="dtable-body" id="dt-body"></div>
+            <div class="chart-box" id="dt-chart"></div>
+            <div class="dtable-foot">
+              <button class="btn sm primary" id="dt-record">记录当前读数</button>
+              <button class="btn sm" id="dt-clear">清空</button>
+              <button class="btn sm" id="dt-export">导出 CSV</button>
+              <button class="btn sm" id="dt-png">导出电路图</button>
+            </div>
+          </div>
+          <div class="float-card" id="phy-inspector"></div>
+          <div class="ctl-panel" id="phy-ctlpanel" hidden>
+            <div class="ctl-head">控件工具栏 <button class="x" id="phy-ctlclose">✕</button></div>
+            <div class="ctl-tools" id="phy-ctltools"></div>
+            <div class="ctl-foot">
+              <button class="btn sm" data-ctlact="undopath">撤销笔画</button>
+              <button class="btn sm" data-ctlact="clearpath">清空绘制</button>
+              <button class="btn sm" data-ctlact="clearall">清除全部控件</button>
+            </div>
+            <p class="ctl-tip" id="phy-ctltip">选一个控件，再点画布上的器材。</p>
+          </div>
+          <div class="float-log" id="phy-meterswrap">
+            <div class="float-log-head" id="phy-mhead"><span class="dot"></span>电表读数<span class="arr">▾</span></div>
+            <div class="float-log-body" id="phy-meters">
+              <div class="insp-empty">电路中还没有电表。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="library">
+        <div class="lib-top">
+          <input class="lib-search" id="phy-search" placeholder="搜索元件">
+          <button class="lib-toggle" id="phy-libtoggle" title="收起/展开器材库">⟩</button>
+        </div>
+        <div class="lib-cats"><button class="lib-cat on">电与磁</button><button class="lib-cat" disabled>光与热</button></div>
+        <div class="lib-body">
+          <div class="lib-sec">元 件</div>
+          <div class="phy-tool" id="phy-tools"></div>
+          <div class="lib-sec">快速搭建</div>
+          <button class="btn block" id="phy-preset-series" style="margin-bottom:6px">串联电路（测电流）</button>
+          <button class="btn block" id="phy-preset-parallel" style="margin-bottom:6px">并联电路（两支路）</button>
+          <button class="btn block" id="phy-preset-ohm" style="margin-bottom:6px">伏安法测电阻</button>
+          <button class="btn block" id="phy-preset-magnet" style="margin-bottom:6px">电磁铁（电与磁）</button>
+          <button class="btn block" id="phy-preset-motor" style="margin-bottom:6px">电动机（转速与反转）</button>
+          <button class="btn block" id="phy-preset-ac" style="margin-bottom:6px">交流电路（测有效值）</button>
+          <button class="btn block" id="phy-preset-amr" style="margin-bottom:6px">电流表内外接法</button>
+          <button class="btn block" id="phy-preset-hfe">hFE 挡测三极管</button>
+        <button class="btn block" id="phy-preset-temp">灯丝电阻随温度变化</button>
+        <button class="btn block" id="phy-preset-spdt">双掷开关切换支路</button>
+        <button class="btn block" id="phy-preset-cell">电池组串联</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="drawer-mask" id="drawer-mask"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><span id="drawer-title">实验库</span><button class="x" id="drawer-close">✕</button></div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<div class="console-mask" id="cf-mask">
+  <div class="console">
+    <div class="cf-head">
+      <div class="cf-title"><b>文件控制台</b><span>精品资源 · 我的实验 · 回收站</span></div>
+      <div class="cf-tools">
+        <button class="cf-save" id="cf-save">＋ 保存当前实验</button>
+        <input class="cf-search" id="cf-search" placeholder="搜索实验名称 / 章节">
+        <button class="x" id="cf-close">✕</button>
+      </div>
+    </div>
+    <div class="cf-bar">
+      <div class="cf-tabs" id="cf-tabs">
+        <button class="on" data-tab="res">精品资源</button>
+        <button data-tab="mine">我的实验</button>
+        <button data-tab="trash">回收站</button>
+      </div>
+      <div class="cf-filters">
+        <div class="cf-seg" id="cf-subj"><button class="on" data-subj="all">全部</button><button data-subj="chem">化学</button><button data-subj="phy">物理</button></div>
+        <div class="cf-seg" id="cf-grade"><button class="on" data-grade="all">全学段</button><button data-grade="初中">初中</button><button data-grade="高中">高中</button></div>
+      </div>
+    </div>
+    <div class="cf-body" id="cf-body"></div>
+  </div>
+</div>
+
+<div class="console-mask" id="qz-mask">
+  <div class="console qz-console">
+    <div class="cf-head">
+      <div class="cf-title"><b>习题试卷</b><span>题库 · 组卷 · 我的试卷 · 班级</span></div>
+      <div class="cf-tools">
+        <input class="cf-search" id="qz-search" placeholder="搜索题目 / 章节">
+        <button class="x" id="qz-close">✕</button>
+      </div>
+    </div>
+    <div class="cf-bar">
+      <div class="cf-tabs" id="qz-tabs">
+        <button class="on" data-qt="gen">组卷</button>
+        <button data-qt="paper">试卷</button>
+        <button data-qt="bank">题库</button>
+        <button data-qt="mine">我的试卷</button>
+        <button data-qt="cls">班级</button>
+      </div>
+      <div class="cf-filters" id="qz-meta"></div>
+    </div>
+    <div class="cf-body" id="qz-body"></div>
+  </div>
+</div><div class="modal" id="kb-modal">
+  <div class="modal-box">
+    <div class="modal-head"><h3>实验资料</h3><button class="x" id="kb-close">✕</button></div>
+    <div class="modal-tabs" id="kb-tabs">
+      <button class="on" data-tab="ar">相对原子质量</button>
+      <button data-tab="sol">溶解性表</button>
+      <button data-tab="el">元素周期表</button>
+      <button data-tab="rule">取用规则</button>
+    </div>
+    <div class="modal-body" id="kb-body"></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
+
