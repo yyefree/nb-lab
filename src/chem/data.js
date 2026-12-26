@@ -24,6 +24,11 @@ const SP = {
   kscn:     { n: '硫氰化钾溶液', f: 'KSCN',     c: null,      g: '液体' },
   na2s2o3:  { n: '硫代硫酸钠溶液', f: 'Na₂S₂O₃', c: null,     g: '液体' },
   fescn:    { n: '硫氰化铁',     f: 'Fe(SCN)₃', c: '#c0272d', hidden: 1, g: '液体' },
+  /* —— 离子检验用试剂 —— */
+  naclaq:   { n: '氯化钠溶液',   f: 'NaCl',     c: null,      g: '液体' },
+  na2so4:   { n: '硫酸钠溶液',   f: 'Na₂SO₄',   c: null,      g: '液体' },
+  bacl2:    { n: '氯化钡溶液',   f: 'BaCl₂',    c: null,      g: '液体' },
+  hno3:     { n: '稀硝酸',       f: 'HNO₃',     c: null,      g: '液体' },
   // 固体药品
   zn:       { n: '锌粒',         f: 'Zn',       c: '#c3ccd6', s: 1, g: '固体' },
   fe:       { n: '铁钉',         f: 'Fe',       c: '#8c96a1', s: 1, g: '固体' },
@@ -54,6 +59,9 @@ const PROD = {
   cuoh2:  { n: '氢氧化铜', c: '#3f8fd0' },
   feoh3:  { n: '氢氧化铁', c: '#a4542a' },
   agcl:   { n: '氯化银',   c: '#f5f6f7' },
+  baso4:  { n: '硫酸钡',   c: '#f7f8fa' },
+  baco3:  { n: '碳酸钡',   c: '#f4f6f8' },
+  ag2co3: { n: '碳酸银',   c: '#f6f5ee' },
   cu:     { n: '铜',       c: '#c8773f' },
   s:      { n: '硫',       c: '#e9e07a' }
 };
@@ -86,6 +94,16 @@ const RULES = [
   /* —— 常温显色：Fe³⁺ 遇 SCN⁻ 变血红 —— */
   { a: 'fecl3', b: 'kscn', keep: 1, mk: 'fescn', eq: 'Fe³⁺ + 3SCN⁻ → Fe(SCN)₃', tx: '溶液立即变成血红色' },
   /* 注：2H₂O₂ —MnO₂→ 2H₂O + O₂↑ 已迁到 src/chem/kinetics.js 按速率积分（可体现催化剂用量与温度影响） */
+  /* —— 离子检验：Cl⁻ / SO₄²⁻ / CO₃²⁻ —— */
+  { a: 'agno3', b: 'naclaq', pre: 'agcl', eq: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', tx: '立即产生<b>白色沉淀</b>（AgCl），再加稀硝酸沉淀<b>不溶解</b> —— 说明溶液里含 <b>Cl⁻</b>' },
+  { a: 'agno3', b: 'na2co3', pre: 'ag2co3', eq: '2AgNO₃ + Na₂CO₃ → Ag₂CO₃↓ + 2NaNO₃', tx: '产生<b>白色沉淀</b>（Ag₂CO₃）——注意它是"假象"，加稀硝酸会冒气泡并溶解，所以检验 Cl⁻ 前要先酸化排除 CO₃²⁻' },
+  { a: 'bacl2', b: 'na2so4', pre: 'baso4', eq: 'BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl', tx: '立即产生<b>白色沉淀</b>（BaSO₄），再加稀硝酸沉淀<b>不溶解</b> —— 说明溶液里含 <b>SO₄²⁻</b>' },
+  { a: 'bacl2', b: 'h2so4', pre: 'baso4', eq: 'BaCl₂ + H₂SO₄ → BaSO₄↓ + 2HCl', tx: '产生<b>白色沉淀</b>（BaSO₄，不溶于稀硝酸）' },
+  { a: 'bacl2', b: 'na2co3', pre: 'baco3', eq: 'BaCl₂ + Na₂CO₃ → BaCO₃↓ + 2NaCl', tx: '产生<b>白色沉淀</b>（BaCO₃）——加稀硝酸会溶解并冒气泡，说明是 CO₃²⁻ 而不是 SO₄²⁻' },
+  { prec: 'baco3', by: 'hno3', gas: 1, gasKey: 'co2', eq: 'BaCO₃ + 2HNO₃ → Ba(NO₃)₂ + H₂O + CO₂↑', tx: '<b>碳酸钡</b>沉淀溶解，同时冒出气泡（生成 CO₂）——说明原来的沉淀是碳酸盐，不是硫酸盐' },
+  { prec: 'ag2co3', by: 'hno3', gas: 1, gasKey: 'co2', eq: 'Ag₂CO₃ + 2HNO₃ → 2AgNO₃ + H₂O + CO₂↑', tx: '<b>碳酸银</b>沉淀溶解并冒气泡，沉淀消失 —— 这不是 Cl⁻ 的证据' },
+  { prec: 'agcl', by: 'hno3', inert: 1, eq: 'AgCl 不与稀硝酸反应', tx: '白色沉淀在稀硝酸中<b>不溶解</b>，可确认是 <b>AgCl</b>，原溶液含 <b>Cl⁻</b>' },
+  { prec: 'baso4', by: 'hno3', inert: 1, eq: 'BaSO₄ 不与稀硝酸反应', tx: '白色沉淀在稀硝酸中<b>不溶解</b>，可确认是 <b>BaSO₄</b>，原溶液含 <b>SO₄²⁻</b>' },
 ];
 
 

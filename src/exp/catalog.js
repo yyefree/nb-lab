@@ -103,6 +103,38 @@ const EXPS = {
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
       ]},
+    { name:'检验氯离子 Cl⁻：AgNO₃ + 稀硝酸', tag:'九年级下 · 离子的检验',
+      desc:'左管是氯化钠溶液，右管是碳酸钠溶液（对照）。先滴加硝酸银：两管都出白色沉淀——都是白色，光看颜色分不出来。再加稀硝酸：氯化银不溶解（证明含 Cl⁻），碳酸银溶解并冒气泡（说明是 CO₃²⁻ 造成的假象）。',
+      build(){
+        const t = addItem('tube'); t.x = 150; t.y = 468 - VESSELS.tube.baseY;
+        addReagent(t, 'naclaq');
+        const t2 = addItem('tube'); t2.x = 250; t2.y = 468 - VESSELS.tube.baseY;
+        addReagent(t2, 'na2co3');
+        renderChem();
+        setStatus('左管氯化钠溶液、右管碳酸钠溶液。分别「＋AgNO₃」都会出现白色沉淀，再各加一次「＋稀硝酸」比较沉淀溶不溶');
+      },
+      steps:[
+        { t:'取氯化钠溶液，滴加硝酸银溶液', c:()=>anyV(v=>v.order && v.order.indexOf('naclaq') >= 0 && v.order.indexOf('agno3') >= 0) },
+        { t:'出现白色沉淀（AgCl）', c:()=>anyV(v=>(v.precip.agcl||0) > 0.05) },
+        { t:'再加稀硝酸：沉淀不溶解 → 确认含 Cl⁻', c:()=>anyV(v=>v.inertLogged && !!v.inertLogged.agcl) },
+        { t:'对照：碳酸钠也出白色沉淀，但加稀硝酸会溶解冒气泡（假象）', c:()=>anyV(v=>v.gasType === 'co2' && (v.precip.ag2co3||0) < 0.05) }
+      ]},
+    { name:'区分 SO₄²⁻ 与 CO₃²⁻：白色沉淀遇稀硝酸', tag:'九年级下 · 离子的检验',
+      desc:'BaCl₂ 遇到 SO₄²⁻ 和 CO₃²⁻ 都会生成白色沉淀，光看"有白色沉淀"判断不了。加稀硝酸：沉淀溶解并冒气泡的是 BaCO₃（原溶液含 CO₃²⁻），沉淀不溶解的才是 BaSO₄（含 SO₄²⁻）。',
+      build(){
+        const t = addItem('tube'); t.x = 150; t.y = 468 - VESSELS.tube.baseY;
+        addReagent(t, 'na2so4');
+        const t2 = addItem('tube'); t2.x = 250; t2.y = 468 - VESSELS.tube.baseY;
+        addReagent(t2, 'na2co3');
+        renderChem();
+        setStatus('左管硫酸钠溶液、右管碳酸钠溶液。两管都「＋BaCl₂」都会变白，再加稀硝酸：一个溶解冒气泡、一个不溶解——这就是区分的方法');
+      },
+      steps:[
+        { t:'向硫酸钠溶液加氯化钡溶液，生成白色沉淀', c:()=>anyV(v=>(v.precip.baso4||0) > 0.05) },
+        { t:'向碳酸钠溶液加氯化钡溶液，也是白色沉淀', c:()=>anyV(v=>(v.precip.baco3||0) > 0.05) },
+        { t:'加稀硝酸：BaCO₃ 溶解并冒气泡（CO₃²⁻）', c:()=>anyV(v=>v.gasType === 'co2' && !(v.precip.baco3 > 0.05)) },
+        { t:'加稀硝酸：BaSO₄ 不溶解（SO₄²⁻）', c:()=>anyV(v=>v.inertLogged && !!v.inertLogged.baso4) }
+      ]},
     { name:'配制一定浓度的溶液：移液管 + 容量瓶', tag:'高中必修一 · 一定物质的量浓度溶液的配制',
       desc:'要配 100 mL 准确浓度的溶液：先用 25.00 mL 移液管准确移取待测液，全部转入 100 mL 容量瓶，加水到接近刻度后改用胶头滴管定容到刻度线，最后盖塞倒转摇匀。c = n/V，所以体积必须准到刻度线。',
       build(){

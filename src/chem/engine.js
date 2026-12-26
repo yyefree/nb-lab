@@ -187,6 +187,33 @@ function react(v) {
   RULES.forEach((r, ri) => {
     const tag = 'r' + ri;
     const cond = condOk(v, r);
+    /* —— 沉淀遇酸：溶解（冒气泡）或惰性（不溶，用于离子检验定性） —— */
+    if (r.prec && r.by) {
+      if ((v.precip[r.prec] || 0) < 0.05) { v.fired[tag] = false; delete v.warn[tag]; return; }
+      if (!has(v, r.by)) { v.fired[tag] = false; delete v.warn[tag]; return; }
+      if (v.fired[tag]) return;
+      delete v.warn[tag];
+      v.fired[tag] = true;
+      if (r.inert) {
+        if (!v.inertLogged) v.inertLogged = {};
+        if (!v.inertLogged[r.prec]) {
+          v.inertLogged[r.prec] = true;
+          changed = true;
+          logIt('precip', r.tx, r.eq);
+        }
+        return;
+      }
+      const take = Math.min(v.precip[r.prec], amount(v, r.by));
+      v.precip[r.prec] = Math.max(0, v.precip[r.prec] - take);
+      if (v.precip[r.prec] < 0.02) delete v.precip[r.prec];
+      v.solutes[r.by] = Math.max(0, (v.solutes[r.by] || 0) - take);
+      if (v.solutes[r.by] < 0.02) delete v.solutes[r.by];
+      if (r.gas) { v.gas = true; v.gasType = r.gasKey || 'co2'; }
+      if (v.gasType === 'co2') v.co3ok = true;   /* 碳酸盐沉淀遇酸放 CO₂：同样说明原溶液含 CO₃²⁻ */
+      changed = true;
+      logIt('precip', r.tx, r.eq);
+      return;
+    }
     /* —— 单组分：加热分解（solo = 某种固体/溶质，precip = 某种沉淀） —— */
     if (r.solo || r.precip) {
       const key = r.solo || r.precip;
@@ -232,6 +259,8 @@ function react(v) {
     if (r.gas) {
       v.gas = true;
       v.gasType = r.gasKey || (r.eq.indexOf('CO₂') >= 0 ? 'co2' : r.eq.indexOf('O₂') >= 0 ? 'o2' : r.eq.indexOf('H₂') >= 0 ? 'h2' : (v.gasType || null));
+      /* 碳酸盐 + 酸 放出 CO₂：记为"已检出 CO₃²⁻"，供离子检验报告用 */
+      if (v.gasType === 'co2' && ['na2co3', 'caco3', 'nahco3'].some(k => r.a === k || r.b === k)) v.co3ok = true;
     }
     if (r.hot) v.temp = Math.min(99, v.temp + 8);
     if (r.need === 'ignite') { v.burning = true; v.burnT = 8; v.burnTint = r.burnTint || 'white'; }
@@ -762,5 +791,24 @@ function pipDeliver(p, dst) {
   return { ok: true, moved, ...(dst.kind === 'cflask' ? flaskConc(dst) : {}) };
 }
 
-export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, gasDeliver, has, igniteAir,
+/* ===================== 离子检验：结论汇总 ===================== */
+/* 按容器里的实际现象判定已检出哪些离子（不靠日志，可重复计算，供属性卡与模板判分） */
+const ION_NAME = { cl: 'Cl⁻', so4: 'SO₄²⁻', co3: 'CO₃²⁻' };
+function ionReport(v) {
+  const out = [];
+  if (!v || !v.precip) return { ions: [], fake: [], any: false };
+  if ((v.precip.agcl || 0) > 0.05) out.push({ key: 'cl', ion: ION_NAME.cl,
+    ev: '加稀硝酸酸化后再加 AgNO₃，生成白色沉淀且不溶解', eq: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃' });
+  if ((v.precip.baso4 || 0) > 0.05) out.push({ key: 'so4', ion: ION_NAME.so4,
+    ev: '加稀盐酸酸化后再加 BaCl₂，生成白色沉淀且不溶解', eq: 'BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl' });
+  if (v.co3ok) out.push({ key: 'co3', ion: ION_NAME.co3,
+    ev: '加稀盐酸产生气泡，气体使澄清石灰水变浑浊', eq: 'Na₂CO₃ + 2HCl → 2NaCl + H₂O + CO₂↑' });
+  /* 只留下"假象"提示：白色沉淀是碳酸盐、遇硝酸溶解，不能当成 Cl⁻/SO₄²⁻ */
+  const fake = [];
+  if ((v.precip.ag2co3 || 0) > 0.05) fake.push('Ag₂CO₃（白色，溶于稀硝酸并冒气泡，不是 Cl⁻ 的证据）');
+  if ((v.precip.baco3 || 0) > 0.05) fake.push('BaCO₃（白色，溶于稀硝酸并冒气泡，不是 SO₄²⁻ 的证据）');
+  return { ions: out, fake, any: out.length > 0 };
+}
+
+export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, gasDeliver, has, igniteAir, ionReport,
   layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, pourUpper, react, settleLayers, shakeExtract, stir, suck };

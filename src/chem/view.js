@@ -1,6 +1,6 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
 import { PROD, SP } from './data.js';
-import { C, addItem, buretteDrop, buretteFill, buretteRead, doFilter, flaskConc, flaskEye, flaskFill, flaskShake, pipDeliver, pipFill, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
+import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, flaskConc, flaskEye, flaskFill, flaskShake, ionReport, pipDeliver, pipFill, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -879,6 +879,15 @@ function renderInspector() {
     ${gases.length ? `<div class="chips">${gases.map(k => `<span class="chip">通入 ${SP[k].n}</span>`).join('')}</div>` : ''}
     ${soli.length ? `<div class="chips">${soli.map(k => `<span class="chip solid">${SP[k].n} ${num(v.solids[k], 1)} g</span>`).join('')}</div>` : ''}
     ${pre.length ? `<div class="chips">${pre.map(k => `<span class="chip preci">${PROD[k].n} 沉淀</span>`).join('')}</div>` : ''}
+    ${(() => {
+      const rp = ionReport(v);
+      if (!rp.any && !rp.fake.length) return '';
+      return `<div class="kv"><span class="k">离子检验</span><span class="v">${rp.any
+        ? '已检出 ' + rp.ions.map(x => '<b>' + x.ion + '</b>').join('、')
+        : '有白色沉淀，但还不能定性'}</span></div>
+      ${rp.ions.map(x => `<div class="kv"><span class="k">${x.ion}</span><span class="v">${x.ev}</span></div>`).join('')}
+      ${rp.fake.length ? `<div class="kv warn"><span class="k">⚠ 假象</span><span class="v">${rp.fake.join('；')}</span></div>` : ''}`;
+    })()}
     <div class="insp-actions">
       ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`}
       ${v.kind === 'spoon' ? `<button class="btn sm primary" data-act="igniteAir">🔥 在空气中点燃</button>` : ''}
@@ -890,6 +899,9 @@ function renderInspector() {
       ${v.kind === 'funnel' && v.paper ? `<button class="btn sm primary" data-act="filter">🚰 过滤</button>` : ''}
       ${v.gas || v.gasType ? `<button class="btn sm" data-act="smstick">🕯 插入带火星木条</button>` : ''}
       ${v.vol > 0.5 ? `<button class="btn sm" data-act="ph">🧪 pH 试纸</button>` : ''}
+      ${v.kind !== 'funnel' && v.kind !== 'burette' && v.kind !== 'cflask' && v.kind !== 'cylinder' && v.kind !== 'fsep' ? `<button class="btn sm" data-act="qadd" data-id="hno3">＋稀硝酸</button>
+      <button class="btn sm" data-act="qadd" data-id="agno3">＋AgNO₃</button>
+      <button class="btn sm" data-act="qadd" data-id="bacl2">＋BaCl₂</button>` : ''}
       ${v.kind === 'burette' ? `<button class="btn sm primary" data-act="bfill" data-id="naoh">装 NaOH 标准液</button>
       <button class="btn sm" data-act="bfill" data-id="hcl">装盐酸标准液</button>
       <button class="btn sm" data-act="cock">${v.cocked ? '🔒 关闭旋塞' : '🔓 打开旋塞'}</button>
@@ -1358,6 +1370,7 @@ function bindInsp(box, v) {
         logIt('', '把<b>移液管</b>里剩下的液体排空');
         renderChem(); renderInspector();
       }
+      if (act === 'qadd') { addReagent(v, b.dataset.id); renderChem(); renderInspector(); }
       if (act === 'fstop') {
         v.stoppered = !v.stoppered;
         logIt('', v.stoppered

@@ -922,7 +922,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-071710</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-072130</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1216,6 +1216,11 @@ const SP = {
   kscn:     { n: '硫氰化钾溶液', f: 'KSCN',     c: null,      g: '液体' },
   na2s2o3:  { n: '硫代硫酸钠溶液', f: 'Na₂S₂O₃', c: null,     g: '液体' },
   fescn:    { n: '硫氰化铁',     f: 'Fe(SCN)₃', c: '#c0272d', hidden: 1, g: '液体' },
+  /* —— 离子检验用试剂 —— */
+  naclaq:   { n: '氯化钠溶液',   f: 'NaCl',     c: null,      g: '液体' },
+  na2so4:   { n: '硫酸钠溶液',   f: 'Na₂SO₄',   c: null,      g: '液体' },
+  bacl2:    { n: '氯化钡溶液',   f: 'BaCl₂',    c: null,      g: '液体' },
+  hno3:     { n: '稀硝酸',       f: 'HNO₃',     c: null,      g: '液体' },
   // 固体药品
   zn:       { n: '锌粒',         f: 'Zn',       c: '#c3ccd6', s: 1, g: '固体' },
   fe:       { n: '铁钉',         f: 'Fe',       c: '#8c96a1', s: 1, g: '固体' },
@@ -1246,6 +1251,9 @@ const PROD = {
   cuoh2:  { n: '氢氧化铜', c: '#3f8fd0' },
   feoh3:  { n: '氢氧化铁', c: '#a4542a' },
   agcl:   { n: '氯化银',   c: '#f5f6f7' },
+  baso4:  { n: '硫酸钡',   c: '#f7f8fa' },
+  baco3:  { n: '碳酸钡',   c: '#f4f6f8' },
+  ag2co3: { n: '碳酸银',   c: '#f6f5ee' },
   cu:     { n: '铜',       c: '#c8773f' },
   s:      { n: '硫',       c: '#e9e07a' }
 };
@@ -1278,6 +1286,16 @@ const RULES = [
   /* —— 常温显色：Fe³⁺ 遇 SCN⁻ 变血红 —— */
   { a: 'fecl3', b: 'kscn', keep: 1, mk: 'fescn', eq: 'Fe³⁺ + 3SCN⁻ → Fe(SCN)₃', tx: '溶液立即变成血红色' },
   /* 注：2H₂O₂ —MnO₂→ 2H₂O + O₂↑ 已迁到 src/chem/kinetics.js 按速率积分（可体现催化剂用量与温度影响） */
+  /* —— 离子检验：Cl⁻ / SO₄²⁻ / CO₃²⁻ —— */
+  { a: 'agno3', b: 'naclaq', pre: 'agcl', eq: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', tx: '立即产生<b>白色沉淀</b>（AgCl），再加稀硝酸沉淀<b>不溶解</b> —— 说明溶液里含 <b>Cl⁻</b>' },
+  { a: 'agno3', b: 'na2co3', pre: 'ag2co3', eq: '2AgNO₃ + Na₂CO₃ → Ag₂CO₃↓ + 2NaNO₃', tx: '产生<b>白色沉淀</b>（Ag₂CO₃）——注意它是"假象"，加稀硝酸会冒气泡并溶解，所以检验 Cl⁻ 前要先酸化排除 CO₃²⁻' },
+  { a: 'bacl2', b: 'na2so4', pre: 'baso4', eq: 'BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl', tx: '立即产生<b>白色沉淀</b>（BaSO₄），再加稀硝酸沉淀<b>不溶解</b> —— 说明溶液里含 <b>SO₄²⁻</b>' },
+  { a: 'bacl2', b: 'h2so4', pre: 'baso4', eq: 'BaCl₂ + H₂SO₄ → BaSO₄↓ + 2HCl', tx: '产生<b>白色沉淀</b>（BaSO₄，不溶于稀硝酸）' },
+  { a: 'bacl2', b: 'na2co3', pre: 'baco3', eq: 'BaCl₂ + Na₂CO₃ → BaCO₃↓ + 2NaCl', tx: '产生<b>白色沉淀</b>（BaCO₃）——加稀硝酸会溶解并冒气泡，说明是 CO₃²⁻ 而不是 SO₄²⁻' },
+  { prec: 'baco3', by: 'hno3', gas: 1, gasKey: 'co2', eq: 'BaCO₃ + 2HNO₃ → Ba(NO₃)₂ + H₂O + CO₂↑', tx: '<b>碳酸钡</b>沉淀溶解，同时冒出气泡（生成 CO₂）——说明原来的沉淀是碳酸盐，不是硫酸盐' },
+  { prec: 'ag2co3', by: 'hno3', gas: 1, gasKey: 'co2', eq: 'Ag₂CO₃ + 2HNO₃ → 2AgNO₃ + H₂O + CO₂↑', tx: '<b>碳酸银</b>沉淀溶解并冒气泡，沉淀消失 —— 这不是 Cl⁻ 的证据' },
+  { prec: 'agcl', by: 'hno3', inert: 1, eq: 'AgCl 不与稀硝酸反应', tx: '白色沉淀在稀硝酸中<b>不溶解</b>，可确认是 <b>AgCl</b>，原溶液含 <b>Cl⁻</b>' },
+  { prec: 'baso4', by: 'hno3', inert: 1, eq: 'BaSO₄ 不与稀硝酸反应', tx: '白色沉淀在稀硝酸中<b>不溶解</b>，可确认是 <b>BaSO₄</b>，原溶液含 <b>SO₄²⁻</b>' },
 ];
 
 
@@ -1475,7 +1493,8 @@ const spCat = k => SP[k].gas ? 'gas' : SP[k].s ? 'solid' : 'liquid';
 const SP_PY = { hcl:'X', h2so4:'X', naoh:'Q', caoh2:'C', cuso4:'L', fecl3:'L', na2co3:'T', agno3:'X',
   h2o2:'G', h2o:'Z', etoh:'J', iwater:'D', ccl4:'S', benzene:'B', litmus:'Z', phenol:'W', zn:'X', fe:'T', caco3:'D', cuo:'Y', mno2:'E', cu:'T',
   o2:'Y', co2:'E', kscn:'L', na2s2o3:'L', kmno4:'G', nahco3:'T', mg:'M', carbon:'M', sulfur:'L',
-  h2:'Q', so2:'E', mgo:'Y', fe3o4:'S', nacl:'L', sand:'H', chips:'F' };
+  h2:'Q', so2:'E', mgo:'Y', fe3o4:'S', nacl:'L', sand:'H', chips:'F',
+  naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X' };
 
 function renderChemLib() {
   const q = chemQ.trim().toLowerCase();
@@ -2428,6 +2447,15 @@ function renderInspector() {
     ${gases.length ? `<div class="chips">${gases.map(k => `<span class="chip">通入 ${SP[k].n}</span>`).join('')}</div>` : ''}
     ${soli.length ? `<div class="chips">${soli.map(k => `<span class="chip solid">${SP[k].n} ${num(v.solids[k], 1)} g</span>`).join('')}</div>` : ''}
     ${pre.length ? `<div class="chips">${pre.map(k => `<span class="chip preci">${PROD[k].n} 沉淀</span>`).join('')}</div>` : ''}
+    ${(() => {
+      const rp = ionReport(v);
+      if (!rp.any && !rp.fake.length) return '';
+      return `<div class="kv"><span class="k">离子检验</span><span class="v">${rp.any
+        ? '已检出 ' + rp.ions.map(x => '<b>' + x.ion + '</b>').join('、')
+        : '有白色沉淀，但还不能定性'}</span></div>
+      ${rp.ions.map(x => `<div class="kv"><span class="k">${x.ion}</span><span class="v">${x.ev}</span></div>`).join('')}
+      ${rp.fake.length ? `<div class="kv warn"><span class="k">⚠ 假象</span><span class="v">${rp.fake.join('；')}</span></div>` : ''}`;
+    })()}
     <div class="insp-actions">
       ${v.kind === 'funnel' || v.kind === 'cylinder' || v.kind === 'fsep' || v.kind === 'burette' ? '' : `<button class="btn sm ${v.heating ? '' : 'primary'}" data-act="lamp">${v.heating ? '🔥 正在加热' : '🔥 放酒精灯加热'}</button>`}
       ${v.kind === 'spoon' ? `<button class="btn sm primary" data-act="igniteAir">🔥 在空气中点燃</button>` : ''}
@@ -2439,6 +2467,9 @@ function renderInspector() {
       ${v.kind === 'funnel' && v.paper ? `<button class="btn sm primary" data-act="filter">🚰 过滤</button>` : ''}
       ${v.gas || v.gasType ? `<button class="btn sm" data-act="smstick">🕯 插入带火星木条</button>` : ''}
       ${v.vol > 0.5 ? `<button class="btn sm" data-act="ph">🧪 pH 试纸</button>` : ''}
+      ${v.kind !== 'funnel' && v.kind !== 'burette' && v.kind !== 'cflask' && v.kind !== 'cylinder' && v.kind !== 'fsep' ? `<button class="btn sm" data-act="qadd" data-id="hno3">＋稀硝酸</button>
+      <button class="btn sm" data-act="qadd" data-id="agno3">＋AgNO₃</button>
+      <button class="btn sm" data-act="qadd" data-id="bacl2">＋BaCl₂</button>` : ''}
       ${v.kind === 'burette' ? `<button class="btn sm primary" data-act="bfill" data-id="naoh">装 NaOH 标准液</button>
       <button class="btn sm" data-act="bfill" data-id="hcl">装盐酸标准液</button>
       <button class="btn sm" data-act="cock">${v.cocked ? '🔒 关闭旋塞' : '🔓 打开旋塞'}</button>
@@ -2907,6 +2938,7 @@ function bindInsp(box, v) {
         logIt('', '把<b>移液管</b>里剩下的液体排空');
         renderChem(); renderInspector();
       }
+      if (act === 'qadd') { addReagent(v, b.dataset.id); renderChem(); renderInspector(); }
       if (act === 'fstop') {
         v.stoppered = !v.stoppered;
         logIt('', v.stoppered
@@ -3249,6 +3281,33 @@ function react(v) {
   RULES.forEach((r, ri) => {
     const tag = 'r' + ri;
     const cond = condOk(v, r);
+    /* —— 沉淀遇酸：溶解（冒气泡）或惰性（不溶，用于离子检验定性） —— */
+    if (r.prec && r.by) {
+      if ((v.precip[r.prec] || 0) < 0.05) { v.fired[tag] = false; delete v.warn[tag]; return; }
+      if (!has(v, r.by)) { v.fired[tag] = false; delete v.warn[tag]; return; }
+      if (v.fired[tag]) return;
+      delete v.warn[tag];
+      v.fired[tag] = true;
+      if (r.inert) {
+        if (!v.inertLogged) v.inertLogged = {};
+        if (!v.inertLogged[r.prec]) {
+          v.inertLogged[r.prec] = true;
+          changed = true;
+          logIt('precip', r.tx, r.eq);
+        }
+        return;
+      }
+      const take = Math.min(v.precip[r.prec], amount(v, r.by));
+      v.precip[r.prec] = Math.max(0, v.precip[r.prec] - take);
+      if (v.precip[r.prec] < 0.02) delete v.precip[r.prec];
+      v.solutes[r.by] = Math.max(0, (v.solutes[r.by] || 0) - take);
+      if (v.solutes[r.by] < 0.02) delete v.solutes[r.by];
+      if (r.gas) { v.gas = true; v.gasType = r.gasKey || 'co2'; }
+      if (v.gasType === 'co2') v.co3ok = true;   /* 碳酸盐沉淀遇酸放 CO₂：同样说明原溶液含 CO₃²⁻ */
+      changed = true;
+      logIt('precip', r.tx, r.eq);
+      return;
+    }
     /* —— 单组分：加热分解（solo = 某种固体/溶质，precip = 某种沉淀） —— */
     if (r.solo || r.precip) {
       const key = r.solo || r.precip;
@@ -3294,6 +3353,8 @@ function react(v) {
     if (r.gas) {
       v.gas = true;
       v.gasType = r.gasKey || (r.eq.indexOf('CO₂') >= 0 ? 'co2' : r.eq.indexOf('O₂') >= 0 ? 'o2' : r.eq.indexOf('H₂') >= 0 ? 'h2' : (v.gasType || null));
+      /* 碳酸盐 + 酸 放出 CO₂：记为"已检出 CO₃²⁻"，供离子检验报告用 */
+      if (v.gasType === 'co2' && ['na2co3', 'caco3', 'nahco3'].some(k => r.a === k || r.b === k)) v.co3ok = true;
     }
     if (r.hot) v.temp = Math.min(99, v.temp + 8);
     if (r.need === 'ignite') { v.burning = true; v.burnT = 8; v.burnTint = r.burnTint || 'white'; }
@@ -3822,6 +3883,25 @@ function pipDeliver(p, dst) {
   p.pip = null; p.delivered = (p.delivered || 0) + moved;
   if (dst.kind === 'cflask') p.intoFlask = true;
   return { ok: true, moved, ...(dst.kind === 'cflask' ? flaskConc(dst) : {}) };
+}
+
+/* ===================== 离子检验：结论汇总 ===================== */
+/* 按容器里的实际现象判定已检出哪些离子（不靠日志，可重复计算，供属性卡与模板判分） */
+const ION_NAME = { cl: 'Cl⁻', so4: 'SO₄²⁻', co3: 'CO₃²⁻' };
+function ionReport(v) {
+  const out = [];
+  if (!v || !v.precip) return { ions: [], fake: [], any: false };
+  if ((v.precip.agcl || 0) > 0.05) out.push({ key: 'cl', ion: ION_NAME.cl,
+    ev: '加稀硝酸酸化后再加 AgNO₃，生成白色沉淀且不溶解', eq: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃' });
+  if ((v.precip.baso4 || 0) > 0.05) out.push({ key: 'so4', ion: ION_NAME.so4,
+    ev: '加稀盐酸酸化后再加 BaCl₂，生成白色沉淀且不溶解', eq: 'BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl' });
+  if (v.co3ok) out.push({ key: 'co3', ion: ION_NAME.co3,
+    ev: '加稀盐酸产生气泡，气体使澄清石灰水变浑浊', eq: 'Na₂CO₃ + 2HCl → 2NaCl + H₂O + CO₂↑' });
+  /* 只留下"假象"提示：白色沉淀是碳酸盐、遇硝酸溶解，不能当成 Cl⁻/SO₄²⁻ */
+  const fake = [];
+  if ((v.precip.ag2co3 || 0) > 0.05) fake.push('Ag₂CO₃（白色，溶于稀硝酸并冒气泡，不是 Cl⁻ 的证据）');
+  if ((v.precip.baco3 || 0) > 0.05) fake.push('BaCO₃（白色，溶于稀硝酸并冒气泡，不是 SO₄²⁻ 的证据）');
+  return { ions: out, fake, any: out.length > 0 };
 }
 
 
@@ -9366,6 +9446,38 @@ const EXPS = {
         { t:'观察右管：液面下移到 20 刻度，读数 20.00 mL', c:()=>anyV(v=>v.kind==='burette' && Math.abs(buretteRead(v) - 20) < 0.2) },
         { t:'打开左管旋塞放液，读数随之增大', c:()=>anyV(v=>v.kind==='burette' && (v.vol||0) < 49.9) }
       ]},
+    { name:'检验氯离子 Cl⁻：AgNO₃ + 稀硝酸', tag:'九年级下 · 离子的检验',
+      desc:'左管是氯化钠溶液，右管是碳酸钠溶液（对照）。先滴加硝酸银：两管都出白色沉淀——都是白色，光看颜色分不出来。再加稀硝酸：氯化银不溶解（证明含 Cl⁻），碳酸银溶解并冒气泡（说明是 CO₃²⁻ 造成的假象）。',
+      build(){
+        const t = addItem('tube'); t.x = 150; t.y = 468 - VESSELS.tube.baseY;
+        addReagent(t, 'naclaq');
+        const t2 = addItem('tube'); t2.x = 250; t2.y = 468 - VESSELS.tube.baseY;
+        addReagent(t2, 'na2co3');
+        renderChem();
+        setStatus('左管氯化钠溶液、右管碳酸钠溶液。分别「＋AgNO₃」都会出现白色沉淀，再各加一次「＋稀硝酸」比较沉淀溶不溶');
+      },
+      steps:[
+        { t:'取氯化钠溶液，滴加硝酸银溶液', c:()=>anyV(v=>v.order && v.order.indexOf('naclaq') >= 0 && v.order.indexOf('agno3') >= 0) },
+        { t:'出现白色沉淀（AgCl）', c:()=>anyV(v=>(v.precip.agcl||0) > 0.05) },
+        { t:'再加稀硝酸：沉淀不溶解 → 确认含 Cl⁻', c:()=>anyV(v=>v.inertLogged && !!v.inertLogged.agcl) },
+        { t:'对照：碳酸钠也出白色沉淀，但加稀硝酸会溶解冒气泡（假象）', c:()=>anyV(v=>v.gasType === 'co2' && (v.precip.ag2co3||0) < 0.05) }
+      ]},
+    { name:'区分 SO₄²⁻ 与 CO₃²⁻：白色沉淀遇稀硝酸', tag:'九年级下 · 离子的检验',
+      desc:'BaCl₂ 遇到 SO₄²⁻ 和 CO₃²⁻ 都会生成白色沉淀，光看"有白色沉淀"判断不了。加稀硝酸：沉淀溶解并冒气泡的是 BaCO₃（原溶液含 CO₃²⁻），沉淀不溶解的才是 BaSO₄（含 SO₄²⁻）。',
+      build(){
+        const t = addItem('tube'); t.x = 150; t.y = 468 - VESSELS.tube.baseY;
+        addReagent(t, 'na2so4');
+        const t2 = addItem('tube'); t2.x = 250; t2.y = 468 - VESSELS.tube.baseY;
+        addReagent(t2, 'na2co3');
+        renderChem();
+        setStatus('左管硫酸钠溶液、右管碳酸钠溶液。两管都「＋BaCl₂」都会变白，再加稀硝酸：一个溶解冒气泡、一个不溶解——这就是区分的方法');
+      },
+      steps:[
+        { t:'向硫酸钠溶液加氯化钡溶液，生成白色沉淀', c:()=>anyV(v=>(v.precip.baso4||0) > 0.05) },
+        { t:'向碳酸钠溶液加氯化钡溶液，也是白色沉淀', c:()=>anyV(v=>(v.precip.baco3||0) > 0.05) },
+        { t:'加稀硝酸：BaCO₃ 溶解并冒气泡（CO₃²⁻）', c:()=>anyV(v=>v.gasType === 'co2' && !(v.precip.baco3 > 0.05)) },
+        { t:'加稀硝酸：BaSO₄ 不溶解（SO₄²⁻）', c:()=>anyV(v=>v.inertLogged && !!v.inertLogged.baso4) }
+      ]},
     { name:'配制一定浓度的溶液：移液管 + 容量瓶', tag:'高中必修一 · 一定物质的量浓度溶液的配制',
       desc:'要配 100 mL 准确浓度的溶液：先用 25.00 mL 移液管准确移取待测液，全部转入 100 mL 容量瓶，加水到接近刻度后改用胶头滴管定容到刻度线，最后盖塞倒转摇匀。c = n/V，所以体积必须准到刻度线。',
       build(){
@@ -13850,11 +13962,11 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-071710',
+  version: 'v20261227-072130',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
-    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,

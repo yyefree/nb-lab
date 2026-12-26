@@ -1,6 +1,6 @@
 /* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
 import { $, $$, CLOCK, docTitleGet, docTitleSet } from './core/util.js';
-import { C, DROP_V, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pipDeliver, pipFill, pourUpper, settleLayers, shakeExtract, stir, suck } from './chem/engine.js';
+import { C, DROP_V, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, igniteAir, ionReport, layerSummary, liquidStyle, phOf, phPaper, pipDeliver, pipFill, pourUpper, settleLayers, shakeExtract, stir, suck } from './chem/engine.js';
 import { refreshPickUI, renderChemLib } from './chem/library.js';
 import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setStatus } from './chem/view.js';
 import { bindChemStage, buildChemUI, pourInto } from './chem/interact.js';
@@ -137,11 +137,11 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-071710',
+  version: 'v20261227-072130',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
-    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
