@@ -9,6 +9,7 @@ import { fitEMF, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
 import { $ } from '../core/util.js';
 import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
 import { SU } from '../chem/solub.js';
+import { MF } from '../chem/massfrac.js';
 import { kbShow } from '../ui/ref.js';
 
 const EXP = { def: null, step: 0, score: 0, view: 'chem', timer: null, drawerView: 'chem', warned: {} };
@@ -1542,6 +1543,47 @@ const EXPS = {
         { t:'用酒精灯加热，水分蒸发、溶液变浓', c:()=>anyV(v=>v.kind==='dish' && !!v.heating && (v.vol||0) < 17) },
         { t:'ω 明显升高（水少了、溶质没少）', c:()=>anyV(v=>v.kind==='dish' && omegaOf(v) > 30) },
         { t:'水快蒸干时食盐以白色晶体析出', c:()=>anyV(v=>v.kind==='dish' && ((v.solids.nacl||0) > 0.5 || (v.vol||0) < 2)) }
+      ]},
+    { name:'饱和还是不饱和：20 ℃ 还能再溶多少', tag:'九年级下 · 溶液',
+      desc:'40 mL 水中溶了 10 g 食盐，看起来很浓，但 20 ℃ 时 40 mL 水最多能溶约 14.4 g（溶解度 36 g/100 g 水），所以这杯其实<b>还没饱和</b>，属性卡「饱和度」会算出还能再溶 4.4 g。再加 5 g 食盐，底部出现溶不掉的固体——这才是饱和溶液。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'nacl', 10);
+        renderChem();
+        setStatus('40 mL 水里溶了 10 g 食盐，看属性卡「饱和度」还能再溶多少，然后再加 5 g 试试');
+      },
+      warns:[
+        { m:'<b>浓溶液不一定是饱和溶液</b>：溶得多但还没到该温度的上限，就叫不饱和', w:()=>false },
+        { m:'判断是否饱和只看<b>还能不能继续溶解</b>（底部有没有剩余固体），不看溶液浓不浓', w:()=>false }
+      ],
+      steps:[
+        { t:'向烧杯中加入 40 mL 水', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 10 g 食盐，全部溶解、底部没有固体', c:()=>anyV(v=>(v.solutes.nacl||0) > 9 && (v.solids.nacl||0) < 0.1) },
+        { t:'看饱和度：还没到顶，还能再溶约 4 g 食盐（不饱和溶液）', c:()=>anyV(v=>{ const w = omegaOf(v); return (v.solutes.nacl||0) > 9 && w < 21; }) },
+        { t:'再加 5 g 食盐，底部出现溶不掉的固体——溶液已饱和', c:()=>anyV(v=>(v.solids.nacl||0) > 0.3) }
+      ]},
+    { name:'饱和溶液的 ω：用溶解度直接算', tag:'九年级下 · 溶质质量分数',
+      desc:'往 40 mL 水中加 16 g 食盐：常温下 40 mL 水最多只溶约 14.4 g，底部留下固体，说明溶液已经饱和。饱和溶液的 ω 不用称量也能算：ω = S ÷ (100+S) × 100% = 36 ÷ 136 ≈ 26.5%，和属性卡实测一致。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'nacl', 16);
+        renderChem();
+        setStatus('40 mL 水加 16 g 食盐，常温溶不完（底部有固体），开「资料 → 质量分数」③ 块核对饱和溶液的 ω');
+        MF.c.id = 'nacl'; MF.c.t = 20;
+        $('#kb-modal').classList.add('on');
+        kbShow('frac');
+      },
+      warns:[
+        { m:'饱和溶液的 ω 只由<b>溶解度</b>决定：ω = S/(100+S)，与放了多少固体无关（多余的不算）', w:()=>false },
+        { m:'同一物质在不同温度下 S 不同，所以"饱和溶液 ω"必须<b>指明温度</b>', w:()=>false }
+      ],
+      steps:[
+        { t:'向烧杯中加入 40 mL 水', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 16 g 食盐，底部留下溶不掉的固体（溶液已饱和）', c:()=>anyV(v=>everHad(v,'nacl') && (v.solids.nacl||0) > 0.2) },
+        { t:'打开「资料 → 质量分数」③ 块，选 NaCl、温度 20 ℃', c:()=>!!(MF.open && MF.c.id === 'nacl' && Math.abs(MF.c.t - 20) < 3) },
+        { t:'读出饱和溶液 ω ≈ 26.5%，与属性卡实测一致', c:()=>anyV(v=>{ const w = omegaOf(v); return w > 25.5 && w < 28 && (v.solids.nacl||0) > 0.2; }) }
       ]}
   ],
   phy: [

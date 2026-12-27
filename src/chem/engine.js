@@ -155,6 +155,28 @@ function omegaOf(v) {
   return tot > 0.05 ? +(m / tot * 100).toFixed(1) : 0;
 }
 
+/* 饱和判断：找出占比最大的可溶溶质，按该温度的溶解度算"这杯水最多能溶多少"
+   返回 null 表示没有可判断的溶质（没溶质、或该溶质没有溶解度数据） */
+function satInfo(v) {
+  if (!v || !(v.vol > 0)) return null;
+  let k = null, m = 0;
+  Object.keys(v.solutes || {}).forEach(id => {
+    const sp = SP[id];
+    if (!sp || sp.gas || sp.ind || id === 'h2o' || id === 'chips' || !sp.sol) return;
+    const a = v.solutes[id] || 0;
+    if (a > m) { m = a; k = id; }
+  });
+  if (!k) return null;
+  const S = SOLUB_T[k] ? suAt(k, v.temp) : (SOLUB[k] ? SOLUB[k] * 100 : null);
+  if (S == null) return null;
+  const max = v.vol * S / 100;
+  return {
+    k, S, max: +max.toFixed(2), cur: +m.toFixed(2),
+    left: +(max - m).toFixed(2),
+    pct: max > 0 ? Math.min(100, +(m / max * 100).toFixed(0)) : 100
+  };
+}
+
 /* —— 燃烧匙：把勺里的固体直接放在空气中点燃（对比纯氧里的现象） —— */
 const AIR_BURN = {
   sulfur: { tint: 'violet', burn: 8,
@@ -1153,4 +1175,4 @@ function waterGasTest(v, kind) {
 }
 
 export { C, DROP_V, addItem, addReagent, amount, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, omegaOf, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };
+  layerSummary, liquidStyle, liquidStyleRaw, newVessel, omegaOf, satInfo, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };

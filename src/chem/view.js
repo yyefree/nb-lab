@@ -1,6 +1,6 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
 import { PROD, SP } from './data.js';
-import { C, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './engine.js';
+import { C, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, omegaOf, phOf, phPaper, pourUpper, react, satInfo, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -1240,7 +1240,17 @@ function renderInspector() {
       <div class="kv"><span class="k">上口塞</span><span class="v">${v.stoppered ? '已塞紧' : '未塞（振荡前必须检查）'}</span></div>
       ${ls.length ? `<div class="chips">${ls.map((l, i) => `<span class="chip">${i === 0 ? '下层' : i === ls.length - 1 ? '上层' : '中层'}：${l.name} ${num(l.vol, 1)} mL${(l.tint === '#8e4bb5' || l.tint === '#7c3fa8') ? '（紫红）' : ''}</span>`).join('')}</div>` : ''}`;
     })() : ''}
-    ${v.satFor && (v.solids[v.satFor] || 0) > 0.02 ? `<div class="kv"><span class="k">溶解状态</span><span class="v">已饱和（底部有未溶解的固体）</span></div>` : ''}
+    ${v.satFor && (v.solids[v.satFor] || 0) > 0.02 && !satInfo(v) ? `<div class="kv"><span class="k">溶解状态</span><span class="v">底部有未溶解的固体</span></div>` : ''}
+    ${(() => {
+      const si = satInfo(v);
+      if (!si) return '';
+      const nm = (SP[si.k] && SP[si.k].n) || si.k;
+      const sd = +(v.solids && v.solids[si.k] || 0).toFixed(1);
+      const txt = si.left > 0.05
+        ? `未饱和 · 还能再溶 <b>${si.left}</b> g（上限 ${si.max} g）`
+        : `已饱和 · 上限 ${si.max} g${sd > 0.02 ? `（剩 ${sd} g）` : ''}`;
+      return `<div class="kv"><span class="k">饱和度</span><span class="v" title="${nm}：${si.cur} g / 最多 ${si.max} g">${txt}</span></div>`;
+    })()}
     ${v.kind === 'funnel' ? `<div class="kv"><span class="k">滤纸</span><span class="v">${v.paper ? '已垫好（用水润湿贴壁）' : '未垫'}</span></div>` : ''}
     ${v.kind === 'funnel' && Object.keys(v.residue || {}).length ? `<div class="kv"><span class="k">滤渣</span><span class="v">${Object.keys(v.residue).map(k => (SP[k] && SP[k].n) || (PROD[k] && PROD[k].n) || k).join('、')}</span></div>` : ''}
     ${v.phTest ? `<div class="kv"><span class="k">pH 试纸</span><span class="v"><i style="display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:5px;background:${v.phTest.fill}"></i>≈ ${v.phTest.ph}（${v.phTest.name}）</span></div>` : ''}

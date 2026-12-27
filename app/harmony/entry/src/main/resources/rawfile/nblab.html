@@ -139,8 +139,8 @@ main{flex:1;min-height:0;position:relative}
 .kv{display:flex;justify-content:space-between;font-size:11.5px;padding:5px 0;
   border-bottom:1px dashed rgba(255,255,255,.07)}
 .kv:last-child{border-bottom:0}
-.kv .k{color:#93a0b0}
-.kv .v{color:#e7edf5;font-weight:600;font-family:"Consolas","PingFang SC",monospace}
+.kv .k{color:#93a0b0;white-space:nowrap;flex:0 0 auto;margin-right:6px}
+.kv .v{color:#e7edf5;font-weight:600;font-family:"Consolas","PingFang SC",monospace;text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .chip{font-size:10.5px;padding:3px 8px;border-radius:20px;background:rgba(63,140,255,.14);
   color:#9dc2ff;border:1px solid rgba(63,140,255,.3)}
@@ -1005,7 +1005,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-104002</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-104809</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -3126,7 +3126,17 @@ function renderInspector() {
       <div class="kv"><span class="k">上口塞</span><span class="v">${v.stoppered ? '已塞紧' : '未塞（振荡前必须检查）'}</span></div>
       ${ls.length ? `<div class="chips">${ls.map((l, i) => `<span class="chip">${i === 0 ? '下层' : i === ls.length - 1 ? '上层' : '中层'}：${l.name} ${num(l.vol, 1)} mL${(l.tint === '#8e4bb5' || l.tint === '#7c3fa8') ? '（紫红）' : ''}</span>`).join('')}</div>` : ''}`;
     })() : ''}
-    ${v.satFor && (v.solids[v.satFor] || 0) > 0.02 ? `<div class="kv"><span class="k">溶解状态</span><span class="v">已饱和（底部有未溶解的固体）</span></div>` : ''}
+    ${v.satFor && (v.solids[v.satFor] || 0) > 0.02 && !satInfo(v) ? `<div class="kv"><span class="k">溶解状态</span><span class="v">底部有未溶解的固体</span></div>` : ''}
+    ${(() => {
+      const si = satInfo(v);
+      if (!si) return '';
+      const nm = (SP[si.k] && SP[si.k].n) || si.k;
+      const sd = +(v.solids && v.solids[si.k] || 0).toFixed(1);
+      const txt = si.left > 0.05
+        ? `未饱和 · 还能再溶 <b>${si.left}</b> g（上限 ${si.max} g）`
+        : `已饱和 · 上限 ${si.max} g${sd > 0.02 ? `（剩 ${sd} g）` : ''}`;
+      return `<div class="kv"><span class="k">饱和度</span><span class="v" title="${nm}：${si.cur} g / 最多 ${si.max} g">${txt}</span></div>`;
+    })()}
     ${v.kind === 'funnel' ? `<div class="kv"><span class="k">滤纸</span><span class="v">${v.paper ? '已垫好（用水润湿贴壁）' : '未垫'}</span></div>` : ''}
     ${v.kind === 'funnel' && Object.keys(v.residue || {}).length ? `<div class="kv"><span class="k">滤渣</span><span class="v">${Object.keys(v.residue).map(k => (SP[k] && SP[k].n) || (PROD[k] && PROD[k].n) || k).join('、')}</span></div>` : ''}
     ${v.phTest ? `<div class="kv"><span class="k">pH 试纸</span><span class="v"><i style="display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:-1px;margin-right:5px;background:${v.phTest.fill}"></i>≈ ${v.phTest.ph}（${v.phTest.name}）</span></div>` : ''}
@@ -4059,6 +4069,28 @@ function omegaOf(v) {
   });
   const tot = water + m;
   return tot > 0.05 ? +(m / tot * 100).toFixed(1) : 0;
+}
+
+/* 饱和判断：找出占比最大的可溶溶质，按该温度的溶解度算"这杯水最多能溶多少"
+   返回 null 表示没有可判断的溶质（没溶质、或该溶质没有溶解度数据） */
+function satInfo(v) {
+  if (!v || !(v.vol > 0)) return null;
+  let k = null, m = 0;
+  Object.keys(v.solutes || {}).forEach(id => {
+    const sp = SP[id];
+    if (!sp || sp.gas || sp.ind || id === 'h2o' || id === 'chips' || !sp.sol) return;
+    const a = v.solutes[id] || 0;
+    if (a > m) { m = a; k = id; }
+  });
+  if (!k) return null;
+  const S = SOLUB_T[k] ? suAt(k, v.temp) : (SOLUB[k] ? SOLUB[k] * 100 : null);
+  if (S == null) return null;
+  const max = v.vol * S / 100;
+  return {
+    k, S, max: +max.toFixed(2), cur: +m.toFixed(2),
+    left: +(max - m).toFixed(2),
+    pct: max > 0 ? Math.min(100, +(m / max * 100).toFixed(0)) : 100
+  };
 }
 
 /* —— 燃烧匙：把勺里的固体直接放在空气中点燃（对比纯氧里的现象） —— */
@@ -10576,12 +10608,12 @@ function curveToggle(force) {
 
 
 /* ---- src/chem/massfrac.js ---- */
-/* chem/massfrac.js — 溶质质量分数 / 溶液稀释 计算器
-   纯数学 + 纯字符串输出，不引用 engine/view，避免循环依赖；
-   ui/ref.js 用它出「质量分数」标签页，engine.js 另有 omegaOf() 从容器真实状态算 ω。 */
+/* chem/massfrac.js — 溶质质量分数 / 溶液稀释 / 饱和溶液换算 计算器
+   纯数学 + 纯字符串输出，只依赖 solub.js 的溶解度数据（不引用 engine/view，避免循环依赖）；
+   ui/ref.js 用它出「质量分数」标签页，engine.js 另有 omegaOf()/satInfo() 从容器真实状态算 ω 与饱和度。 */
 
-/* 计算器状态：A=配制（溶质质量 m / 水的体积 V），B=稀释（浓溶液 m1、ω1、加水 mw） */
-const MF = { open: false, a: { m: 5, v: 45 }, b: { m: 100, p: 20, add: 100 } };
+/* 计算器状态：A=配制（溶质质量 m / 水的体积 V），B=稀释（浓溶液 m1、ω1、加水 mw），C=饱和溶液 */
+const MF = { open: false, a: { m: 5, v: 45 }, b: { m: 100, p: 20, add: 100 }, c: { id: 'nacl', t: 20 } };
 
 const toN = x => {
   const n = +x;
@@ -10610,6 +10642,13 @@ function mfCalcB(m1, p1, add) {
   const solute = m * p / 100;
   const tot = m + w;
   return { solute, tot, w: wPct(solute, tot) };
+}
+
+/** C：饱和溶液 —— 某温度下溶解度 S → 饱和溶液 ω（也顺带给出 100 g 水最多溶多少） */
+function mfCalcC(id, t) {
+  const s = suAt(id, t);
+  const w = suFrac(id, t);
+  return { S: s, w, sol100: s, tot100: +(100 + s).toFixed(2) };
 }
 
 function mfHTML() {
@@ -10647,13 +10686,28 @@ function mfHTML() {
       <div class="mf-note">稀释的计算全靠一句：<b>m(浓) × ω(浓) = m(稀) × ω(稀)</b>，因为加水不会带来也不会带走溶质。</div>
     </div>
 
+    <div class="mf-box">
+      <div class="mf-title">③ 饱和溶液的 ω：用该温度下的溶解度直接换算</div>
+      <div class="mf-row">
+        <label>物质
+          <select id="mf-c-id">
+            <option value="kno3"${MF.c.id === 'kno3' ? ' selected' : ''}>KNO₃</option>
+            <option value="nacl"${MF.c.id === 'nacl' ? ' selected' : ''}>NaCl</option>
+            <option value="caoh2"${MF.c.id === 'caoh2' ? ' selected' : ''}>Ca(OH)₂</option>
+          </select>
+        </label>
+        <label>温度 <input id="mf-c-t" type="number" min="0" max="100" step="5" value="${MF.c.t}"> ℃</label>
+      </div>
+      <div class="mf-out" id="mf-c-out"></div>
+      <div class="mf-note">饱和溶液里溶质与水的质量比是固定的：100 g 水最多溶 S g，所以 ω = S ÷ (100+S) × 100%。温度变了 S 就变，ω 也跟着变。</div>
+    </div>
+
     <div class="mf-note mf-note-b">
       <b>三个常考换算</b>：① 溶剂质量 = 溶液质量 − 溶质质量；② 饱和溶液的 ω = S ÷ (100 + S) × 100%（S 是该温度溶解度）；
       ③ 稀释/浓缩时<b>溶质质量守恒</b>，只有溶液质量和 ω 在变。
     </div>
   </div>`;
 }
-
 /** 只刷新读数，不重建（输入时不丢焦点） */
 function mfPaint(host) {
   const box = host || document.getElementById('kb-body');
@@ -10668,6 +10722,19 @@ function mfPaint(host) {
   if (bo) bo.innerHTML = `<span>溶质质量 <b>${r1(b.solute)}</b> g（不变）</span>
     <span>稀释后溶液 <b>${r1(b.tot)}</b> g</span>
     <span>ω 变为 <b class="mf-big">${b.w}%</b></span>`;
+  const co = box.querySelector('#mf-c-out');
+  if (co) {
+    const c = mfCalcC(MF.c.id, MF.c.t);
+    const nm = { kno3: 'KNO₃', nacl: 'NaCl', caoh2: 'Ca(OH)₂' }[MF.c.id] || MF.c.id;
+    const aw = MF.a.v > 0 ? wPct(MF.a.m, MF.a.m + MF.a.v) : 0;
+    const hint = !aw ? '' : (c.w > aw
+      ? `饱和溶液（${c.w}%）比 ① 里配的（${aw}%）更浓 → ① 那杯还没饱和`
+      : `饱和溶液（${c.w}%）比 ① 里配的（${aw}%）还稀 → ① 那杯已经饱和了`);
+    co.innerHTML = `<span>${MF.c.t} ℃ 时 ${nm} 溶解度 <b>${c.S}</b> g/100 g 水</span>
+      <span>饱和溶液 ω = <b class="mf-big">${c.w}%</b></span>
+      <span>100 g 水最多溶 ${c.sol100} g，得 ${c.tot100} g 饱和溶液</span>
+      <span style="color:#7d93a9">${hint}</span>`;
+  }
 }
 
 /** 面板渲染完后的接线 */
@@ -10685,6 +10752,10 @@ function mfWire(host) {
   bind('#mf-b-m', MF.b, 'm');
   bind('#mf-b-p', MF.b, 'p');
   bind('#mf-b-add', MF.b, 'add');
+  bind('#mf-c-t', MF.c, 't');
+  const sel = box.querySelector('#mf-c-id');
+  if (sel) sel.addEventListener('change', () => { MF.c.id = sel.value; mfPaint(box); });
+  mfPaint(box);
 }
 
 
@@ -10761,6 +10832,7 @@ function kbShow(tab){
 
 /* ---- src/exp/catalog.js ---- */
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
+
 
 
 
@@ -12303,6 +12375,47 @@ const EXPS = {
         { t:'用酒精灯加热，水分蒸发、溶液变浓', c:()=>anyV(v=>v.kind==='dish' && !!v.heating && (v.vol||0) < 17) },
         { t:'ω 明显升高（水少了、溶质没少）', c:()=>anyV(v=>v.kind==='dish' && omegaOf(v) > 30) },
         { t:'水快蒸干时食盐以白色晶体析出', c:()=>anyV(v=>v.kind==='dish' && ((v.solids.nacl||0) > 0.5 || (v.vol||0) < 2)) }
+      ]},
+    { name:'饱和还是不饱和：20 ℃ 还能再溶多少', tag:'九年级下 · 溶液',
+      desc:'40 mL 水中溶了 10 g 食盐，看起来很浓，但 20 ℃ 时 40 mL 水最多能溶约 14.4 g（溶解度 36 g/100 g 水），所以这杯其实<b>还没饱和</b>，属性卡「饱和度」会算出还能再溶 4.4 g。再加 5 g 食盐，底部出现溶不掉的固体——这才是饱和溶液。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'nacl', 10);
+        renderChem();
+        setStatus('40 mL 水里溶了 10 g 食盐，看属性卡「饱和度」还能再溶多少，然后再加 5 g 试试');
+      },
+      warns:[
+        { m:'<b>浓溶液不一定是饱和溶液</b>：溶得多但还没到该温度的上限，就叫不饱和', w:()=>false },
+        { m:'判断是否饱和只看<b>还能不能继续溶解</b>（底部有没有剩余固体），不看溶液浓不浓', w:()=>false }
+      ],
+      steps:[
+        { t:'向烧杯中加入 40 mL 水', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 10 g 食盐，全部溶解、底部没有固体', c:()=>anyV(v=>(v.solutes.nacl||0) > 9 && (v.solids.nacl||0) < 0.1) },
+        { t:'看饱和度：还没到顶，还能再溶约 4 g 食盐（不饱和溶液）', c:()=>anyV(v=>{ const w = omegaOf(v); return (v.solutes.nacl||0) > 9 && w < 21; }) },
+        { t:'再加 5 g 食盐，底部出现溶不掉的固体——溶液已饱和', c:()=>anyV(v=>(v.solids.nacl||0) > 0.3) }
+      ]},
+    { name:'饱和溶液的 ω：用溶解度直接算', tag:'九年级下 · 溶质质量分数',
+      desc:'往 40 mL 水中加 16 g 食盐：常温下 40 mL 水最多只溶约 14.4 g，底部留下固体，说明溶液已经饱和。饱和溶液的 ω 不用称量也能算：ω = S ÷ (100+S) × 100% = 36 ÷ 136 ≈ 26.5%，和属性卡实测一致。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'nacl', 16);
+        renderChem();
+        setStatus('40 mL 水加 16 g 食盐，常温溶不完（底部有固体），开「资料 → 质量分数」③ 块核对饱和溶液的 ω');
+        MF.c.id = 'nacl'; MF.c.t = 20;
+        $('#kb-modal').classList.add('on');
+        kbShow('frac');
+      },
+      warns:[
+        { m:'饱和溶液的 ω 只由<b>溶解度</b>决定：ω = S/(100+S)，与放了多少固体无关（多余的不算）', w:()=>false },
+        { m:'同一物质在不同温度下 S 不同，所以"饱和溶液 ω"必须<b>指明温度</b>', w:()=>false }
+      ],
+      steps:[
+        { t:'向烧杯中加入 40 mL 水', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 16 g 食盐，底部留下溶不掉的固体（溶液已饱和）', c:()=>anyV(v=>everHad(v,'nacl') && (v.solids.nacl||0) > 0.2) },
+        { t:'打开「资料 → 质量分数」③ 块，选 NaCl、温度 20 ℃', c:()=>!!(MF.open && MF.c.id === 'nacl' && Math.abs(MF.c.t - 20) < 3) },
+        { t:'读出饱和溶液 ω ≈ 26.5%，与属性卡实测一致', c:()=>anyV(v=>{ const w = omegaOf(v); return w > 25.5 && w < 28 && (v.solids.nacl||0) > 0.2; }) }
       ]}
   ],
   phy: [
@@ -13366,6 +13479,9 @@ const QB = [
   { id: 'c32', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '200 g 溶质质量分数为 15% 的溶液中，水的质量是多少克？', a: 170, tol: 0.5, unit: 'g', exp: '溶质 = 200 × 15% = 30 g，水 = 200 − 30 = 170 g。溶剂质量 = 溶液质量 − 溶质质量。' },
   { id: 'c33', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'judge', q: '一定温度下，某物质的饱和溶液的质量分数是该温度下它所有溶液中最大的。', a: true, exp: '同一温度下饱和溶液溶得最多，而 ω 只由溶质与溶液质量之比决定，所以饱和溶液的 ω 最大；温度变了就不一定。' },
   { id: 'c34', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'choice', q: '向一定量的食盐溶液中加水稀释，下列量<b>保持不变</b>的是', opts: ['溶质的质量', '溶液的质量', '溶质质量分数', '溶剂的质量'], a: 0, exp: '加水只增加溶剂、增大溶液质量，溶质一点没变，因此 ω 必然变小。稀释计算就靠"溶质质量守恒"。' },
+  { id: 'c35', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'calc', q: '20 ℃ 时氯化钠的溶解度为 36 g。20 ℃ 时向 40 g 水中加入 14 g 氯化钠，充分搅拌后还能再溶解多少克？', a: 0.4, tol: 0.05, unit: 'g', exp: '40 g 水最多溶 36×40/100 = 14.4 g，已溶 14 g，所以还能再溶 0.4 g，此时溶液还没饱和。' },
+  { id: 'c36', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'judge', q: '饱和溶液一定是浓溶液，不饱和溶液一定是稀溶液。', a: false, exp: '饱和只表示"在该温度下不能再溶"，与浓稀无关。例如饱和石灰水 ω 只有约 0.16%，仍是很稀的溶液；而 60 ℃ 的不饱和硝酸钾溶液可能已经很浓。' },
+  { id: 'c37', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '20 ℃ 时把 5 g 氯化钠放入 20 g 水中，充分搅拌后全部溶解。所得溶液的溶质质量分数是多少？', a: 20, tol: 0.2, unit: '%', exp: '20 ℃ 时 20 g 水最多溶 7.2 g，5 g 全部溶解，溶液 25 g，ω = 5/25 × 100% = 20%。' },
 
   /* ---------- 物理（电学） ---------- */
   { id: 'p1', sub: 'phy', grade: '初中', ch: '串联电路', type: 'choice', q: '串联电路中各处电流的关系是', opts: ['处处相等', '与电阻成正比', '与电阻成反比', '无法确定'], a: 0, exp: '串联电路只有一条路径，电流处处相等；电压才按电阻比例分配。' },
@@ -16311,7 +16427,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-104002',
+  version: 'v20261227-104809',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -16319,7 +16435,7 @@ window.NB = {
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     SU, suAt, suFrac, suSetTemp,
-    MF, mfCalcA, mfCalcB, mfWire, wPct, omegaOf,
+    MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct, omegaOf, satInfo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
     EN, energyOf, energyReset,
     dtRecord, dtExport, dtRender, fitEMF, setStatus2,
