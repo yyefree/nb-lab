@@ -2296,6 +2296,79 @@ const EXPS = {
         { t: '把探头放入液体，读出 p = <b>3.6 kPa</b>', c: () => !!M.act.lower && Math.abs(mechCalc().kPa - 3.6) < 0.1 },
         { t: '与理论值 ρgh 对比，误差为零，记录数据', c: () => M.rows.length >= 1 }
       ]
+    },
+    /* ---------- v5.86 力学第三批：功和功率 / 机械能 / 连通器 ---------- */
+    {
+      name: '功的计算 W = Gh', tag: '八年级下 · 功和机械能', desc: '5 kg 的物体被匀速提升 2 m：拉力等于重力，做功 W = Gh = 100 J。',
+      build() { mechPick('work', { m: 5, h: 2, t: 4 }); mechRender(); },
+      steps: [
+        { t: '看清物重：G = mg = <b>50 N</b>', c: () => Math.abs(mechCalc().G - 50) < 0.01 },
+        { t: '把物体匀速提升到 <b>2 m</b> 高处', c: () => !!M.act.lift && Math.abs(mechCalc().W - 100) < 0.05 },
+        { t: '记录数据：W = Gh = 50 N × 2 m = <b>100 J</b>', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '功率表示做功快慢', tag: '八年级下 · 功和机械能', desc: '同样做 100 J 的功，用 4 s 完成是 25 W，用 10 s 完成只有 10 W——功率比的是快慢。',
+      build() { mechPick('work', { m: 5, h: 2, t: 4 }); mechRender(); },
+      steps: [
+        { t: '提升 2 m 用时 <b>4 s</b>：P = 100 J ÷ 4 s = <b>25 W</b>', c: () => !!M.act.lift && Math.abs(mechCalc().P - 25) < 0.1 },
+        { t: '把时间调到 <b>10 s</b>：功率降到 <b>10 W</b>', c: () => M.p.t >= 9.9 && Math.abs(mechCalc().P - 10) < 0.1 },
+        { t: '记录两组数据：做功相同，用时越短功率越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '动能与速度有关', tag: '八年级下 · 功和机械能', desc: '同一小球从 0.4 m 与 1.6 m 处滚下，到底速度 2.83 m/s 与 5.66 m/s，动能与 v² 成正比。',
+      build() { mechPick('energy', { m: 1, h: 0.4, loss: 0 }); mechRender(); },
+      steps: [
+        { t: 'm = 1 kg、h = <b>0.4 m</b>：释放后 v = <b>2.83 m/s</b>', c: () => !!M.act.release && Math.abs(mechCalc().v - 2.83) < 0.02 },
+        { t: '把起始高度调到 <b>1.6 m</b>：v 升到 <b>5.66 m/s</b>，Ek 从 4 J 变 16 J', c: () => M.p.h >= 1.55 && Math.abs(mechCalc().v - 5.66) < 0.03 },
+        { t: '记录数据：质量不变时，速度越大动能越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '动能与质量有关', tag: '八年级下 · 功和机械能', desc: '同样从 0.8 m 高处滚下，质量从 1 kg 增到 3 kg，动能从 8 J 增到 24 J，到底速度不变。',
+      build() { mechPick('energy', { m: 1, h: 0.8, loss: 0 }); mechRender(); },
+      steps: [
+        { t: '1 kg 小球：Ep = Ek = <b>8 J</b>，v = 4 m/s', c: () => !!M.act.release && Math.abs(mechCalc().Ek - 8) < 0.05 },
+        { t: '把质量调到 <b>3 kg</b>：Ek = <b>24 J</b>，v 仍是 4 m/s', c: () => M.p.m >= 2.9 && Math.abs(mechCalc().Ek - 24) < 0.1 && Math.abs(mechCalc().v - 4) < 0.02 },
+        { t: '记录数据：同一高度，质量越大动能越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '重力势能与高度有关', tag: '八年级下 · 功和机械能', desc: '同一小球，高度 0.4 m 时 Ep = 4 J，1.6 m 时 Ep = 16 J。',
+      build() { mechPick('energy', { m: 1, h: 0.4, loss: 0 }); mechRender(); },
+      steps: [
+        { t: 'h = <b>0.4 m</b>：Ep = mgh = <b>4 J</b>', c: () => Math.abs(mechCalc().Ep - 4) < 0.05 },
+        { t: '把高度调到 <b>1.6 m</b>：Ep = <b>16 J</b>', c: () => M.p.h >= 1.55 && Math.abs(mechCalc().Ep - 16) < 0.1 },
+        { t: '记录数据：质量不变时，高度越高重力势能越大', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '机械能守恒与阻力损失', tag: '八年级下 · 功和机械能', desc: '无阻力时 Ep 全部转成 Ek；设 30% 阻力损失后，Ep = 8 J 只剩 Ek = 5.6 J，速度从 4 m/s 降到 3.35 m/s。',
+      build() { mechPick('energy', { m: 1, h: 0.8, loss: 0 }); mechRender(); },
+      steps: [
+        { t: '阻力损失 <b>0%</b>：Ep = Ek = 8 J，v = <b>4 m/s</b>（机械能守恒）', c: () => !!M.act.release && Math.abs(mechCalc().v - 4) < 0.02 },
+        { t: '把阻力损失调到 <b>30%</b>：Ek 只剩 <b>5.6 J</b>，v = 3.35 m/s', c: () => M.p.loss >= 25 && Math.abs(mechCalc().Ek - 5.6) < 0.15 },
+        { t: '记录数据：有摩擦或空气阻力时机械能减少', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '连通器液面相平', tag: '八年级下 · 压强', desc: '粗细不同的三个容器底部连通，静止后液面总在同一水平面上。',
+      build() { mechPick('connect', { rho: 1, h: 0.3 }); mechRender(); },
+      steps: [
+        { t: '向左侧容器倒水，看水在连通管里流动', c: () => !!M.act.pour },
+        { t: '静置：三个容器液面<strong>相平</strong>（红色虚线）', c: () => !!M.act.settle },
+        { t: '记录读数：各容器底部压强都是 ρgh = <b>3 kPa</b>', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '连通器底部压强与液面高度', tag: '八年级下 · 压强', desc: '把液面从 0.1 m 抬到 0.4 m，底部压强从 1 kPa 增到 4 kPa，与容器粗细无关。',
+      build() { mechPick('connect', { rho: 1, h: 0.1 }); mechRender(); },
+      steps: [
+        { t: '液面高 0.1 m：底部压强 <b>1 kPa</b>', c: () => !!M.act.settle && Math.abs(mechCalc().kPa - 1) < 0.05 },
+        { t: '把液面抬到 <b>0.4 m</b>：压强 <b>4 kPa</b>', c: () => M.p.h >= 0.35 && Math.abs(mechCalc().kPa - 4) < 0.1 },
+        { t: '记录数据：同一液体，底部压强只由液面高度决定', c: () => M.rows.length >= 2 }
+      ]
     }
   ]
 };

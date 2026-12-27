@@ -43,7 +43,7 @@ check('页面启动', !!ver, ver);
 const api = await ev('[!!NB.api.mechCalc,!!NB.api.mechPick,!!NB.api.MECH,!!NB.api.buildMechUI,!!NB.api.mechCSV]');
 check('力学 API 已挂载', Array.isArray(api) && api.every(Boolean), JSON.stringify(api));
 const models8 = await ev('Object.keys(NB.api.MECH)');
-check('8 个力学模型', Array.isArray(models8) && models8.length === 8, JSON.stringify(models8));
+check('力学模型 ≥8 个', Array.isArray(models8) && models8.length >= 8, JSON.stringify(models8));
 
 /* 2. 切到力学视图 */
 await ev("[...document.querySelectorAll('.tab')].find(t=>(t.dataset.view||'')==='mech').click(); 1");
@@ -101,10 +101,10 @@ check('数据表渲染新模型读数', rec && rec.html > 150);
 
 /* 8. 模板 / 闯关 / 题库 */
 const cat = await ev("({mech:(NB.catalog.mech||[]).length, phy:(NB.catalog.phy||[]).length, chem:(NB.catalog.chem||[]).length})");
-check('力学模板 17 个', cat && cat.mech === 17, JSON.stringify(cat));
+check('力学模板 ≥17 个', cat && cat.mech >= 17, JSON.stringify(cat));
 const qs = await ev("({mech:(NB.api.QUESTS.mech||[]).length, bank:NB.api.qzCount?NB.api.qzCount():null})");
-check('力学闯关 5 关', qs && qs.mech === 5, JSON.stringify(qs));
-check('题库 218 道', qs && qs.bank === 218, qs && qs.bank);
+check('力学闯关 ≥5 关', qs && qs.mech >= 5, JSON.stringify(qs));
+check('题库 ≥218 道', qs && qs.bank >= 218, qs && qs.bank);
 const draw = await ev("(function(){NB.api.qsOpen('mech');const lv=NB.api.QUESTS.mech.find(q=>q.id==='m5');const one=NB.api.qsDraw('mech',lv);"
   + "return {n:one.length, subs:[...new Set(one.map(q=>q.sub))], chs:[...new Set(one.map(q=>q.ch))]};})()");
 check('压强关能抽到力学题', draw && draw.n > 0 && draw.subs.length === 1 && draw.subs[0] === 'mech', JSON.stringify(draw));

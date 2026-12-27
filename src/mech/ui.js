@@ -26,6 +26,9 @@ export function mechStatus(txt) {
   if (M.model === 'incline' && M.act.pull) extra = c.pullable ? ' · η = ' + c.eta + '%' : ' · 拉不动（F < mg·h/L）';
   if (M.model === 'pressure' && M.act.press) extra = ' · p = ' + c.kPa + ' kPa';
   if (M.model === 'liquid' && M.act.lower) extra = ' · p = ' + c.kPa + ' kPa';
+  if (M.model === 'work' && M.act.lift) extra = ' · W = ' + c.W + ' J · P = ' + c.P + ' W';
+  if (M.model === 'energy' && M.act.release) extra = ' · v = ' + c.v + ' m/s';
+  if (M.model === 'connect' && M.act.settle) extra = ' · 液面相平';
   el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
 }
 function mechRenderReads() {
@@ -95,7 +98,10 @@ function rowText(r) {
   if (r.model === 'friction') return 'N=' + r.N + 'N · f=' + r.f + 'N · 示数 ' + r.F + 'N';
   if (r.model === 'incline') return 'h=' + r.h + 'm · L=' + r.L + 'm · W有=' + r.Wh + 'J · W总=' + r.Wt + 'J · η=' + r.eta + '%';
   if (r.model === 'pressure') return 'F=' + r.N + 'N · S=' + r.S + 'cm² · p=' + r.p + 'kPa';
-  return 'ρ=' + r.rho + 'g/cm³ · h=' + r.h + 'm · p=' + r.p + 'kPa';
+  if (r.model === 'liquid') return 'ρ=' + r.rho + 'g/cm³ · h=' + r.h + 'm · p=' + r.p + 'kPa';
+  if (r.model === 'work') return 'W=' + r.W + 'J · P=' + r.P + 'W · t=' + r.t + 's';
+  if (r.model === 'energy') return 'Ep=' + r.Ep + 'J · Ek=' + r.Ek + 'J · v=' + r.v + 'm/s';
+  return '各容器液面 h=' + r.h + 'm · p=' + r.p + 'kPa';
 }
 
 /* 模型切换（顶部分类按钮 + 实验库入口都走这里） */

@@ -1434,7 +1434,7 @@ input[type=range]{height:34px}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-153650</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-154701</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -10917,6 +10917,46 @@ const MECH = {
       { id: 'side', label: '转动探头朝向' },
       { id: 'rec', label: '记录读数', rec: true }
     ]
+  },
+  /* ---------- v5.86 第三批：功和功率 / 机械能 / 连通器 ---------- */
+  work: {
+    name: '功和功率', tag: '八年级下 · 功和机械能',
+    desc: '把物体匀速提升 h：W = Gh，用时 t 越短功率越大，P = W/t。',
+    params: [
+      { k: 'm', label: '物体质量', unit: 'kg', min: 1, max: 20, step: 1, def: 5 },
+      { k: 'h', label: '提升高度 h', unit: 'm', min: 0.5, max: 5, step: 0.5, def: 2 },
+      { k: 't', label: '所用时间 t', unit: 's', min: 0.5, max: 20, step: 0.5, def: 4 }
+    ],
+    ops: [
+      { id: 'lift', label: '匀速提升物体' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  energy: {
+    name: '机械能', tag: '八年级下 · 功和机械能',
+    desc: '小球从高处滚下：重力势能 Ep = mgh 转成动能 Ek = ½mv²，有阻力时机械能减少。',
+    params: [
+      { k: 'm', label: '小球质量', unit: 'kg', min: 0.2, max: 3, step: 0.2, def: 1 },
+      { k: 'h', label: '起始高度 h', unit: 'm', min: 0.2, max: 1.6, step: 0.1, def: 0.8 },
+      { k: 'loss', label: '阻力损失比例', unit: '%', min: 0, max: 60, step: 5, def: 0 }
+    ],
+    ops: [
+      { id: 'release', label: '释放小球' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  connect: {
+    name: '连通器', tag: '八年级下 · 压强',
+    desc: '三个粗细、形状不同的容器底部连通，静止时各容器液面总在同一水平面上。',
+    params: [
+      { k: 'rho', label: '液体密度', unit: 'g/cm³', min: 0.8, max: 1.4, step: 0.1, def: 1 },
+      { k: 'h', label: '液面高度 h', unit: 'm', min: 0.1, max: 0.5, step: 0.05, def: 0.3 }
+    ],
+    ops: [
+      { id: 'pour', label: '向左侧容器倒水' },
+      { id: 'settle', label: '静止后看各液面' },
+      { id: 'rec', label: '记录读数', rec: true }
+    ]
   }
 };
 
@@ -11026,6 +11066,22 @@ function mechCalc() {
     const pa = rho * G0 * h;
     return { rho: r2(p.rho), h: r2(h), p: Math.round(pa), kPa: r2(pa / 1000), side: a.side ? 1 : 0 };
   }
+  if (m === 'work') {
+    const G = (p.m || 0) * G0, h = p.h || 0, t = Math.max(0.1, p.t || 1);
+    const W = G * h, P = W / t;
+    return { G: r2(G), h: r2(h), t: r2(t), W: r2(W), P: r2(P), kW: r2(P / 1000) };
+  }
+  if (m === 'energy') {
+    const m0 = p.m || 0, h = p.h || 0, loss = (p.loss || 0) / 100;
+    const Ep = m0 * G0 * h;                       /* 起始重力势能 */
+    const Ek = Ep * (1 - loss);                   /* 到底部的动能（含阻力损失） */
+    const v = Math.sqrt(2 * Ek / Math.max(0.01, m0));
+    const lost = Ep - Ek;
+    return { m: r2(m0), h: r2(h), Ep: r2(Ep), Ek: r2(Ek), lost: r2(lost), v: r2(v), lossPct: r2(p.loss || 0) };
+  }
+  /* connect */
+  const rhoC = (p.rho || 1) * 1000, hC = p.h || 0;
+  return { rho: r2(p.rho), h: r2(hC), p: Math.round(rhoC * G0 * hC), kPa: r2(rhoC * G0 * hC / 1000), settled: !!a.settle };
   return {};
 }
 
@@ -11078,6 +11134,21 @@ function readout2(c, m) {
     { label: '深度 h', v: c.h, u: 'm' },
     { label: '压强 p = ρgh', v: c.kPa, u: 'kPa', hi: true }
   ];
+  if (m === 'work') return [
+    { label: '物重 G = mg', v: c.G, u: 'N' },
+    { label: '做功 W = Gh', v: c.W, u: 'J' },
+    { label: '功率 P = W/t', v: c.P, u: 'W', hi: true }
+  ];
+  if (m === 'energy') return [
+    { label: '重力势能 Ep', v: c.Ep, u: 'J' },
+    { label: '到底动能 Ek', v: c.Ek, u: 'J' },
+    { label: '到底速度 v', v: c.v, u: 'm/s', hi: true }
+  ];
+  if (m === 'connect') return [
+    { label: '液体密度 ρ', v: c.rho, u: 'g/cm³' },
+    { label: '各容器液面高 h', v: c.h, u: 'm' },
+    { label: '底部压强 p = ρgh', v: c.kPa, u: 'kPa', hi: true }
+  ];
   return null;
 }
 
@@ -11092,7 +11163,10 @@ function mechRecord() {
   else if (m === 'friction') Object.assign(row, { m: M.p.m, mu: M.p.mu, N: c.N, f: c.f, F: c.shown });
   else if (m === 'incline') Object.assign(row, { m: M.p.m, h: c.h, L: c.L, F: c.F, Wh: c.Wh, Wt: c.Wt, eta: c.eta, slope: c.slope });
   else if (m === 'pressure') Object.assign(row, { m: M.p.m, N: c.N, S: c.S, p: c.kPa });
-  else Object.assign(row, { rho: c.rho, h: c.h, p: c.kPa, side: c.side });
+  else if (m === 'liquid') Object.assign(row, { rho: c.rho, h: c.h, p: c.kPa, side: c.side });
+  else if (m === 'work') Object.assign(row, { m: M.p.m, h: c.h, t: c.t, G: c.G, W: c.W, P: c.P });
+  else if (m === 'energy') Object.assign(row, { m: c.m, h: c.h, Ep: c.Ep, Ek: c.Ek, v: c.v, lost: c.lost });
+  else Object.assign(row, { rho: c.rho, h: c.h, p: c.kPa });
   M.rows.push(row);
   if (M.rows.length > 30) M.rows.shift();
   RENDER();
@@ -11112,7 +11186,10 @@ function mechCSV() {
     else if (r.model === 'friction') { ps = 'm=' + r.m + 'kg,μ=' + r.mu; rs = 'N=' + r.N + 'N,f=' + r.f + 'N,示数=' + r.F + 'N'; }
     else if (r.model === 'incline') { ps = 'm=' + r.m + 'kg,h=' + r.h + 'm,L=' + r.L + 'm,F=' + r.F + 'N'; rs = 'W有=' + r.Wh + 'J,W总=' + r.Wt + 'J,η=' + r.eta + '%'; }
     else if (r.model === 'pressure') { ps = 'm=' + r.m + 'kg,S=' + r.S + 'cm²'; rs = 'F=' + r.N + 'N,p=' + r.p + 'kPa'; }
-    else { ps = 'ρ=' + r.rho + 'g/cm³,h=' + r.h + 'm'; rs = 'p=' + r.p + 'kPa'; }
+    else if (r.model === 'liquid') { ps = 'ρ=' + r.rho + 'g/cm³,h=' + r.h + 'm'; rs = 'p=' + r.p + 'kPa'; }
+    else if (r.model === 'work') { ps = 'm=' + r.m + 'kg,h=' + r.h + 'm,t=' + r.t + 's'; rs = 'W=' + r.W + 'J,P=' + r.P + 'W'; }
+    else if (r.model === 'energy') { ps = 'm=' + r.m + 'kg,h=' + r.h + 'm'; rs = 'Ep=' + r.Ep + 'J,Ek=' + r.Ek + 'J,v=' + r.v + 'm/s'; }
+    else { ps = 'ρ=' + r.rho + 'g/cm³,h=' + r.h + 'm'; rs = '各容器液面 ' + r.h + 'm,p=' + r.p + 'kPa'; }
     return [i + 1, r.name, ps, rs];
   });
   return [head].concat(lines).map(a => a.join(',')).join('\n');
@@ -11398,6 +11475,125 @@ function liquidScene(c) {
   return s;
 }
 
+/* ---------- v5.86 场景：功和功率 / 机械能 / 连通器 ---------- */
+function workScene(c) {
+  const groundY = 440, topY = 170, bx = 360;
+  const done = !!M.act.lift;
+  const boxY = done ? topY - 46 : groundY - 46;
+  let s = `<line x1="60" y1="${groundY}" x2="560" y2="${groundY}" stroke="#8aa6bf" stroke-width="3"/>`;
+  /* 高度标尺 + 目标高度虚线 */
+  s += `<line x1="120" y1="${groundY}" x2="120" y2="${topY}" stroke="#94aec7" stroke-dasharray="4 3"/>`;
+  s += `<line x1="112" y1="${topY}" x2="430" y2="${topY}" stroke="#e05555" stroke-dasharray="5 4"/>`;
+  s += `<text x="118" y="${topY - 8}" font-size="11" fill="#e05555">目标高度</text>`;
+  s += `<text x="126" y="${(groundY + topY) / 2}" font-size="11.5" fill="#5c7288">h = ${c.h} m</text>`;
+  /* 物体 */
+  s += `<rect x="${bx - 34}" y="${boxY}" width="68" height="46" rx="5" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.8"/>`;
+  s += `<text x="${bx}" y="${boxY + 28}" text-anchor="middle" font-size="12" fill="#5b4630">${M.p.m} kg</text>`;
+  if (done) {
+    s += ARROW(bx, boxY - 8, bx, boxY - 56, '#2f6fed');
+    s += `<text x="${bx + 12}" y="${boxY - 24}" font-size="11" fill="#2f6fed">F = G = ${c.G} N</text>`;
+    s += `<text x="${bx + 26}" y="${boxY + 74}" font-size="11" fill="#7b8ba4">用时 ${c.t} s</text>`;
+  } else {
+    s += `<text x="${bx}" y="${boxY - 14}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「匀速提升物体」</text>`;
+  }
+  /* 右下：W 与 P 两个读数块 */
+  const rx = 430, ry = 250;
+  s += `<rect x="${rx}" y="${ry}" width="120" height="52" rx="8" fill="#eef4fb" stroke="#9fc2ea"/>`;
+  s += `<text x="${rx + 60}" y="${ry + 22}" text-anchor="middle" font-size="11" fill="#5c7288">做功 W = Gh</text>`;
+  s += `<text x="${rx + 60}" y="${ry + 42}" text-anchor="middle" font-size="15" fill="#2f6fed">${c.W} J</text>`;
+  s += `<rect x="${rx}" y="${ry + 64}" width="120" height="52" rx="8" fill="#eef9f0" stroke="#7fc98f"/>`;
+  s += `<text x="${rx + 60}" y="${ry + 86}" text-anchor="middle" font-size="11" fill="#4f7a5c">功率 P = W/t</text>`;
+  s += `<text x="${rx + 60}" y="${ry + 106}" text-anchor="middle" font-size="15" fill="#1f9d55">${c.P} W</text>`;
+  s += `<text x="310" y="${groundY + 40}" text-anchor="middle" font-size="12" fill="#566a86">` +
+    (done ? ('提升 ' + c.h + ' m：W = ' + c.G + '×' + c.h + ' = ' + c.W + ' J，P = ' + c.W + '÷' + c.t + ' = ' + c.P + ' W')
+      : '做功要有力、还要在力的方向上移动距离') + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">W = Fs；P = W/t，功率表示做功快慢</text>`;
+  return s;
+}
+
+function energyScene(c) {
+  const bx = 100, by = 400, base = 240;
+  const ratio = Math.max(0.15, Math.min(0.85, (c.h || 0.8) / 1.6));
+  const topY = by - base * ratio;
+  const done = !!M.act.release;
+  let s = `<polygon points="${bx},${by} ${bx + base},${by} ${bx},${topY}" fill="#dfe9f4" stroke="#7fa8c9" stroke-width="2"/>`;
+  s += `<line x1="${bx - 30}" y1="${by}" x2="${bx + base + 70}" y2="${by}" stroke="#8aa6bf" stroke-width="3"/>`;
+  s += `<line x1="${bx - 16}" y1="${by}" x2="${bx - 16}" y2="${topY}" stroke="#94aec7" stroke-dasharray="4 3"/>`;
+  s += `<text x="${bx - 22}" y="${(by + topY) / 2}" text-anchor="end" font-size="11" fill="#5c7288">h = ${c.h} m</text>`;
+  /* 小球：起始在顶端，释放后滚到地面右端 */
+  const ballR = 13;
+  const cx2 = done ? bx + base + 34 : bx + 16;
+  const cy2 = done ? by - ballR : topY - ballR + 2;
+  s += `<circle cx="${cx2}" cy="${cy2}" r="${ballR}" fill="#e8a13a" stroke="#b9772a" stroke-width="1.6"/>`;
+  s += `<text x="${cx2}" y="${cy2 + 4}" text-anchor="middle" font-size="10" fill="#7a4d12">m</text>`;
+  if (done) {
+    s += ARROW(cx2 + ballR + 4, cy2, cx2 + ballR + 40, cy2, '#2f6fed');
+    s += `<text x="${cx2 - 6}" y="${cy2 - 22}" font-size="11" fill="#2f6fed">v = ${c.v} m/s</text>`;
+  }
+  /* 能量柱：Ep（蓝）与 Ek（绿） */
+  const barX = 470, barBase = 390, barMax = 140;
+  const maxE = Math.max(c.Ep, 0.001);
+  const hh = v => Math.max(3, v / maxE * barMax);
+  s += `<line x1="${barX - 8}" y1="${barBase}" x2="${barX + 96}" y2="${barBase}" stroke="#c9d8e6"/>`;
+  const epNow = done ? 0 : c.Ep, ekNow = done ? c.Ek : 0;
+  s += `<rect x="${barX}" y="${barBase - hh(epNow)}" width="34" height="${hh(epNow)}" fill="#9fc2ea" stroke="#3f7fd0"/>`;
+  s += `<text x="${barX + 17}" y="${barBase + 16}" text-anchor="middle" font-size="10.5" fill="#3f7fd0">Ep</text>`;
+  s += `<rect x="${barX + 52}" y="${barBase - hh(ekNow)}" width="34" height="${hh(ekNow)}" fill="#7fc98f" stroke="#3f9d5a"/>`;
+  s += `<text x="${barX + 69}" y="${barBase + 16}" text-anchor="middle" font-size="10.5" fill="#3f9d5a">Ek</text>`;
+  s += `<text x="${barX + 43}" y="${barBase - barMax - 14}" text-anchor="middle" font-size="11" fill="#5c7288">` +
+    (done ? 'Ek = ' + c.Ek + ' J' : 'Ep = ' + c.Ep + ' J') + '</text>';
+  s += `<text x="${bx + base / 2 - 30}" y="${by + 42}" text-anchor="middle" font-size="12" fill="${done ? (c.lost > 0 ? '#c47f00' : '#1f9d55') : '#9aa8bc'}">` +
+    (done
+      ? (c.lost > 0
+        ? ('有阻力：损失 ' + c.lost + ' J，机械能不守恒（Ek = ' + c.Ek + ' J）')
+        : ('无阻力：Ep 全部转成 Ek，机械能守恒（½mv² = mgh）'))
+      : '点右侧「释放小球」') + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">Ep = mgh；Ek = ½mv²；只有动能与势能相互转化时机械能守恒</text>`;
+  return s;
+}
+
+function connectScene(c) {
+  /* 三个粗细不同、高低不同的容器，底部用一根横管连通 */
+  const baseY = 430, pipeTop = 400;
+  const cups = [
+    { x: 130, w: 74, top: 140 },
+    { x: 250, w: 110, top: 120 },
+    { x: 410, w: 56, top: 150 }
+  ];
+  const pipeX = cups[0].x + 8, pipeW = cups[2].x + cups[2].w - 8 - pipeX;
+  const levelH = Math.min(200, 40 + (c.h || 0.3) * 400);
+  const lvY = baseY - 24 - levelH;
+  const filled = !!M.act.pour, same = !!M.act.settle;
+  let s = '';
+  /* 管与容器外壳（先画外框，再灌液体） */
+  s += `<rect x="${pipeX}" y="${pipeTop}" width="${pipeW}" height="${baseY - pipeTop}" fill="#ffffff" stroke="#7fa8c9" stroke-width="2"/>`;
+  cups.forEach(cp => {
+    s += `<rect x="${cp.x}" y="${cp.top}" width="${cp.w}" height="${baseY - cp.top}" rx="4" fill="#ffffff" stroke="#7fa8c9" stroke-width="2"/>`;
+  });
+  if (filled) {
+    /* 液面：静止时三容器同高；未静止时左高右低，示意仍在流动 */
+    cups.forEach((cp, i) => {
+      const yTop = same ? lvY : Math.max(cp.top + 6, lvY - 26 + i * 26);
+      s += `<rect x="${cp.x + 2}" y="${yTop}" width="${cp.w - 4}" height="${baseY - yTop - 2}" fill="#a9d6f0"/>`;
+      s += `<line x1="${cp.x + 2}" y1="${yTop}" x2="${cp.x + cp.w - 2}" y2="${yTop}" stroke="#5d9dc4" stroke-width="2"/>`;
+    });
+    const pipeLvY = same ? lvY : lvY + 40;
+    s += `<rect x="${pipeX + 2}" y="${Math.max(pipeTop + 2, pipeLvY)}" width="${pipeW - 4}" height="${baseY - Math.max(pipeTop + 2, pipeLvY) - 2}" fill="#a9d6f0"/>`;
+    if (same) {
+      s += `<line x1="${cups[0].x - 30}" y1="${lvY}" x2="${cups[2].x + cups[2].w + 30}" y2="${lvY}" stroke="#e05555" stroke-dasharray="6 4" stroke-width="1.6"/>`;
+      s += `<text x="${cups[0].x - 34}" y="${lvY + 4}" text-anchor="end" font-size="11" fill="#e05555">同一水平面</text>`;
+      s += `<text x="${cups[1].x + cups[1].w / 2}" y="${lvY - 12}" text-anchor="middle" font-size="11" fill="#4d7f9e">h = ${c.h} m</text>`;
+    }
+  }
+  s += `<text x="310" y="${baseY + 54}" text-anchor="middle" font-size="12" fill="${same ? '#1f9d55' : (filled ? '#c47f00' : '#9aa8bc')}">` +
+    (!filled ? '点右侧「向左侧容器倒水」'
+      : (same
+        ? ('静止后三个容器液面总相平：底部压强都是 ρgh = ' + c.kPa + ' kPa')
+        : '水还在流动，各容器液面尚未稳定')) + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">连通器：同种液体、静止时各容器液面相平（茶壶、锅炉水位计、船闸）</text>`;
+  return s;
+}
+
 function mechSVG() {
   const c = mechCalc();
   const scene = M.model === 'hook' ? hookScene(c)
@@ -11407,7 +11603,10 @@ function mechSVG() {
           : M.model === 'friction' ? frictionScene(c)
             : M.model === 'incline' ? inclineScene(c)
               : M.model === 'pressure' ? pressureScene(c)
-                : liquidScene(c);
+                : M.model === 'liquid' ? liquidScene(c)
+                  : M.model === 'work' ? workScene(c)
+                    : M.model === 'energy' ? energyScene(c)
+                      : connectScene(c);
   return `<rect x="0" y="0" width="620" height="520" fill="none"/>` + scene;
 }
 
@@ -11439,6 +11638,9 @@ function mechStatus(txt) {
   if (M.model === 'incline' && M.act.pull) extra = c.pullable ? ' · η = ' + c.eta + '%' : ' · 拉不动（F < mg·h/L）';
   if (M.model === 'pressure' && M.act.press) extra = ' · p = ' + c.kPa + ' kPa';
   if (M.model === 'liquid' && M.act.lower) extra = ' · p = ' + c.kPa + ' kPa';
+  if (M.model === 'work' && M.act.lift) extra = ' · W = ' + c.W + ' J · P = ' + c.P + ' W';
+  if (M.model === 'energy' && M.act.release) extra = ' · v = ' + c.v + ' m/s';
+  if (M.model === 'connect' && M.act.settle) extra = ' · 液面相平';
   el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
 }
 function mechRenderReads() {
@@ -11508,7 +11710,10 @@ function rowText(r) {
   if (r.model === 'friction') return 'N=' + r.N + 'N · f=' + r.f + 'N · 示数 ' + r.F + 'N';
   if (r.model === 'incline') return 'h=' + r.h + 'm · L=' + r.L + 'm · W有=' + r.Wh + 'J · W总=' + r.Wt + 'J · η=' + r.eta + '%';
   if (r.model === 'pressure') return 'F=' + r.N + 'N · S=' + r.S + 'cm² · p=' + r.p + 'kPa';
-  return 'ρ=' + r.rho + 'g/cm³ · h=' + r.h + 'm · p=' + r.p + 'kPa';
+  if (r.model === 'liquid') return 'ρ=' + r.rho + 'g/cm³ · h=' + r.h + 'm · p=' + r.p + 'kPa';
+  if (r.model === 'work') return 'W=' + r.W + 'J · P=' + r.P + 'W · t=' + r.t + 's';
+  if (r.model === 'energy') return 'Ep=' + r.Ep + 'J · Ek=' + r.Ek + 'J · v=' + r.v + 'm/s';
+  return '各容器液面 h=' + r.h + 'm · p=' + r.p + 'kPa';
 }
 
 /* 模型切换（顶部分类按钮 + 实验库入口都走这里） */
@@ -14653,6 +14858,79 @@ const EXPS = {
         { t: '把探头放入液体，读出 p = <b>3.6 kPa</b>', c: () => !!M.act.lower && Math.abs(mechCalc().kPa - 3.6) < 0.1 },
         { t: '与理论值 ρgh 对比，误差为零，记录数据', c: () => M.rows.length >= 1 }
       ]
+    },
+    /* ---------- v5.86 力学第三批：功和功率 / 机械能 / 连通器 ---------- */
+    {
+      name: '功的计算 W = Gh', tag: '八年级下 · 功和机械能', desc: '5 kg 的物体被匀速提升 2 m：拉力等于重力，做功 W = Gh = 100 J。',
+      build() { mechPick('work', { m: 5, h: 2, t: 4 }); mechRender(); },
+      steps: [
+        { t: '看清物重：G = mg = <b>50 N</b>', c: () => Math.abs(mechCalc().G - 50) < 0.01 },
+        { t: '把物体匀速提升到 <b>2 m</b> 高处', c: () => !!M.act.lift && Math.abs(mechCalc().W - 100) < 0.05 },
+        { t: '记录数据：W = Gh = 50 N × 2 m = <b>100 J</b>', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '功率表示做功快慢', tag: '八年级下 · 功和机械能', desc: '同样做 100 J 的功，用 4 s 完成是 25 W，用 10 s 完成只有 10 W——功率比的是快慢。',
+      build() { mechPick('work', { m: 5, h: 2, t: 4 }); mechRender(); },
+      steps: [
+        { t: '提升 2 m 用时 <b>4 s</b>：P = 100 J ÷ 4 s = <b>25 W</b>', c: () => !!M.act.lift && Math.abs(mechCalc().P - 25) < 0.1 },
+        { t: '把时间调到 <b>10 s</b>：功率降到 <b>10 W</b>', c: () => M.p.t >= 9.9 && Math.abs(mechCalc().P - 10) < 0.1 },
+        { t: '记录两组数据：做功相同，用时越短功率越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '动能与速度有关', tag: '八年级下 · 功和机械能', desc: '同一小球从 0.4 m 与 1.6 m 处滚下，到底速度 2.83 m/s 与 5.66 m/s，动能与 v² 成正比。',
+      build() { mechPick('energy', { m: 1, h: 0.4, loss: 0 }); mechRender(); },
+      steps: [
+        { t: 'm = 1 kg、h = <b>0.4 m</b>：释放后 v = <b>2.83 m/s</b>', c: () => !!M.act.release && Math.abs(mechCalc().v - 2.83) < 0.02 },
+        { t: '把起始高度调到 <b>1.6 m</b>：v 升到 <b>5.66 m/s</b>，Ek 从 4 J 变 16 J', c: () => M.p.h >= 1.55 && Math.abs(mechCalc().v - 5.66) < 0.03 },
+        { t: '记录数据：质量不变时，速度越大动能越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '动能与质量有关', tag: '八年级下 · 功和机械能', desc: '同样从 0.8 m 高处滚下，质量从 1 kg 增到 3 kg，动能从 8 J 增到 24 J，到底速度不变。',
+      build() { mechPick('energy', { m: 1, h: 0.8, loss: 0 }); mechRender(); },
+      steps: [
+        { t: '1 kg 小球：Ep = Ek = <b>8 J</b>，v = 4 m/s', c: () => !!M.act.release && Math.abs(mechCalc().Ek - 8) < 0.05 },
+        { t: '把质量调到 <b>3 kg</b>：Ek = <b>24 J</b>，v 仍是 4 m/s', c: () => M.p.m >= 2.9 && Math.abs(mechCalc().Ek - 24) < 0.1 && Math.abs(mechCalc().v - 4) < 0.02 },
+        { t: '记录数据：同一高度，质量越大动能越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '重力势能与高度有关', tag: '八年级下 · 功和机械能', desc: '同一小球，高度 0.4 m 时 Ep = 4 J，1.6 m 时 Ep = 16 J。',
+      build() { mechPick('energy', { m: 1, h: 0.4, loss: 0 }); mechRender(); },
+      steps: [
+        { t: 'h = <b>0.4 m</b>：Ep = mgh = <b>4 J</b>', c: () => Math.abs(mechCalc().Ep - 4) < 0.05 },
+        { t: '把高度调到 <b>1.6 m</b>：Ep = <b>16 J</b>', c: () => M.p.h >= 1.55 && Math.abs(mechCalc().Ep - 16) < 0.1 },
+        { t: '记录数据：质量不变时，高度越高重力势能越大', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '机械能守恒与阻力损失', tag: '八年级下 · 功和机械能', desc: '无阻力时 Ep 全部转成 Ek；设 30% 阻力损失后，Ep = 8 J 只剩 Ek = 5.6 J，速度从 4 m/s 降到 3.35 m/s。',
+      build() { mechPick('energy', { m: 1, h: 0.8, loss: 0 }); mechRender(); },
+      steps: [
+        { t: '阻力损失 <b>0%</b>：Ep = Ek = 8 J，v = <b>4 m/s</b>（机械能守恒）', c: () => !!M.act.release && Math.abs(mechCalc().v - 4) < 0.02 },
+        { t: '把阻力损失调到 <b>30%</b>：Ek 只剩 <b>5.6 J</b>，v = 3.35 m/s', c: () => M.p.loss >= 25 && Math.abs(mechCalc().Ek - 5.6) < 0.15 },
+        { t: '记录数据：有摩擦或空气阻力时机械能减少', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '连通器液面相平', tag: '八年级下 · 压强', desc: '粗细不同的三个容器底部连通，静止后液面总在同一水平面上。',
+      build() { mechPick('connect', { rho: 1, h: 0.3 }); mechRender(); },
+      steps: [
+        { t: '向左侧容器倒水，看水在连通管里流动', c: () => !!M.act.pour },
+        { t: '静置：三个容器液面<strong>相平</strong>（红色虚线）', c: () => !!M.act.settle },
+        { t: '记录读数：各容器底部压强都是 ρgh = <b>3 kPa</b>', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '连通器底部压强与液面高度', tag: '八年级下 · 压强', desc: '把液面从 0.1 m 抬到 0.4 m，底部压强从 1 kPa 增到 4 kPa，与容器粗细无关。',
+      build() { mechPick('connect', { rho: 1, h: 0.1 }); mechRender(); },
+      steps: [
+        { t: '液面高 0.1 m：底部压强 <b>1 kPa</b>', c: () => !!M.act.settle && Math.abs(mechCalc().kPa - 1) < 0.05 },
+        { t: '把液面抬到 <b>0.4 m</b>：压强 <b>4 kPa</b>', c: () => M.p.h >= 0.35 && Math.abs(mechCalc().kPa - 4) < 0.1 },
+        { t: '记录数据：同一液体，底部压强只由液面高度决定', c: () => M.rows.length >= 2 }
+      ]
     }
   ]
 };
@@ -15495,7 +15773,16 @@ const QB = [
   { id: 'm17', sub: 'mech', grade: '初中', ch: '压强', type: 'choice', q: '关于压强 p = F/S，下列说法正确的是', opts: ['受力面积一定时，压力越大压强越大', '压力一定时，受力面积越大压强越大', '压强与压力、受力面积都无关', '压力越大压强一定越小'], a: 0, exp: '压强等于压力与受力面积之比：压力越大、面积越小，压强越大。所以刀要磨薄、书包带要做宽。' },
   { id: 'm18', sub: 'mech', grade: '初中', ch: '压强', type: 'judge', q: '物体放在水平面上时，它对水平面的压力大小等于它受到的重力。', a: true, exp: '放在水平面上且只受重力和支持力时，压力与重力大小相等（注意只有这种情形才相等，压在斜面上时压力小于重力）。' },
   { id: 'm19', sub: 'mech', grade: '初中', ch: '液体压强', type: 'choice', q: '液体内部某处的压强大小取决于', opts: ['液体的密度和该处的深度', '液体的多少和容器形状', '液体的体积和容器粗细', '液面受到的力'], a: 0, exp: 'p = ρgh：只与液体密度和深度有关，与容器形状、液体总量无关。同深度各方向压强相等。' },
-  { id: 'm20', sub: 'mech', grade: '初中', ch: '液体压强', type: 'choice', q: '水深 0.2 m 处的压强约为（ρ水 = 1.0×10³ kg/m³，g 取 10 N/kg）', opts: ['2×10³ Pa', '2×10² Pa', '2×10⁴ Pa', '2 Pa'], a: 0, exp: 'p = ρgh = 1.0×10³ × 10 × 0.2 = 2×10³ Pa = 2 kPa。' }
+  { id: 'm20', sub: 'mech', grade: '初中', ch: '液体压强', type: 'choice', q: '水深 0.2 m 处的压强约为（ρ水 = 1.0×10³ kg/m³，g 取 10 N/kg）', opts: ['2×10³ Pa', '2×10² Pa', '2×10⁴ Pa', '2 Pa'], a: 0, exp: 'p = ρgh = 1.0×10³ × 10 × 0.2 = 2×10³ Pa = 2 kPa。' },
+  /* ---------- v5.86 力学第三批：功和功率 / 机械能 / 连通器 ---------- */
+  { id: 'm21', sub: 'mech', grade: '初中', ch: '功和功率', type: 'choice', q: '下列情况中，人对物体做了功的是', opts: ['用力推着箱子在水平地面上前进', '用力搬石头但没搬动', '举着杠铃静止不动', '提着水桶在水平路面上匀速走'], a: 0, exp: '做功必须同时满足「有力」和「物体在力的方向上移动距离」。搬不动、举着不动都没有距离；提水桶时力竖直向上、移动方向水平，力的方向没有距离，所以不做功。' },
+  { id: 'm22', sub: 'mech', grade: '初中', ch: '功和功率', type: 'judge', q: '功率大的机械做功一定比功率小的多。', a: false, exp: '功率是做功的快慢 P = W/t，功率大只能说明单位时间内做功多；总功还要看做功时间，功率大但时间短，做的功可能更少。' },
+  { id: 'm23', sub: 'mech', grade: '初中', ch: '功和功率', type: 'choice', q: '把 50 N 的物体匀速提升 2 m 用了 4 s，功率是', opts: ['25 W', '100 W', '50 W', '10 W'], a: 0, exp: 'W = Gh = 50 × 2 = 100 J，P = W/t = 100 ÷ 4 = 25 W。' },
+  { id: 'm24', sub: 'mech', grade: '初中', ch: '机械能', type: 'choice', q: '关于动能，下列说法正确的是', opts: ['质量越大、速度越大，动能越大', '位置越高，动能越大', '速度不变时动能与质量无关', '动能只与速度有关'], a: 0, exp: 'Ek = ½mv²，与质量成正比、与速度的平方成正比；高度影响的是重力势能，不是动能。' },
+  { id: 'm25', sub: 'mech', grade: '初中', ch: '机械能', type: 'choice', q: '同一物体从更高处自由落下（不计空气阻力），落地时', opts: ['动能更大，落地速度更大', '动能不变', '落地速度不变', '重力势能更大'], a: 0, exp: '高度越大初势能 mgh 越大，下落中全部转成动能，½mv² = mgh，所以 v 更大、Ek 更大。' },
+  { id: 'm26', sub: 'mech', grade: '初中', ch: '机械能', type: 'judge', q: '小球在粗糙轨道上滚下，机械能会减少。', a: true, exp: '克服摩擦做功会把一部分机械能转成内能，所以机械能不守恒、总量减少；只有光滑（无阻力）情形才守恒。' },
+  { id: 'm27', sub: 'mech', grade: '初中', ch: '连通器', type: 'choice', q: '连通器里装同种液体且液体静止时，各容器中的液面', opts: ['总在同一水平面上', '细管中更高', '粗管中更高', '与容器形状有关'], a: 0, exp: '同种液体静止时，同一水平面上各点压强相等，所以各容器液面相平；粗细、形状都不影响。' },
+  { id: 'm28', sub: 'mech', grade: '初中', ch: '大气压', type: 'choice', q: '托里拆利实验测得大气压相当于 760 mm 高的水银柱，这个压强约为', opts: ['1.01×10⁵ Pa', '1.01×10³ Pa', '760 Pa', '1.01×10⁷ Pa'], a: 0, exp: 'p = ρ水银 gh = 13.6×10³ × 9.8 × 0.76 ≈ 1.01×10⁵ Pa，即一个标准大气压；换用水需约 10.3 m 高的水柱。' }
 ];
 
 /* ---------- 配平题并入题库（v5.70）：balance.js 的 24 道方程式配平，按系数向量判分 ---------- */
@@ -16534,6 +16821,27 @@ const QUESTS = {
       exps: ['压强与压力大小有关', '压强与受力面积有关', '液体压强与深度有关', '液体压强与液体密度有关', '液体压强公式 p = ρgh 验证'],
       quiz: ['压强', '液体压强'],
       tip: '固体：p = F/S，压力不一定等于重力；液体：p = ρgh，与容器形状、液体总量无关。'
+    },
+    {
+      id: 'm6', name: '功和功率', icon: '🏋️',
+      desc: '做功要有力和距离，功率比的是做功快慢。',
+      exps: ['功的计算 W = Gh', '功率表示做功快慢'],
+      quiz: ['功和功率'],
+      tip: 'W = Fs（力与距离同向才做功）；P = W/t，功率大只说明做功快，不代表做功多。'
+    },
+    {
+      id: 'm7', name: '机械能', icon: '🎢',
+      desc: '动能看质量与速度，势能看质量与高度，转化时机械能守恒或有损失。',
+      exps: ['动能与速度有关', '动能与质量有关', '重力势能与高度有关', '机械能守恒与阻力损失'],
+      quiz: ['机械能'],
+      tip: 'Ek = ½mv²（与速度的平方成正比），Ep = mgh；只有动能势能相互转化时机械能守恒，有摩擦则减少。'
+    },
+    {
+      id: 'm8', name: '连通器与大气压', icon: '🫖',
+      desc: '连通器静止时液面相平，底部压强只由液面高度决定。',
+      exps: ['连通器液面相平', '连通器底部压强与液面高度'],
+      quiz: ['连通器', '大气压'],
+      tip: '连通器条件是「同种液体、液体静止、上端开口」；茶壶、锅炉水位计、船闸都靠它工作。'
     }
   ]
 };
@@ -16906,7 +17214,10 @@ function rpData() {
     else if (r.model === 'friction') { ps = 'm = ' + r.m + ' kg，μ = ' + r.mu; rs = 'N = ' + fmt(r.N) + ' N，f = ' + fmt(r.f) + ' N，示数 = ' + fmt(r.F) + ' N'; }
     else if (r.model === 'incline') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m，L = ' + r.L + ' m，F = ' + r.F + ' N'; rs = 'W有 = ' + fmt(r.Wh) + ' J，W总 = ' + fmt(r.Wt) + ' J，η = ' + fmt(r.eta) + '%'; }
     else if (r.model === 'pressure') { ps = 'm = ' + r.m + ' kg，S = ' + r.S + ' cm²'; rs = 'F = ' + fmt(r.N) + ' N，p = ' + fmt(r.p) + ' kPa'; }
-    else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = 'p = ' + fmt(r.p) + ' kPa'; }
+    else if (r.model === 'liquid') { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = 'p = ' + fmt(r.p) + ' kPa'; }
+    else if (r.model === 'work') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m，t = ' + r.t + ' s'; rs = 'W = ' + fmt(r.W) + ' J，P = ' + fmt(r.P) + ' W'; }
+    else if (r.model === 'energy') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m'; rs = 'Ep = ' + fmt(r.Ep) + ' J，Ek = ' + fmt(r.Ek) + ' J，v = ' + fmt(r.v) + ' m/s'; }
+    else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = '各容器液面 ' + r.h + ' m，p = ' + fmt(r.p) + ' kPa'; }
     return { i: i + 1, name: r.name, ps, rs };
   });
   const res = P.res || {};
@@ -19079,7 +19390,7 @@ if (window.innerWidth <= 560) {
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-153650',
+  version: 'v20261227-154701',
   state: { C, P, DT, EXP, TB, CONSOLE, M },
   catalog: EXPS,
   api: {

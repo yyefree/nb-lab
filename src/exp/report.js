@@ -71,7 +71,10 @@ export function rpData() {
     else if (r.model === 'friction') { ps = 'm = ' + r.m + ' kg，μ = ' + r.mu; rs = 'N = ' + fmt(r.N) + ' N，f = ' + fmt(r.f) + ' N，示数 = ' + fmt(r.F) + ' N'; }
     else if (r.model === 'incline') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m，L = ' + r.L + ' m，F = ' + r.F + ' N'; rs = 'W有 = ' + fmt(r.Wh) + ' J，W总 = ' + fmt(r.Wt) + ' J，η = ' + fmt(r.eta) + '%'; }
     else if (r.model === 'pressure') { ps = 'm = ' + r.m + ' kg，S = ' + r.S + ' cm²'; rs = 'F = ' + fmt(r.N) + ' N，p = ' + fmt(r.p) + ' kPa'; }
-    else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = 'p = ' + fmt(r.p) + ' kPa'; }
+    else if (r.model === 'liquid') { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = 'p = ' + fmt(r.p) + ' kPa'; }
+    else if (r.model === 'work') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m，t = ' + r.t + ' s'; rs = 'W = ' + fmt(r.W) + ' J，P = ' + fmt(r.P) + ' W'; }
+    else if (r.model === 'energy') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m'; rs = 'Ep = ' + fmt(r.Ep) + ' J，Ek = ' + fmt(r.Ek) + ' J，v = ' + fmt(r.v) + ' m/s'; }
+    else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = '各容器液面 ' + r.h + ' m，p = ' + fmt(r.p) + ' kPa'; }
     return { i: i + 1, name: r.name, ps, rs };
   });
   const res = P.res || {};
