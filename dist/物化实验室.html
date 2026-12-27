@@ -11,6 +11,8 @@ html{forced-color-adjust:none}
 :root{
   --bg:#1b1f24; --panel:#242830; --ink:#e7edf5; --sub:#93a0b0; --line:#3a414a;
   --brand:#3f8cff; --ok:#35b06a; --warn:#e0a33a; --danger:#e2554d;
+  /* 顶栏高度：手机竖屏会换成两行，由 touch.css 改写这个变量 */
+  --tb-h:52px;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -23,8 +25,11 @@ button{font-family:inherit}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* 顶栏 */
-.app{display:flex;flex-direction:column;height:100vh}
-.topbar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:9px;padding:0 10px;overflow-x:auto;scrollbar-width:none;
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.topbar{height:var(--tb-h);flex:0 0 var(--tb-h);display:flex;align-items:center;gap:9px;
+  padding:0 10px;padding-left:max(10px,env(safe-area-inset-left,0px));
+  padding-right:max(10px,env(safe-area-inset-right,0px));
+  overflow-x:auto;scrollbar-width:none;
   background:#15181d;border-bottom:1px solid #2c323a;z-index:30}
 .brand{display:flex;align-items:center;gap:9px;flex:0 0 auto}
 .logo{width:30px;height:30px;border-radius:8px;flex:0 0 30px;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:-.5px;
@@ -227,12 +232,12 @@ main{flex:1;min-height:0;position:relative}
 .reagent.on .nm{color:#e9f1fb}
 
 /* 实验库抽屉 */
-.drawer{position:fixed;left:0;top:52px;bottom:0;width:312px;z-index:60;background:#1c2128;
+.drawer{position:fixed;left:0;top:var(--tb-h,52px);bottom:0;width:312px;z-index:60;background:#1c2128;
   border-right:1px solid #333b45;transform:translateX(-104%);
   transition:transform .26s cubic-bezier(.3,.8,.3,1);display:flex;flex-direction:column;
   box-shadow:14px 0 40px rgba(0,0,0,.45)}
 .drawer.on{transform:none}
-.drawer-mask{position:fixed;left:0;right:0;top:52px;bottom:0;background:rgba(8,10,13,.45);z-index:55;
+.drawer-mask{position:fixed;left:0;right:0;top:var(--tb-h,52px);bottom:0;background:rgba(8,10,13,.45);z-index:55;
   opacity:0;pointer-events:none;transition:opacity .2s}
 .drawer-mask.on{opacity:1;pointer-events:auto}
 .drawer-head{height:41px;flex:0 0 41px;display:flex;align-items:center;gap:8px;padding:0 12px;
@@ -998,6 +1003,176 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
 .qz-legend i.b1 { background: #4f8ef7; }
 .qz-legend i.b2 { background: #3fbf7f; }
 
+/* styles/touch.css */
+/* touch.css — 手机 / 平板 触控适配（v5.82）
+   目标：一根手指能点准、能拖顺、不被地址栏和刘海挤掉布局。
+   三层规则：① 触控行为 ② 触控尺寸（全局生效，桌面也更好点）③ 手机竖屏 / 手机横屏 / 平板 三套布局
+   注：尺寸下限不依赖 pointer:coarse —— 安卓平板 DeX / 部分 WebView 会把它报成 fine。 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
+
+/* ① 触控行为：按钮不做双击缩放，画布不吃页面滚动 */
+button,.tab,.tbtn,.btn,.chip,.tool,.reagent,.lib-cat,.lib-toggle,.exp-item,
+.zoom-menu button,.su-quick button,.seg button,.modal-tabs button,.p3-btn,
+.dtable-head .x,.insp-title .x,.drawer-head .x,.modal-head .x,toggle{ touch-action:manipulation }
+#chem-svg,#phy-svg,#phy3d,.stage,.canvas-wrap,.dtable-wrap,.tb-layer{touch-action:none}
+
+/* ② 触控尺寸：所有可点元素至少 40px 高（顶栏 52px 装得下） */
+.tbtn{min-height:40px;padding:8px 12px;font-size:12.5px;gap:6px}
+.tbtn i{opacity:.95}
+.tab{min-height:40px;padding:8px 14px;font-size:12.5px}
+.btn{min-height:40px;padding:9px 14px;font-size:12.5px}
+.btn.sm{min-height:36px;padding:7px 11px}
+.lib-toggle{width:40px;height:40px;flex:0 0 40px;font-size:14px;border-radius:10px}
+.lib-search{font-size:13px;padding:9px 11px}
+.lib-cat{min-height:40px;padding:8px 11px;font-size:11.5px}
+.tool{padding:10px 4px 8px;gap:5px;min-height:72px}
+.tool svg{width:42px;height:34px}
+.tool span{font-size:11.5px}
+.reagent{padding:9px 8px;gap:9px;min-height:40px}
+.reagent .dot{width:16px;height:16px;flex:0 0 16px}
+.reagent .nm{font-size:12.5px}
+.reagent .fm{font-size:10.5px}
+.exp-item{padding:11px 12px;margin-bottom:9px;font-size:12.5px;min-height:44px}
+.zoom-btn{min-height:40px;min-width:58px;font-size:13px}
+.zoom-menu button{min-height:44px;font-size:12.5px}
+.float-log-head{min-height:40px;padding:8px 10px;font-size:12px}
+.float-log{bottom:56px}          /* 别压住左下角 100% / 25℃ 芯片 */
+.dtable-wrap{bottom:56px}
+.insp-title .x,.dtable-head .x,.drawer-head .x,.modal-head .x{
+  min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+.seg button{min-height:36px;padding:7px 10px;font-size:12px}
+.modal-tabs button{min-height:40px;padding:8px 12px;font-size:12px}
+.su-quick button{min-height:38px;font-size:12px}
+.p3-btn{min-height:36px;padding:8px 11px;font-size:12px}
+input[type=range]{height:34px}
+.bal-in{width:54px;height:46px;font-size:21px}
+.bal-bar .btn{min-width:92px}
+.steps .st-dots i{min-width:12px;min-height:12px}
+
+/* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
+@media (min-width:820px){
+  .view{grid-template-columns:minmax(0,1fr) 268px}
+  .view.active{grid-template-columns:minmax(0,1fr) 268px}
+}
+
+/* 平板竖屏 / 中窄窗口（561–900px）：顶栏按钮多到放不下 → 可横滑，右缘加渐隐提示 */
+@media (min-width:561px) and (max-width:900px){
+  .topbar{flex-wrap:nowrap}
+  .top-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:14px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0));
+    mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0))}
+  .top-actions::-webkit-scrollbar{display:none}
+  .top-actions>*{flex:0 0 auto}
+  .tool-grid{grid-template-columns:repeat(3,1fr)}
+  .dtable-wrap{width:min(300px,calc(100vw - 24px))}
+}
+
+/* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
+@media (max-width:560px){
+  :root{--tb-h:106px}
+  .topbar{flex-wrap:wrap;align-items:center;gap:5px 7px;padding-top:6px;padding-bottom:6px;
+    overflow:visible;height:var(--tb-h)}
+  .brand{order:1;gap:7px}
+  .logo{width:34px;height:34px;flex:0 0 34px;font-size:11px}
+  .brand-txt{display:none !important}
+  .tabs{order:2;margin-left:0;padding:3px}
+  .tab{padding:8px 12px;min-height:40px}
+  #open-console{order:3;margin-left:auto;min-height:40px;padding:8px 11px}
+  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;gap:5px;padding-bottom:1px}
+  .top-actions::-webkit-scrollbar{display:none}
+  #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-sheet,#phy-dup{display:none !important}
+
+  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 40%}
+  .library{border-top:1px solid #313841}
+  .lib-top{padding:8px 10px 6px}
+  .lib-cats{padding:0 8px 6px;gap:3px}
+  .lib-body{padding:0 10px 14px}
+  .tool-grid{grid-template-columns:repeat(3,1fr);gap:7px}
+
+  .float-card{width:calc(100vw - 100px);max-width:230px;right:6px;top:44px;
+    max-height:calc(100% - 78px);font-size:11.5px}
+  .float-log{width:min(200px,52vw);left:auto;right:6px;bottom:6px;max-height:32%}
+  .dtable-wrap{width:min(280px,calc(100vw - 24px));right:6px;bottom:34px}
+  .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
+  .steps{top:6px;width:calc(100% - 12px);padding:6px 8px}
+  .pour-hint{top:8px;font-size:11.5px;max-width:calc(100% - 20px)}
+
+  .modal{padding:0}
+  .modal-box{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;border:0}
+  .modal-head{padding:12px;padding-top:max(12px,env(safe-area-inset-top,0px))}
+  .modal-body{padding:10px 12px;font-size:12px;
+    padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+  .modal-body table{font-size:11.5px}
+  .modal-body th,.modal-body td{padding:7px 6px}
+  .modal-body .el{width:52px;padding:6px 0}
+
+  .drawer{width:min(360px,88vw)}
+  .drawer-body{padding:8px 10px 18px}
+  .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:12.5px;padding:11px 16px;max-width:86vw}
+
+  /* 文件控制台：原来是「标题+工具条」挤在一行，窄屏会把标题压成竖排 → 改上下两段 */
+  .console{inset:0;border-radius:0}
+  .cf-head{flex-direction:column;align-items:stretch;gap:8px;
+    padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top,0px))}
+  .cf-title{display:flex;align-items:center;gap:8px;min-width:0}
+  .cf-title b{font-size:15px;white-space:nowrap}
+  .cf-title span{margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cf-tools{flex-wrap:nowrap;gap:8px}
+  .cf-save{flex:0 0 auto;height:40px;padding:0 14px;font-size:13px}
+  .cf-search{flex:1 1 auto;width:auto;min-width:0;height:40px;font-size:13px}
+  .console .x{width:44px;height:44px;flex:0 0 44px;font-size:16px}
+  .cf-bar{flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px}
+  .cf-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .cf-tabs::-webkit-scrollbar{display:none}
+  .cf-tabs button{flex:0 0 auto;height:36px;padding:0 14px}
+  .cf-filters{flex-wrap:wrap;gap:8px}
+  .cf-seg button{height:32px;padding:0 10px}
+  .cf-body{padding:10px 12px 20px}
+  .cf-grid{grid-template-columns:1fr;gap:10px}
+  .cf-acts button{min-height:36px;padding:8px 10px}
+
+  /* 3D 工具条的尺寸细节见下方 @media (max-width:900px) 统一规则 */
+}
+
+/* 3D 视图（≤900px 的所有手机/平板）：工具条压成单行可横滑、贴底；
+   3D 打开时让出底部，避免压住缩放/能量芯片与电表读数浮层 */
+@media (max-width:900px){
+  .p3-hint{display:none}
+  .p3-bar{left:6px;right:6px;bottom:6px;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;padding:6px;gap:6px}
+  .p3-bar::-webkit-scrollbar{display:none}
+  .p3-btn{flex:0 0 auto;white-space:nowrap}
+  .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
+  #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
+}
+
+/* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
+@media (max-height:480px){
+  :root{--tb-h:56px}
+  .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
+  .top-actions{flex:0 0 auto;margin-left:auto;flex-wrap:nowrap;overflow:visible}
+  #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
+  .view.active{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:none}
+  .library{border-left:1px solid #313841;border-top:0}
+  .tool-grid{grid-template-columns:1fr 1fr;gap:6px}
+  .tool{min-height:60px}
+  .float-card{top:8px;max-height:calc(100% - 56px)}
+  .float-log{left:auto;right:8px;bottom:8px;width:210px;max-height:44%}
+  .modal{padding:6px}
+  .modal-box{height:100%;max-height:100%}
+  .toast{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 极窄（≤360px，老机型）：器材库让一格，按钮文字收紧 */
+@media (max-width:360px){
+  .tool-grid{grid-template-columns:repeat(2,1fr)}
+  .tab{padding:8px 9px;font-size:12px}
+}
+
 </style>
 </head>
 <body>
@@ -1005,7 +1180,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-130215</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-131610</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -16838,9 +17013,15 @@ startKinetics();
 initHistory();
 initConsole();
 
+/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开） */
+if (window.innerWidth <= 560) {
+  const mw = $('#phy-meterswrap');
+  if (mw && !mw.classList.contains('collapsed')) mw.classList.add('collapsed');
+}
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-130215',
+  version: 'v20261227-131610',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

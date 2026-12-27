@@ -41,12 +41,12 @@
 .reagent.on .nm{color:#e9f1fb}
 
 /* 实验库抽屉 */
-.drawer{position:fixed;left:0;top:52px;bottom:0;width:312px;z-index:60;background:#1c2128;
+.drawer{position:fixed;left:0;top:var(--tb-h,52px);bottom:0;width:312px;z-index:60;background:#1c2128;
   border-right:1px solid #333b45;transform:translateX(-104%);
   transition:transform .26s cubic-bezier(.3,.8,.3,1);display:flex;flex-direction:column;
   box-shadow:14px 0 40px rgba(0,0,0,.45)}
 .drawer.on{transform:none}
-.drawer-mask{position:fixed;left:0;right:0;top:52px;bottom:0;background:rgba(8,10,13,.45);z-index:55;
+.drawer-mask{position:fixed;left:0;right:0;top:var(--tb-h,52px);bottom:0;background:rgba(8,10,13,.45);z-index:55;
   opacity:0;pointer-events:none;transition:opacity .2s}
 .drawer-mask.on{opacity:1;pointer-events:auto}
 .drawer-head{height:41px;flex:0 0 41px;display:flex;align-items:center;gap:8px;padding:0 12px;

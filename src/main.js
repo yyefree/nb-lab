@@ -153,9 +153,15 @@ startKinetics();
 initHistory();
 initConsole();
 
+/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开） */
+if (window.innerWidth <= 560) {
+  const mw = $('#phy-meterswrap');
+  if (mw && !mw.classList.contains('collapsed')) mw.classList.add('collapsed');
+}
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-130215',
+  version: 'v20261227-131610',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
