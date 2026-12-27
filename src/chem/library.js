@@ -49,7 +49,7 @@ const spCat = k => SP[k].gas ? 'gas' : SP[k].s ? 'solid' : 'liquid';
 /* 药品名称拼音首字母（用于 A-Z 索引） */
 const SP_PY = { hcl:'X', h2so4:'X', naoh:'Q', caoh2:'C', cuso4:'L', fecl3:'L', na2co3:'T', agno3:'X',
   h2o2:'G', h2o:'Z', etoh:'J', iwater:'D', ccl4:'S', benzene:'B', litmus:'Z', phenol:'W', zn:'X', fe:'T', caco3:'D', cuo:'Y', mno2:'E', cu:'T',
-  o2:'Y', co2:'E', kscn:'L', na2s2o3:'L', kmno4:'G', nahco3:'T', mg:'M', carbon:'M', sulfur:'L',
+  o2:'Y', co2:'E', kscn:'L', na2s2o3:'L', kmno4:'G', nahco3:'T', mg:'M', carbon:'M', sulfur:'L', redp:'H', whitep:'B',
   h2:'Q', so2:'E', mgo:'Y', fe3o4:'S', nacl:'L', sand:'H', chips:'F',
   naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X', cucl2:'L', znso4:'L', kclaq:'L' };
 

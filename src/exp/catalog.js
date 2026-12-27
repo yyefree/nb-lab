@@ -28,6 +28,59 @@ const ordOf = (v, id) => (v.order || []).indexOf(id);
 
 const EXPS = {
   chem: [
+    { name:'测定空气中氧气的含量（红磷 · 水倒吸 1/5）', tag:'九年级上 · 我们周围的空气',
+      desc:'集气瓶底先留少量水，用燃烧匙把红磷点燃后伸进瓶里、塞紧瓶塞。红磷燃烧产生大量白烟，把瓶内的氧气耗尽；冷却后打开止水夹，外界大气压把水压进瓶内，进水体积约占原空气体积的 1/5 —— 说明氧气约占空气体积的 1/5。',
+      build(){
+        const tr = addItem('trough');
+        tr.x = 56; tr.y = 468 - VESSELS.trough.baseY;
+        addReagent(tr, 'h2o');
+        const jar = addItem('gasjar');
+        jar.x = 268; jar.y = 468 - VESSELS.gasjar.baseY - 56;
+        addReagent(jar, 'h2o');
+        const sp = addItem('spoon');
+        sp.x = 372; sp.y = 468 - VESSELS.spoon.baseY;
+        addReagent(sp, 'redp', 2);
+        const ho = addItem('hose');
+        ho.a = jar.id; ho.b = tr.id;
+        renderChem();
+        setStatus('点燃燃烧匙里的红磷，伸入集气瓶并塞紧，观察白烟');
+      },
+      warns:[
+        { m:'红磷必须<b>足量</b>，否则瓶里的氧气没耗尽，进水量会少于 1/5', w:()=>false },
+        { m:'一定要<b>冷却到室温</b>再打开止水夹，否则瓶内气体还热着、压强偏大，进水量偏少', w:()=>false },
+        { m:'白烟是 P₂O₅ 固体小颗粒，有毒，实验后不要闻瓶口气味', w:()=>false }
+      ],
+      steps:[
+        { t:'用燃烧匙取少量红磷', c:()=>anyV(v=>v.kind==='spoon' && everHad(v,'redp')) },
+        { t:'集气瓶底留少量水，导管把瓶和水槽连起来', c:()=>anyV(v=>v.kind==='gasjar' && v.vol>0) && anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'点燃红磷，迅速伸入集气瓶并塞紧瓶塞', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='redp') },
+        { t:'看到大量白烟，冷却后打开止水夹进水约 1/5', c:()=>anyV(v=>v.kind==='spoon' && v.airTint==='white') }
+      ]},
+    { name:'燃烧的条件：白磷与红磷的着火点不同', tag:'九年级上 · 燃烧和灭火',
+      desc:'两只燃烧匙分别放白磷和红磷：白磷着火点约 40 ℃，稍受热就自燃、发出黄白色火焰并冒大量白烟；红磷着火点约 240 ℃，要在酒精灯上加热很久才被点燃。燃烧要同时满足三条件：可燃物、与氧气接触、温度达到着火点。',
+      build(){
+        const s1 = addItem('spoon');
+        s1.x = 150; s1.y = 468 - VESSELS.spoon.baseY;
+        addReagent(s1, 'whitep', 1);
+        const s2 = addItem('spoon');
+        s2.x = 330; s2.y = 468 - VESSELS.spoon.baseY;
+        addReagent(s2, 'redp', 1);
+        const bk = addItem('beaker');
+        bk.x = 470; bk.y = 468 - VESSELS.beaker.baseY;
+        addReagent(bk, 'h2o');
+        renderChem();
+        setStatus('分别点燃两只燃烧匙上的白磷和红磷，比较谁更容易被点着');
+      },
+      warns:[
+        { m:'白磷剧毒且易自燃，实际实验中必须保存在<b>冷水</b>里、用镊子取用，不能用手拿', w:()=>false },
+        { m:'两只燃烧匙都放在空气里，与氧气接触的条件相同，唯一差别是<b>着火点</b>', w:()=>false }
+      ],
+      steps:[
+        { t:'两只燃烧匙分别放入白磷和红磷', c:()=>anyV(v=>v.kind==='spoon' && everHad(v,'whitep')) && anyV(v=>v.kind==='spoon' && everHad(v,'redp')) },
+        { t:'点燃白磷：很快自燃，黄白色火焰 + 大量白烟', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='whitep') },
+        { t:'加热红磷：要加热更久、温度更高才被点燃', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='redp') },
+        { t:'得出「着火点越低越容易被点燃」', c:()=>anyV(v=>v.kind==='spoon' && v.airBurned==='whitep') && anyV(v=>v.kind==='spoon' && v.airBurned==='redp') }
+      ]},
     { name:'温度计插在哪里：测蒸气还是测液体', tag:'九年级下 · 蒸馏',
       desc:'同一套装置插两支温度计：水银球放在支管口，测的是蒸气温度（沸腾时稳定在酒精沸点 78 ℃）；浸在液体里测的是液体温度。蒸馏时水银球必须与支管口齐平，读的才是馏出温度。',
       build(){
