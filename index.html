@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="styles/chem-fx.css">
   <link rel="stylesheet" href="styles/console.css">
   <link rel="stylesheet" href="styles/quest.css">
-  <link rel="stylesheet" href="styles/mech.css">
+  <link rel="stylesheet" href="styles/opt.css">
+<link rel="stylesheet" href="styles/mech.css">
   <link rel="stylesheet" href="styles/touch.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Ctext x='16' y='22' font-size='11' font-weight='700' fill='%23fff' text-anchor='middle' font-family='Arial'%3E物化%3C/text%3E%3C/svg%3E">
 </head>
@@ -20,12 +21,13 @@
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-154701</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-160327</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
       <button class="tab" data-view="phy"><span>⚡</span>物理电学</button>
       <button class="tab" data-view="mech"><span>⚖️</span>力学实验</button>
+      <button class="tab" data-view="opt"><span>🔦</span>光学实验</button>
     </nav>
     <div class="doc-title" id="doc-title" title="双击可修改实验名称">未命名实验</div>
     <button class="tbtn console-entry" id="open-console"><i>🗂</i><span class="oc-tx">文件控制台</span></button>
@@ -68,6 +70,14 @@
         <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
         <button class="tbtn" id="mech-quest"><i>🏅</i>闯关</button>
         <button class="tbtn" id="mech-report"><i>📄</i>报告</button>
+      </div>
+      <div class="grp" data-grp="opt">
+        <button class="tbtn" id="opt-exps"><i>▦</i>实验库</button>
+        <button class="tbtn" id="opt-reset"><i>⟲</i>重置</button>
+        <button class="tbtn" id="opt-table"><i>▦</i>数据记录</button>
+        <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="opt-quest"><i>🏅</i>闯关</button>
+        <button class="tbtn" id="opt-report"><i>📄</i>报告</button>
       </div>
     </div>
   </header>
@@ -234,6 +244,43 @@
         </div>
       </aside>
     </section>
+
+    <section class="view" id="view-opt">
+      <div class="canvas-wrap">
+        <div class="stage" id="opt-stage">
+          <svg id="opt-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="cursor-tip" id="opt-tip"></div>
+          <div class="stage-tipbar" id="opt-status">右侧调参数、点「操作」推进实验</div>
+          <div class="steps" id="opt-steps"></div>
+          <div class="stage-status">
+            <span class="env-info" id="opt-env">光在同种均匀介质中沿直线传播</span>
+          </div>
+          <div class="dtable-wrap" id="opt-dtable">
+            <div class="dtable-head">数据记录 <button class="x" id="opt-dt-close">✕</button></div>
+            <div class="dtable-body" id="opt-dt-body"></div>
+            <div class="dtable-foot">
+              <button class="btn sm primary" id="opt-dt-record">记录当前读数</button>
+              <button class="btn sm" id="opt-dt-clear">清空</button>
+              <button class="btn sm" id="opt-dt-export">导出 CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="library" id="opt-lib">
+        <div class="lib-top">
+          <input class="lib-search" id="opt-search" placeholder="搜索光学实验">
+        </div>
+        <div class="lib-cats" id="opt-cats"></div>
+        <div class="lib-body">
+          <div class="lib-sec">参 数</div>
+          <div id="opt-params"></div>
+          <div class="lib-sec">操 作</div>
+          <div id="opt-ops"></div>
+          <div class="lib-sec">读 数</div>
+          <div id="opt-reads"></div>
+        </div>
+      </aside>
+    </section>
   </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -306,6 +353,7 @@
         <button class="on" data-qs="chem">化学</button>
         <button data-qs="phy">物理电学</button>
         <button data-qs="mech">物理力学</button>
+        <button data-qs="opt">物理光学</button>
       </div>
       <div class="cf-filters" id="qs-stat"></div>
     </div>

@@ -18,6 +18,8 @@ import { QUESTS, QS, initQuest, qsCleared, qsClose, qsDraw, qsOnDone, qsOpen, qs
 import { RP, initReport, rpClose, rpCopy, rpData, rpExport, rpMarkdown, rpOpen, rpRender } from './exp/report.js';
 import { M, MECH, mechAct, mechCalc, mechClearRows, mechCSV, mechParam, mechRecord, mechReset, mechSet } from './mech/core.js';
 import { buildMechUI, mechCurrent, mechPick, mechRender, mechStatus } from './mech/ui.js';
+import { O, OPT, optAct, optCalc, optClearRows, optCSV, optParam, optRecord, optReset, optSet } from './opt/core.js';
+import { buildOptUI, optCurrent, optPick, optRender, optStatus } from './opt/ui.js';
 import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
 import { SU, suAt, suFrac, suSetTemp } from './chem/solub.js';
@@ -35,6 +37,7 @@ $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
   if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
   else if (v === 'mech') { mechRender(); }
+  else if (v === 'opt') { optRender(); }
   else { renderChem(); renderInspector(); }
 }));
 
@@ -89,13 +92,19 @@ $('#chem-help').addEventListener('click', () => { $('#kb-modal').classList.add('
 $('#chem-quest').addEventListener('click', () => qsOpen('chem'));
 $('#phy-quest').addEventListener('click', () => qsOpen('phy'));
 $('#mech-quest').addEventListener('click', () => qsOpen('mech'));
+$('#opt-quest').addEventListener('click', () => qsOpen('opt'));
 $('#chem-report').addEventListener('click', () => rpOpen('chem'));
 $('#phy-report').addEventListener('click', () => rpOpen('phy'));
 $('#mech-report').addEventListener('click', () => rpOpen('mech'));
+$('#opt-report').addEventListener('click', () => rpOpen('opt'));
 /* 力学实验台入口 */
 $('#mech-exps').addEventListener('click', () => openDrawer('mech'));
 $('#mech-reset').addEventListener('click', () => { mechReset(mechCurrent()); toast('力学台已重置'); });
 $('#mech-table').addEventListener('click', () => { const el = $('#mch-dtable'); if (el) el.classList.toggle('on'); });
+/* 光学实验台入口 */
+$('#opt-exps').addEventListener('click', () => openDrawer('opt'));
+$('#opt-reset').addEventListener('click', () => { optReset(optCurrent()); toast('光学台已重置'); });
+$('#opt-table').addEventListener('click', () => { const el = $('#opt-dtable'); if (el) el.classList.toggle('on'); });
 $('#kb-close').addEventListener('click', () => $('#kb-modal').classList.remove('on'));
 $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') $('#kb-modal').classList.remove('on'); });
 Array.prototype.forEach.call($('#kb-tabs').children, b =>
@@ -123,6 +132,7 @@ renderLog();
 buildPhyUI();
 bindPhyStage();
 buildMechUI();
+buildOptUI();
 bindQuiz();
 bindBalance();
 Array.prototype.forEach.call(document.querySelectorAll('[data-open="quiz"]'), b => b.addEventListener('click', () => qzOpen()));
@@ -184,8 +194,8 @@ if (window.innerWidth <= 560) {
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-152239',
-  state: { C, P, DT, EXP, TB, CONSOLE, M },
+  version: 'v20261227-160327',
+  state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {
     addItem, addReagent, balanceReading, benchMass, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, platesOf, galvanicSetup, galvanize, galvanicStop, galvanicEmf, waterEly, waterElyStop, waterGasTest, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
@@ -202,6 +212,7 @@ window.NB = {
   BAL, BALQ, balOpen, balClose, balDoCheck, balAnswer, balHint, balNext, balPrev, balJump, balCheck, balFormula, balGcd,
   QUESTS, QS, qsOpen, qsClose, qsRender, qsProgress, qsState, qsCleared, qsOnDone, qsDraw, openDrawer,
   M, MECH, mechCalc, mechSet, mechParam, mechRecord, mechClearRows, mechCSV, mechReset, mechRender, mechPick, mechStatus, mechCurrent, mechAct, buildMechUI, EXPS, EXP, expTick,
+  O, OPT, optCalc, optSet, optParam, optRecord, optClearRows, optCSV, optReset, optRender, optPick, optStatus, optCurrent, optAct, buildOptUI,
   RP, rpOpen, rpClose, rpRender, rpExport, rpCopy, rpMarkdown, rpData,
   docTitleGet, docTitleSet,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,

@@ -7,6 +7,10 @@ import { C } from '../chem/engine.js';
 import { nameOf } from '../chem/geom.js';
 import { DT, P } from '../phy/core.js';
 import { M, MECH } from '../mech/core.js';
+import { O, OPT } from '../opt/core.js';
+const VCN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光学' };
+const itemsOf = d => d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.view === 'opt' ? d.optItems : d.phyItems;
+const isRig = d => d.view === 'mech' || d.view === 'opt';
 import { EXP, EXPS } from './catalog.js';
 
 const RP = { view: 'chem', html: '' };
@@ -77,12 +81,26 @@ export function rpData() {
     else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = '各容器液面 ' + r.h + ' m，p = ' + fmt(r.p) + ' kPa'; }
     return { i: i + 1, name: r.name, ps, rs };
   });
+  /* 光学：器材 = 当前光具与参数，数据 = O.rows */
+  const od = OPT[O.model] || null;
+  const optItems = od ? [(od.name || O.model) + '（' + (od.tag || '光学') + '）'].concat(
+    (od.params || []).map(p => p.label + ' ' + fmt(O.p[p.k], p.step && p.step < 1 ? 2 : 0) + (p.unit ? ' ' + p.unit : ''))
+  ) : [];
+  const optRows = (O.rows || []).slice(-30).map((r, i) => {
+    let ps = '', rs = '';
+    if (r.model === 'reflect') { ps = '入射角 i = ' + r.inc + '°'; rs = '反射角 r = ' + r.ref + '°（r = i）'; }
+    else if (r.model === 'mirror') { ps = '物到镜面 ' + r.d + ' m，物高 ' + r.h + ' m'; rs = '像到镜面 ' + r.dh + ' m，像高 ' + r.hh + ' m，正立等大虚像'; }
+    else if (r.model === 'refract') { ps = 'i = ' + r.inc + '°，n = ' + r.n; rs = '折射角 r = ' + r.ref + '°（r < i）'; }
+    else if (r.model === 'lens') { ps = 'u = ' + r.u + ' cm，f = ' + r.f + ' cm'; rs = 'v = ' + r.v + ' cm，' + r.kind; }
+    else { ps = 'H = ' + r.H + ' cm，u = ' + r.u + ' cm，v = ' + r.v + ' cm'; rs = '像高 h′ = ' + r.hi + ' cm（倒立实像）'; }
+    return { i: i + 1, name: r.name, ps, rs };
+  });
   const res = P.res || {};
   const log = (C.log || []).slice(-24).map(x => ({ t: x.t, txt: noTag(x.txt), eq: noTag(x.eq || '') }));
   const now = new Date();
   const stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') +
     ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  return { def, view, name, tag: def ? def.tag : '自由探究', steps, step, done: steps.length ? step >= steps.length : false, score, chemItems, phyItems, mechItems, mechRows, rows, res, log, stamp };
+  return { def, view, name, tag: def ? def.tag : '自由探究', steps, step, done: steps.length ? step >= steps.length : false, score, chemItems, phyItems, mechItems, mechRows, optItems, optRows, rows, res, log, stamp };
 }
 
 /* 自动生成结论句 */
@@ -98,6 +116,13 @@ function autoConclusion(d) {
       out.push('力学数据共记录 ' + d.mechRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
     } else out.push('还没有力学数据（在右侧点「记录」按钮）。');
     out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数、斜面要拉得动（F > mg·h/L）、液体压强要探头已在液体中。');
+  } else if (d.view === 'opt') {
+    if (d.optItems.length) out.push('实验装置：' + d.optItems.join('，') + '。');
+    if (d.optRows.length) {
+      const last = d.optRows[d.optRows.length - 1];
+      out.push('光学数据共记录 ' + d.optRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
+    } else out.push('还没有光学数据（在右侧点「记录」按钮）。');
+    out.push('光路读数也要看前提：反射角、入射角都量到法线；平面镜的像是虚像、不能用光屏承接；凸透镜成像要区分 u > f（实像）与 u < f（虚像）；小孔成像是倒立实像，与孔的形状无关。');
   } else if (d.view === 'phy') {
     if (d.rows.length) {
       const last = d.rows[d.rows.length - 1];
@@ -117,13 +142,19 @@ function bodyHTML(d) {
     '<tr><td>' + (i + 1) + '</td><td>' + rpEsc(noTag(s.t)) + '</td><td class="' + (i < d.step ? 'ok' : (i === d.step ? 'cur' : '')) + '">' +
       (i < d.step ? '已完成' : (i === d.step ? '进行中' : '未开始')) + '</td></tr>').join('')
     : '<tr><td colspan="3">无（自由探究）</td></tr>';
-  const items = d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.phyItems;
+  const items = itemsOf(d);
   const dataHTML = d.view === 'mech'
     ? (d.mechRows.length
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>实验</th><th>参数</th><th>读数</th></tr></thead><tbody>' +
         d.mechRows.map(r => '<tr><td>' + r.i + '</td><td>' + rpEsc(r.name) + '</td><td>' + rpEsc(r.ps) + '</td><td>' + rpEsc(r.rs) + '</td></tr>').join('') +
         '</tbody></table>'
       : '<p class="rp-mute">还没有力学数据。</p>')
+    : d.view === 'opt'
+    ? (d.optRows.length
+      ? '<table class="rp-t"><thead><tr><th>序号</th><th>实验</th><th>参数</th><th>读数</th></tr></thead><tbody>' +
+        d.optRows.map(r => '<tr><td>' + r.i + '</td><td>' + rpEsc(r.name) + '</td><td>' + rpEsc(r.ps) + '</td><td>' + rpEsc(r.rs) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="rp-mute">还没有光学数据。</p>')
     : d.view === 'phy'
     ? (d.rows.length
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>电压 U/V</th><th>电流 I/A</th><th>功率 P/W</th></tr></thead><tbody>' +
@@ -141,9 +172,9 @@ function bodyHTML(d) {
 
   return '<div class="rp-doc">' +
     '<div class="rp-hd"><h2>物化实验室 · 实验报告</h2>' +
-      '<div class="rp-sub">' + rpEsc(d.name) + '　|　' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + '　|　' + rpEsc(d.tag) + '　|　' + rpEsc(d.stamp) + '</div></div>' +
+      '<div class="rp-sub">' + rpEsc(d.name) + '　|　' + VCN[d.view] + '　|　' + rpEsc(d.tag) + '　|　' + rpEsc(d.stamp) + '</div></div>' +
     '<h3>一、实验目的</h3><p>' + rpEsc(noTag(d.def ? d.def.desc : '自由探究：自己取用器材，观察并记录现象。')) + '</p>' +
-    '<h3>二、' + (d.view === 'mech' ? '实验装置与参数' : '实验器材') + '（' + items.length + ' 项）</h3>' +
+    '<h3>二、' + (isRig(d) ? '实验装置与参数' : '实验器材') + '（' + items.length + ' 项）</h3>' +
       (items.length ? '<p>' + items.map(rpEsc).join('、') + '</p>' : '<p class="rp-mute">台面上还没有器材。</p>') +
     '<h3>三、实验步骤与完成情况（' + d.step + '/' + d.steps.length + '）</h3>' +
       '<table class="rp-t"><thead><tr><th>步骤</th><th>操作要求</th><th>状态</th></tr></thead><tbody>' + stepRows + '</tbody></table>' +
@@ -160,7 +191,7 @@ export function rpRender() {
   const body = $('#rp-body');
   if (body) body.innerHTML = RP.html;
   const tag = $('#rp-name');
-  if (tag) tag.textContent = d.name + ' · ' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + (d.steps.length ? ' · ' + d.step + '/' + d.steps.length + ' 步' : '');
+  if (tag) tag.textContent = d.name + ' · ' + VCN[d.view] + (d.steps.length ? ' · ' + d.step + '/' + d.steps.length + ' 步' : '');
 }
 
 export function rpOpen(view) {
@@ -214,21 +245,26 @@ export function rpMarkdown() {
   const L = [];
   L.push('# 实验报告 · ' + d.name);
   L.push('');
-  L.push('- 学科：' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + '　章节：' + d.tag + '　时间：' + d.stamp);
+  L.push('- 学科：' + VCN[d.view] + '　章节：' + d.tag + '　时间：' + d.stamp);
   if (d.steps.length) L.push('- 步骤完成：' + d.step + '/' + d.steps.length + '　得分：' + d.score);
   L.push('');
   L.push('## 一、实验目的');
   L.push(noTag(d.def ? d.def.desc : '自由探究'));
   L.push('');
-  L.push('## 二、' + (d.view === 'mech' ? '实验装置与参数' : '实验器材'));
-  L.push((d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.phyItems).join('、') || '（空）');
+  L.push('## 二、' + (isRig(d) ? '实验装置与参数' : '实验器材'));
+  L.push((itemsOf(d)).join('、') || '（空）');
   L.push('');
   L.push('## 三、步骤与完成情况');
   if (d.steps.length) d.steps.forEach((s, i) => L.push((i + 1) + '. ' + noTag(s.t) + '　【' + (i < d.step ? '已完成' : (i === d.step ? '进行中' : '未开始')) + '】'));
   else L.push('（自由探究，无固定步骤）');
   L.push('');
   L.push('## 四、' + (d.view === 'chem' ? '现象记录' : '数据记录'));
-  if (d.view === 'mech') {
+  if (d.view === 'opt') {
+    if (d.optRows.length) {
+      L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');
+      d.optRows.forEach(r => L.push('| ' + r.i + ' | ' + r.name + ' | ' + r.ps + ' | ' + r.rs + ' |'));
+    } else L.push('（还没有光学数据）');
+  } else if (d.view === 'mech') {
     if (d.mechRows.length) {
       L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');
       d.mechRows.forEach(r => L.push('| ' + r.i + ' | ' + r.name + ' | ' + r.ps + ' | ' + r.rs + ' |'));

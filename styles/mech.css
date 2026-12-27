@@ -1,6 +1,6 @@
 /* mech.css — v5.84 力学实验台（参数滑杆 / 操作按钮 / 读数卡 / 数据记录） */
 
-#view-mech { display: grid; }
+#view-mech.active { display: grid; }
 #mech-svg { background: radial-gradient(120% 120% at 50% 0%, #f8fbff, #eef4fb 70%); }
 
 #mech-lib .lib-body { padding: 0 12px 16px; }

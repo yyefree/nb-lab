@@ -1187,10 +1187,23 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   .qs-pill { font-size: 11px; }
 }
 
+/* styles/opt.css */
+/* opt.css — v5.87 光学实验台（与 mech.css 共用滑杆/操作按钮/读数卡样式，这里只补光学特有部分） */
+
+#view-opt.active { display: grid; }
+#opt-svg { background: radial-gradient(120% 120% at 50% 0%, #fbfdff, #eef5fb 70%); }
+#opt-lib .lib-body { padding: 0 12px 16px; }
+#opt-svg text { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+
+/* 光学里滑杆与按钮复用 .mch-p / .mch-op / .mch-read，这里保证手机端同一套触控尺寸 */
+@media (max-width: 560px) {
+  #opt-svg .opt-cap { display: none; }
+}
+
 /* styles/mech.css */
 /* mech.css — v5.84 力学实验台（参数滑杆 / 操作按钮 / 读数卡 / 数据记录） */
 
-#view-mech { display: grid; }
+#view-mech.active { display: grid; }
 #mech-svg { background: radial-gradient(120% 120% at 50% 0%, #f8fbff, #eef4fb 70%); }
 
 #mech-lib .lib-body { padding: 0 12px 16px; }
@@ -1323,15 +1336,16 @@ input[type=range]{height:34px}
 
 /* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
 @media (max-width:560px){
-  :root{--tb-h:106px}
-  .topbar{flex-wrap:wrap;align-items:center;gap:5px 7px;padding-top:6px;padding-bottom:6px;
+  :root{--tb-h:108px}
+  .topbar{flex-wrap:wrap;align-items:center;gap:3px 6px;padding-top:3px;padding-bottom:3px;
     overflow:visible;height:var(--tb-h)}
   .brand{order:1;gap:7px}
-  .logo{width:34px;height:34px;flex:0 0 34px;font-size:11px}
+  .logo{width:30px;height:30px;flex:0 0 30px;font-size:11px}
   .brand-txt{display:none !important}
-  .tabs{order:2;margin-left:0;padding:3px}
-  .tab{padding:8px 12px;min-height:40px}
-  #open-console{order:3;flex:0 0 44px;margin-left:auto;min-height:40px;width:44px;padding:8px 0;justify-content:center;font-size:15px}
+  .tabs{order:2;margin-left:0;padding:2px}
+  .tab{padding:8px 7px;min-height:40px;font-size:11.5px}
+  .tab span{display:none}
+  #open-console{order:3;flex:0 0 40px;margin-left:auto;min-height:40px;width:40px;padding:8px 0;justify-content:center;font-size:14px}
   .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
   #open-console i{display:inline}   /* base.css 在 ≤1660px 隐藏了 .tbtn i，这里单独放出来 */
   .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
@@ -1434,12 +1448,13 @@ input[type=range]{height:34px}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-154701</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-160327</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
       <button class="tab" data-view="phy"><span>⚡</span>物理电学</button>
       <button class="tab" data-view="mech"><span>⚖️</span>力学实验</button>
+      <button class="tab" data-view="opt"><span>🔦</span>光学实验</button>
     </nav>
     <div class="doc-title" id="doc-title" title="双击可修改实验名称">未命名实验</div>
     <button class="tbtn console-entry" id="open-console"><i>🗂</i><span class="oc-tx">文件控制台</span></button>
@@ -1482,6 +1497,14 @@ input[type=range]{height:34px}
         <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
         <button class="tbtn" id="mech-quest"><i>🏅</i>闯关</button>
         <button class="tbtn" id="mech-report"><i>📄</i>报告</button>
+      </div>
+      <div class="grp" data-grp="opt">
+        <button class="tbtn" id="opt-exps"><i>▦</i>实验库</button>
+        <button class="tbtn" id="opt-reset"><i>⟲</i>重置</button>
+        <button class="tbtn" id="opt-table"><i>▦</i>数据记录</button>
+        <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="opt-quest"><i>🏅</i>闯关</button>
+        <button class="tbtn" id="opt-report"><i>📄</i>报告</button>
       </div>
     </div>
   </header>
@@ -1648,6 +1671,43 @@ input[type=range]{height:34px}
         </div>
       </aside>
     </section>
+
+    <section class="view" id="view-opt">
+      <div class="canvas-wrap">
+        <div class="stage" id="opt-stage">
+          <svg id="opt-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="cursor-tip" id="opt-tip"></div>
+          <div class="stage-tipbar" id="opt-status">右侧调参数、点「操作」推进实验</div>
+          <div class="steps" id="opt-steps"></div>
+          <div class="stage-status">
+            <span class="env-info" id="opt-env">光在同种均匀介质中沿直线传播</span>
+          </div>
+          <div class="dtable-wrap" id="opt-dtable">
+            <div class="dtable-head">数据记录 <button class="x" id="opt-dt-close">✕</button></div>
+            <div class="dtable-body" id="opt-dt-body"></div>
+            <div class="dtable-foot">
+              <button class="btn sm primary" id="opt-dt-record">记录当前读数</button>
+              <button class="btn sm" id="opt-dt-clear">清空</button>
+              <button class="btn sm" id="opt-dt-export">导出 CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="library" id="opt-lib">
+        <div class="lib-top">
+          <input class="lib-search" id="opt-search" placeholder="搜索光学实验">
+        </div>
+        <div class="lib-cats" id="opt-cats"></div>
+        <div class="lib-body">
+          <div class="lib-sec">参 数</div>
+          <div id="opt-params"></div>
+          <div class="lib-sec">操 作</div>
+          <div id="opt-ops"></div>
+          <div class="lib-sec">读 数</div>
+          <div id="opt-reads"></div>
+        </div>
+      </aside>
+    </section>
   </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -1720,6 +1780,7 @@ input[type=range]{height:34px}
         <button class="on" data-qs="chem">化学</button>
         <button data-qs="phy">物理电学</button>
         <button data-qs="mech">物理力学</button>
+        <button data-qs="opt">物理光学</button>
       </div>
       <div class="cf-filters" id="qs-stat"></div>
     </div>
@@ -11767,6 +11828,662 @@ function buildMechUI() {
   });
 }
 
+/* ---- src/opt/core.js ---- */
+/* opt/core.js — 光学实验台（v5.87 第一批：光现象 + 透镜及其应用）
+   与力学同样是「参数化实验装置」：右侧调参数（入射角、焦距、物距…），
+   画布按模型实时重绘光路，读数由几何/公式给出，操作按钮推进实验动作（发光/观察/记录）。
+   本批覆盖 5 个模型：光的反射、平面镜成像、光的折射、凸透镜成像、小孔成像。 */
+
+const O = {
+  model: 'reflect',
+  p: {},
+  act: {},
+  rows: [],
+  t: 0
+};
+
+/* ---------------- 模型定义 ---------------- */
+const OPT = {
+  reflect: {
+    name: '光的反射', tag: '八年级上 · 光现象',
+    desc: '一条入射光线射到平面镜上被反射：反射光线、入射光线分居法线两侧，反射角等于入射角。',
+    params: [
+      { k: 'inc', label: '入射角 i', unit: '°', min: 0, max: 80, step: 5, def: 40 }
+    ],
+    ops: [
+      { id: 'emit', label: '发出一条入射光线' },
+      { id: 'rec', label: '记录角度', rec: true }
+    ]
+  },
+  mirror: {
+    name: '平面镜成像', tag: '八年级上 · 光现象',
+    desc: '蜡烛立在平面镜前：像与物到镜面距离相等、大小相等，是正立的虚像，镜后的像并不真实存在。',
+    params: [
+      { k: 'd', label: '物到镜面距离', unit: 'm', min: 0.2, max: 1.5, step: 0.1, def: 0.5 },
+      { k: 'h', label: '物体高度', unit: 'm', min: 0.1, max: 0.5, step: 0.05, def: 0.3 }
+    ],
+    ops: [
+      { id: 'place', label: '把蜡烛立在镜前' },
+      { id: 'look', label: '从镜前观察虚像' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  refract: {
+    name: '光的折射', tag: '八年级上 · 光现象',
+    desc: '光从空气斜射入水或玻璃时传播方向发生偏折：折射角小于入射角，入射角越大折射角也越大。',
+    params: [
+      { k: 'inc', label: '入射角 i', unit: '°', min: 0, max: 80, step: 5, def: 45 },
+      { k: 'n', label: '介质折射率 n', unit: '', min: 1.3, max: 1.9, step: 0.05, def: 1.33 }
+    ],
+    ops: [
+      { id: 'shine', label: '让光射到分界面' },
+      { id: 'rec', label: '记录角度', rec: true }
+    ]
+  },
+  lens: {
+    name: '凸透镜成像', tag: '八年级上 · 透镜及其应用',
+    desc: '移动蜡烛改变物距 u：u > 2f 成倒立缩小的实像，f < u < 2f 成倒立放大的实像，u < f 成正立放大的虚像。',
+    params: [
+      { k: 'f', label: '焦距 f', unit: 'cm', min: 5, max: 20, step: 1, def: 10 },
+      { k: 'u', label: '物距 u', unit: 'cm', min: 4, max: 60, step: 1, def: 30 }
+    ],
+    ops: [
+      { id: 'place', label: '放好蜡烛、透镜与光屏' },
+      { id: 'adjust', label: '移动光屏找到清晰的像' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  pinhole: {
+    name: '小孔成像', tag: '八年级上 · 光现象',
+    desc: '光在同种均匀介质中沿直线传播：烛焰的光穿过小孔在光屏上形成倒立的实像，像高 = 物高 × 像距/物距。',
+    params: [
+      { k: 'H', label: '烛焰高度 H', unit: 'cm', min: 2, max: 8, step: 0.5, def: 4 },
+      { k: 'u', label: '物到小孔距离 u', unit: 'cm', min: 5, max: 40, step: 1, def: 15 },
+      { k: 'v', label: '光屏到小孔距离 v', unit: 'cm', min: 5, max: 40, step: 1, def: 15 }
+    ],
+    ops: [
+      { id: 'light', label: '点燃蜡烛' },
+      { id: 'observe', label: '看光屏上的像' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  }
+};
+
+/* ---------------- 参数与状态 ---------------- */
+function optDefaults(model) {
+  const spec = OPT[model] || OPT.reflect;
+  const p = {};
+  spec.params.forEach(o => { p[o.k] = o.def; });
+  return p;
+}
+function optSet(model, patch) {
+  if (!OPT[model]) return false;
+  O.model = model;
+  O.p = Object.assign(optDefaults(model), patch || {});
+  O.act = {};
+  ORENDER(); return true;
+}
+function optParam(k, v) {
+  if (!(k in O.p)) return;
+  const cur = OPT[O.model] || OPT.reflect;
+  const o = cur.params.find(x => x.k === k);
+  let val = Number(v);
+  if (!isFinite(val)) return;
+  if (o) val = Math.min(o.max, Math.max(o.min, val));
+  O.p[k] = val;
+  ORENDER();
+}
+function optAct(id) {
+  const spec = OPT[O.model];
+  const op = spec.ops.find(o => o.id === id);
+  if (!op) return null;
+  if (op.rec) return optRecord();
+  O.act[id] = (O.act[id] || 0) + 1;
+  /* 动作联动：观察虚像前必须先把蜡烛立起来；看像前必须已发光 */
+  if (id === 'look' && !O.act.place) O.act.place = 1;
+  if (id === 'adjust' && !O.act.place) O.act.place = 1;
+  if (id === 'observe' && !O.act.light) O.act.light = 1;
+  ORENDER();
+  return true;
+}
+function optReset(model) { optSet(model || O.model, {}); O.rows = []; }
+
+/* ---------------- 计算与读数 ---------------- */
+const q2 = v => Math.round(v * 100) / 100;
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+
+/* 凸透镜成像公式：1/f = 1/u + 1/v → v = uf/(u−f) */
+function lensImage(f, u) {
+  if (!(f > 0) || !(u > 0)) return { v: 0, mag: 0, real: false, none: true, inv: false, big: false };
+  if (Math.abs(u - f) < 1e-6) return { v: Infinity, mag: Infinity, real: false, none: true, inv: false, big: false };
+  const v = u * f / (u - f);
+  const mag = Math.abs(v / u);
+  const real = v > 0;
+  return { v: q2(v), mag: q2(mag), real, none: false, inv: real, big: mag > 1.02, small: mag < 0.98 };
+}
+
+function optCalc() {
+  const p = O.p, a = O.act, m = O.model;
+  if (m === 'reflect') {
+    const inc = p.inc || 0;
+    return { inc: q2(inc), ref: q2(inc), sum: q2(inc * 2), norm: inc === 0 };
+  }
+  if (m === 'mirror') {
+    const d = p.d || 0, h = p.h || 0;
+    return { d: q2(d), dh: q2(d), h: q2(h), hh: q2(h), equal: true };
+  }
+  if (m === 'refract') {
+    const inc = p.inc || 0, n = p.n || 1.33;
+    const s = Math.sin(rad(inc)) / n;
+    const r = deg(Math.asin(Math.min(1, s)));
+    return { inc: q2(inc), ref: q2(r), n: q2(n), dev: q2(inc - r), smaller: r < inc || inc === 0 };
+  }
+  if (m === 'lens') {
+    const f = p.f || 10, u = p.u || 30;
+    const im = lensImage(f, u);
+    const kind = im.none ? '不成像' :
+      (im.real ? '倒立' + (im.big ? '放大' : (im.small ? '缩小' : '等大')) + '的实像'
+        : '正立放大的虚像');
+    return {
+      f: q2(f), u: q2(u), v: im.none ? 0 : Math.abs(im.v), mag: im.none ? 0 : im.mag,
+      real: im.real, none: im.none, kind,
+      zone: u > 2 * f ? 'u > 2f' : (Math.abs(u - 2 * f) < 0.5 ? 'u = 2f' : (u > f ? 'f < u < 2f' : 'u < f'))
+    };
+  }
+  /* pinhole */
+  const H = p.H || 4, u = p.u || 15, v = p.v || 15;
+  const hi = H * v / Math.max(0.1, u);
+  return { H: q2(H), u: q2(u), v: q2(v), hi: q2(hi), ratio: q2(v / Math.max(0.1, u)), inverted: true };
+}
+
+function optReadout() {
+  const c = optCalc(), m = O.model;
+  if (m === 'reflect') return [
+    { label: '入射角 i', v: c.inc, u: '°' },
+    { label: '反射角 r', v: c.ref, u: '°' },
+    { label: 'i 与 r 的关系', v: c.inc === 0 ? '沿法线返回' : 'r = i', u: '', hi: true }
+  ];
+  if (m === 'mirror') return [
+    { label: '物到镜面 d', v: c.d, u: 'm' },
+    { label: '像到镜面 d′', v: c.dh, u: 'm' },
+    { label: '像高 h′（虚像）', v: c.hh, u: 'm', hi: true }
+  ];
+  if (m === 'refract') return [
+    { label: '入射角 i', v: c.inc, u: '°' },
+    { label: '折射角 r', v: c.ref, u: '°' },
+    { label: 'r < i（偏折）', v: c.smaller ? '✓' : '✗', u: '', hi: true }
+  ];
+  if (m === 'lens') return [
+    { label: '物距 u', v: c.u, u: 'cm' },
+    { label: '像距 v', v: c.v, u: 'cm' },
+    { label: '像的性质', v: c.kind, u: '', hi: true }
+  ];
+  return [
+    { label: '物高 H', v: c.H, u: 'cm' },
+    { label: '物距 u / 像距 v', v: c.u + ' / ' + c.v, u: 'cm' },
+    { label: '像高 h′（倒立实像）', v: c.hi, u: 'cm', hi: true }
+  ];
+}
+
+/* ---------------- 数据记录 ---------------- */
+function optRecord() {
+  const c = optCalc();
+  const name = (OPT[O.model] || {}).name || '';
+  O.rows.push(Object.assign({ model: O.model, name, at: Date.now() }, c));
+  ORENDER();
+  return { name };
+}
+function optClearRows() { O.rows = []; ORENDER(); }
+function optCSV() {
+  if (!O.rows.length) return '';
+  const head = '序号,实验,读数\n';
+  return '\ufeff' + head + O.rows.map((r, i) => (i + 1) + ',' + r.name + ',' + optRowText(r).replace(/,/g, '，')).join('\n');
+}
+function optRowText(r) {
+  if (r.model === 'reflect') return 'i=' + r.inc + '° · r=' + r.ref + '°';
+  if (r.model === 'mirror') return 'd=' + r.d + 'm · d′=' + r.dh + 'm · h=h′=' + r.hh + 'm';
+  if (r.model === 'refract') return 'i=' + r.inc + '° · r=' + r.ref + '° · n=' + r.n;
+  if (r.model === 'lens') return 'u=' + r.u + 'cm · v=' + r.v + 'cm · ' + r.kind;
+  return 'H=' + r.H + 'cm · u=' + r.u + 'cm · v=' + r.v + 'cm · h′=' + r.hi + 'cm';
+}
+
+/* ---------------- 画布（620×520） ---------------- */
+let ORENDER = () => { };
+function optSetRenderer(fn) { ORENDER = fn || (() => { }); }
+
+const oText = (x, y, s, o) => {
+  o = o || {};
+  return '<text x="' + x + '" y="' + y + '" fill="' + (o.fill || '#5b6c86') + '" font-size="' + (o.size || 13) +
+    '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + (o.weight ? ' font-weight="' + o.weight + '"' : '') +
+    (o.style ? ' style="' + o.style + '"' : '') + '>' + s + '</text>';
+};
+const oArrow = (x1, y1, x2, y2, color, w) =>
+  '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color +
+  '" stroke-width="' + (w || 2.5) + '" stroke-linecap="round" marker-end="url(#ah-' + color.replace('#', '') + ')"/>';
+const ODEFS = ['#e8543f', '#2f8f4e', '#3f8cff', '#8a5cf6', '#e0a020'].map(c =>
+  '<marker id="ah-' + c.replace('#', '') + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+  '<path d="M0 0 L10 5 L0 10 z" fill="' + c + '"/></marker>').join('');
+
+function svgOpen() {
+  return '<defs>' + ODEFS + '</defs>' +
+    '<rect x="0" y="0" width="620" height="520" fill="none"/>';
+}
+/* 法线：虚线 + 直角符号 */
+function oNormal(x, y1, y2) {
+  return '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="#9aa8bb"' +
+    ' stroke-width="1.6" stroke-dasharray="7 6"/>';
+}
+
+function reflectScene() {
+  const c = optCalc();
+  const ox = 310, oy = 386, L = 240;
+  const i = c.inc, ic = '#e8543f', rc = '#2f8f4e';
+  const dx = Math.sin(rad(i)) * L, dy = Math.cos(rad(i)) * L;
+  const si = Math.sin(rad(i)), ci = Math.cos(rad(i));
+  let s = svgOpen();
+  /* 镜面 + 背面斜线 */
+  s += '<rect x="90" y="' + oy + '" width="440" height="14" fill="#cfe0f2" stroke="#8aa4c4"/>';
+  for (let x = 96; x < 528; x += 14) {
+    s += '<line x1="' + x + '" y1="' + (oy + 14) + '" x2="' + (x - 10) + '" y2="' + (oy + 26) + '" stroke="#b3c6dd" stroke-width="2"/>';
+  }
+  s += oNormal(ox, oy - L - 30, oy);
+  s += oText(ox + 8, oy - L - 26, '法线', { size: 11.5, fill: '#8493a8' });
+  s += oText(ox + 14, oy - 8, 'O', { size: 12, fill: '#5b6c86' });
+  /* 入射光线（左上来） */
+  s += oArrow(ox - dx, oy - dy, ox - 8 * si, oy - 8 * ci, ic, 2.6);
+  /* 反射光线（右上走） */
+  s += oArrow(ox + 8 * si, oy - 8 * ci, ox + dx, oy - dy, rc, 2.6);
+  /* 角弧与标注 */
+  if (i > 3) {
+    const r1 = 58, r2 = 80;
+    const a1 = -Math.PI / 2 - rad(i), a2 = -Math.PI / 2 + rad(i);
+    s += '<path d="M' + (ox + r1 * Math.cos(a1)) + ' ' + (oy + r1 * Math.sin(a1)) + ' A' + r1 + ' ' + r1 + ' 0 0 0 ' + (ox + r1 * Math.cos(a2)) + ' ' + (oy + r1 * Math.sin(a2)) + '" fill="none" stroke="' + ic + '" stroke-width="1.4" opacity=".8"/>';
+    s += '<path d="M' + (ox + r2 * Math.cos(a1)) + ' ' + (oy + r2 * Math.sin(a1)) + ' A' + r2 + ' ' + r2 + ' 0 0 1 ' + (ox + r2 * Math.cos(a2)) + ' ' + (oy + r2 * Math.sin(a2)) + '" fill="none" stroke="' + rc + '" stroke-width="1.4" opacity=".8"/>';
+  }
+  /* 标签沿各自光线外移，避免压在光线上 */
+  const di = 0.70 * L;
+  s += oText(ox - di * si - 22 * ci, oy - di * ci + 22 * si + 5, 'i = ' + c.inc + '°', { fill: ic, size: 13, anchor: 'end', weight: 600 });
+  s += oText(ox + di * si + 22 * ci, oy - di * ci + 22 * si + 5, 'r = ' + c.ref + '°', { fill: rc, size: 13, weight: 600 });
+  s += oText(310, 470, '反射角 r 总等于入射角 i，两条光线分居法线两侧、和法线在同一平面内', { anchor: 'middle', size: 12.5, fill: '#4b5f74' });
+  if (c.inc === 0) s += oText(310, 120, '垂直入射：入射角 0°，反射光线沿法线原路返回', { anchor: 'middle', size: 12.5, fill: '#8a5cf6' });
+  return s;
+}
+
+function mirrorScene() {
+  const c = optCalc();
+  const mx = 310, top = 122, bot = 378;
+  const SC = 110;                                  /* px / m */
+  const hpx = Math.max(46, c.h * 240);
+  const baseY = 378;
+  const ox = Math.max(52, mx - c.d * SC), ix = mx + c.d * SC;
+  const flameY = baseY - hpx;
+  let s = svgOpen();
+  /* 台面 */
+  s += '<line x1="60" y1="' + baseY + '" x2="560" y2="' + baseY + '" stroke="#c3d1e0" stroke-width="3"/>';
+  /* 镜面（立在台面上） */
+  s += '<rect x="' + (mx - 5) + '" y="' + top + '" width="10" height="' + (bot - top) + '" fill="#dfeaf6" stroke="#8aa4c4"/>';
+  for (let y = top + 4; y < bot - 4; y += 13) {
+    s += '<line x1="' + (mx + 5) + '" y1="' + y + '" x2="' + (mx + 15) + '" y2="' + (y + 10) + '" stroke="#b3c6dd" stroke-width="1.8"/>';
+  }
+  s += oText(mx, top - 14, '平面镜', { anchor: 'middle', size: 12, fill: '#5b6c86' });
+  if (!O.act.place) {
+    s += oText(310, 250, '点右侧「把蜡烛立在镜前」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
+    return s;
+  }
+  /* 实物蜡烛 */
+  s += '<rect x="' + (ox - 10) + '" y="' + flameY + '" width="20" height="' + hpx + '" rx="5" fill="#f6e4b8" stroke="#c9a86a"/>';
+  s += '<path d="M' + ox + ' ' + (flameY - 22) + ' q8 10 0 20 q-8 -10 0 -20" fill="#f2a13c"/>';
+  /* 虚像（镜后，虚线） */
+  s += '<g opacity="' + (O.act.look ? '.95' : '.45') + '">' +
+    '<rect x="' + (ix - 10) + '" y="' + flameY + '" width="20" height="' + hpx + '" rx="5" fill="none" stroke="#8a5cf6" stroke-width="1.8" stroke-dasharray="6 5"/>' +
+    '<path d="M' + ix + ' ' + (flameY - 22) + ' q8 10 0 20 q-8 -10 0 -20" fill="none" stroke="#8a5cf6" stroke-width="1.6" stroke-dasharray="4 4"/></g>';
+  /* 观察者与一条成像光路 */
+  if (O.act.look) {
+    const ex = Math.max(56, ox - 96), ey = Math.max(132, flameY - 96);
+    const my = flameY + hpx * 0.55;
+    s += '<line x1="' + (ox + 8) + '" y1="' + (flameY + 2) + '" x2="' + (mx - 6) + '" y2="' + my + '" stroke="#e8543f" stroke-width="1.8"/>';
+    s += oArrow(mx - 4, my, ex + 10, ey + 9, '#e8543f', 1.8);
+    s += '<line x1="' + (mx + 6) + '" y1="' + my + '" x2="' + ix + '" y2="' + (flameY + 2) + '" stroke="#e8543f" stroke-width="1.3" stroke-dasharray="5 4" opacity=".6"/>';
+    s += '<circle cx="' + ex + '" cy="' + ey + '" r="7" fill="#fff" stroke="#3f8cff" stroke-width="2"/>';
+    s += oText(ex, ey - 13, '眼睛', { anchor: 'middle', size: 11.5, fill: '#3f8cff' });
+    s += oText(ix + 16, flameY + hpx * 0.8, '沿虚像方向射来', { size: 10.5, fill: '#b8923f' });
+  }
+  /* 物 / 像 标签 */
+  s += oText(ox - 14, flameY - 4, '物', { anchor: 'end', size: 12.5, fill: '#8a6a30', weight: 600 });
+  s += oText(ix, flameY - 34, '像（虚像）', { anchor: 'middle', size: 12.5, fill: '#8a5cf6', weight: 600 });
+  /* 距离标注：左右各一条箭头，读数合并成一行，避免两个标签挤在一起 */
+  const dy = baseY + 30;
+  s += '<line x1="' + ox + '" y1="' + dy + '" x2="' + (mx - 2) + '" y2="' + dy + '" stroke="#3f8cff" stroke-width="1.6" marker-end="url(#ah-3f8cff)" marker-start="url(#ah-3f8cff)"/>';
+  s += '<line x1="' + (mx + 2) + '" y1="' + dy + '" x2="' + ix + '" y2="' + dy + '" stroke="#8a5cf6" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah-8a5cf6)" marker-start="url(#ah-8a5cf6)"/>';
+  s += oText(310, dy + 22, 'd = ' + c.d + ' m　d′ = ' + c.dh + ' m（物像到镜面等距）', { anchor: 'middle', size: 12.5, fill: '#4b5f74' });
+  s += oText(310, 486, '像与物大小相等（h′ = ' + c.hh + ' m），是正立的虚像，不能用光屏承接', { anchor: 'middle', size: 12.5, fill: '#4b5f74' });
+  return s;
+}
+
+function refractScene() {
+  const c = optCalc();
+  const ox = 310, oy = 258, L = 210;
+  const i = c.inc, r = c.ref;
+  let s = svgOpen();
+  /* 上方空气 / 下方介质 */
+  s += '<rect x="54" y="' + oy + '" width="512" height="' + (452 - oy) + '" fill="#dceafb"/>';
+  s += '<rect x="54" y="' + oy + '" width="512" height="' + (452 - oy) + '" fill="none" stroke="#a8c4e0"/>';
+  s += '<line x1="34" y1="' + oy + '" x2="586" y2="' + oy + '" stroke="#7fa6cf" stroke-width="2.2"/>';
+  s += oText(70, oy - 14, '空气', { size: 12.5, fill: '#7b8ba4', weight: 600 });
+  s += oText(70, oy + 28, O.p.n >= 1.5 ? '玻璃' : '水', { size: 12.5, fill: '#3f6f9f', weight: 600 });
+  s += oNormal(ox, oy - L - 26, oy + L);
+  s += oText(ox + 8, oy - L - 30, '法线', { size: 11.5, fill: '#8493a8' });
+  s += oText(ox - 15, oy - 10, 'O', { size: 12, fill: '#5b6c86' });
+  const syn = Math.sin(rad(i)), cosn = Math.cos(rad(i));
+  /* 入射光 */
+  s += oArrow(ox - syn * L, oy - cosn * L, ox - 8 * syn, oy - 8 * cosn, '#e8543f', 2.6);
+  /* 反射光（次要，虚线） */
+  s += '<line x1="' + (ox + 8 * syn) + '" y1="' + (oy - 8 * cosn) + '" x2="' + (ox + syn * L) + '" y2="' + (oy - cosn * L) +
+    '" stroke="#c9a86a" stroke-width="1.6" stroke-dasharray="8 6"/>';
+  const di = 0.62 * L, dr = 0.62 * L;
+  s += oText(ox + syn * L + 8, oy - cosn * L + 14, '反射光（次要）', { size: 11, fill: '#b8923f' });
+  /* 折射光 */
+  const sr = Math.sin(rad(r)), cr = Math.cos(rad(r));
+  s += oArrow(ox + 8 * sr, oy + 8 * cr, ox + sr * L, oy + cr * L, '#2f8f4e', 2.6);
+  /* 角度标签：沿光线外移，避开光路 */
+  s += oText(ox - di * syn - 24 * cosn, oy - di * cosn + 24 * syn + 4, 'i = ' + c.inc + '°', { fill: '#e8543f', size: 13, anchor: 'end', weight: 600 });
+  s += oText(ox + dr * sr + 22 * cr, oy + dr * cr + 22 * sr + 4, 'r = ' + c.ref + '°', { fill: '#2f8f4e', size: 13, weight: 600 });
+  s += oText(310, 484, 'r < i：光从空气斜射入水/玻璃时，折射光线向法线偏折（垂直入射时不偏折）', { anchor: 'middle', size: 12.5, fill: '#4b5f74' });
+  if (c.inc === 0) s += oText(310, 120, '垂直入射：i = r = 0°，光的传播方向不变', { anchor: 'middle', size: 12.5, fill: '#8a5cf6' });
+  return s;
+}
+
+function lensScene() {
+  const c = optCalc();
+  const ax = 286;                                  /* 主光轴 y */
+  const f = c.f, u = c.u;
+  const isReal = c.real && !c.none;
+  const isVirt = !c.real && !c.none;
+  /* 自适应比例：把「物—透镜—像」全跨度塞进画布 */
+  const leftCm = isReal || c.none ? u : u + Math.abs(c.v);
+  const rightCm = isReal ? Math.abs(c.v) : Math.max(2 * f, u * 0.6);
+  const sc = Math.min(6.2, 420 / Math.max(leftCm + 8, rightCm + 8));
+  const lx = 34 + leftCm * sc + 12;
+  const fpx = f * sc;
+  const objX = lx - u * sc;
+  const objH = 56;
+  const tipY = ax - objH;
+  let s = svgOpen();
+  /* 主光轴 */
+  s += '<line x1="26" y1="' + ax + '" x2="600" y2="' + ax + '" stroke="#b7c4d4" stroke-width="1.6"/>';
+  s += oText(596, ax + 19, '主光轴', { size: 11, fill: '#a3b2c4', anchor: 'end' });
+  /* 凸透镜 */
+  s += '<path d="M' + lx + ' ' + (ax - 98) + ' q 26 98 0 196 q -26 -98 0 -196 z" fill="rgba(63,140,255,.14)" stroke="#3f8cff" stroke-width="2"/>';
+  s += oText(lx, ax - 110, '凸透镜', { anchor: 'middle', size: 12, fill: '#3f8cff', weight: 600 });
+  s += oText(lx, ax + 5, 'O', { size: 11.5, fill: '#3f8cff' });
+  /* 焦点 / 二倍焦距 */
+  [['F', -1], ['F′', 1]].forEach(function (pair) {
+    const nm = pair[0], sg = pair[1];
+    s += '<line x1="' + (lx + sg * fpx) + '" y1="' + (ax - 9) + '" x2="' + (lx + sg * fpx) + '" y2="' + (ax + 9) + '" stroke="#5b6c86" stroke-width="2"/>';
+    s += oText(lx + sg * fpx, ax + 23, nm, { anchor: 'middle', size: 11.5, fill: '#5b6c86', weight: 600 });
+    s += '<line x1="' + (lx + sg * 2 * fpx) + '" y1="' + (ax - 6) + '" x2="' + (lx + sg * 2 * fpx) + '" y2="' + (ax + 6) + '" stroke="#9aa8bb" stroke-width="1.5"/>';
+    s += oText(lx + sg * 2 * fpx, ax + 23, '2' + nm, { anchor: 'middle', size: 10.5, fill: '#9aa8bb' });
+  });
+  if (!O.act.place) {
+    s += oText(310, 150, '点右侧「放好蜡烛、透镜与光屏」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
+    return s;
+  }
+  /* 物（红色箭头） */
+  s += oArrow(objX, ax, objX, tipY, '#e8543f', 3);
+  s += oText(objX - 10, tipY - 6, '物', { anchor: 'end', size: 12, fill: '#e8543f', weight: 600 });
+  /* ① 平行于主光轴 → 折射后过焦点 F′ */
+  s += '<line x1="' + objX + '" y1="' + tipY + '" x2="' + lx + '" y2="' + tipY + '" stroke="#2f8f4e" stroke-width="1.8"/>';
+  /* ② 过光心 → 方向不变 */
+  s += '<line x1="' + objX + '" y1="' + tipY + '" x2="' + lx + '" y2="' + ax + '" stroke="#8a5cf6" stroke-width="1.6"/>';
+  if (isReal) {
+    const imgX = lx + c.v * sc;
+    const imgH = Math.min(160, objH * c.mag);
+    const iy = ax + imgH;
+    s += oArrow(lx, tipY, imgX, iy, '#2f8f4e', 1.8);
+    s += oArrow(lx, ax, imgX, iy, '#8a5cf6', 1.6);
+    s += oArrow(imgX, ax, imgX, iy, '#e0a020', 3);
+    s += oText(imgX + 12, iy + 26, '实像（倒立）', { size: 11.5, fill: '#b8923f', weight: 600 });
+  } else if (c.none) {
+    s += oArrow(lx, tipY, 588, tipY, '#2f8f4e', 1.6);
+    s += oArrow(lx, ax, 588, ax + (ax - tipY) * 0 + 0, '#8a5cf6', 1.2);
+    s += oText(lx + 150, tipY - 20, 'u = f：出射光线平行，不成像', { size: 12.5, fill: '#8a5cf6' });
+  } else {
+    /* 虚像：出射光线向右发散，反向延长线在物同侧交于虚像 */
+    const imgX = lx - Math.abs(c.v) * sc;
+    const imgH = Math.min(170, objH * c.mag);
+    const iy = ax - imgH;
+    s += oArrow(lx, tipY, 588, tipY - (tipY - ax) * 0.55, '#2f8f4e', 1.7);
+    s += oArrow(lx, ax, 588, ax + 34, '#8a5cf6', 1.5);
+    s += '<line x1="' + lx + '" y1="' + tipY + '" x2="' + imgX + '" y2="' + iy + '" stroke="#2f8f4e" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/>';
+    s += '<line x1="' + lx + '" y1="' + ax + '" x2="' + imgX + '" y2="' + iy + '" stroke="#8a5cf6" stroke-width="1.3" stroke-dasharray="6 5" opacity=".8"/>';
+    s += '<line x1="' + imgX + '" y1="' + ax + '" x2="' + imgX + '" y2="' + iy + '" stroke="#e0a020" stroke-width="3" stroke-dasharray="8 5"/>';
+    s += oText(imgX, iy - 12, '虚像（正立放大）', { anchor: 'middle', size: 11.5, fill: '#b8923f', weight: 600 });
+  }
+  /* 物距 / 像距标注：放在轴下方两条不同高度，避免与 F 标记相撞 */
+  const uy = ax + 112;
+  s += '<line x1="' + (objX + 6) + '" y1="' + uy + '" x2="' + (lx - 6) + '" y2="' + uy + '" stroke="#3f8cff" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah-3f8cff)" marker-start="url(#ah-3f8cff)"/>';
+  s += '<line x1="' + objX + '" y1="' + (ax + 16) + '" x2="' + objX + '" y2="' + (uy + 6) + '" stroke="#cdd8e6" stroke-width="1"/>';
+  s += '<line x1="' + lx + '" y1="' + (ax + 16) + '" x2="' + lx + '" y2="' + (uy + 6) + '" stroke="#cdd8e6" stroke-width="1"/>';
+  s += oText((objX + lx) / 2, uy + 18, 'u = ' + c.u + ' cm', { anchor: 'middle', size: 12, fill: '#3f8cff' });
+  if (!c.none) {
+    const imgX2 = isReal ? lx + c.v * sc : lx - Math.abs(c.v) * sc;
+    const vy = isReal ? uy : uy + 44;
+    s += '<line x1="' + lx + '" y1="' + vy + '" x2="' + imgX2 + '" y2="' + vy + '" stroke="#b8923f" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah-e0a020)" marker-start="url(#ah-e0a020)"/>';
+    s += oText((lx + imgX2) / 2, vy + 18, 'v = ' + Math.abs(c.v) + ' cm', { anchor: 'middle', size: 12, fill: '#b8923f' });
+  }
+  s += oText(310, 486, c.zone + '：' + c.kind + (c.none ? '' : '，放大率 ' + c.mag + ' 倍'), { anchor: 'middle', size: 12.5, fill: '#4b5f74' });
+  return s;
+}
+
+function pinholeScene() {
+  const c = optCalc();
+  const tableY = 452, cy = 250;                    /* 台面 y / 小孔中心 y */
+  const bx = 300;                                  /* 挡板 x */
+  const upx = Math.max(70, Math.min(180, c.u * 5.2));
+  const vpx = Math.max(80, Math.min(200, c.v * 5.2));
+  const cx = bx - upx, sx = bx + vpx;
+  const Hpx = Math.max(22, c.H * 8);               /* 物高（像素） */
+  const hpx = Math.max(16, Math.min(150, Hpx * (c.v / Math.max(1, c.u))));
+  const objTip = tableY - Hpx - 18;                /* 物（火焰尖） */
+  let s = svgOpen();
+  /* 台面 */
+  s += '<line x1="28" y1="' + tableY + '" x2="592" y2="' + tableY + '" stroke="#c3d1e0" stroke-width="3"/>';
+  /* 挡板与小孔 */
+  s += '<rect x="' + (bx - 6) + '" y="128" width="12" height="' + (tableY - 128) + '" fill="#dbe6f2" stroke="#8aa4c4"/>';
+  s += '<rect x="' + (bx - 9) + '" y="' + (cy - 6) + '" width="18" height="12" fill="#fff" stroke="#3f8cff" stroke-width="1.6"/>';
+  s += oText(bx, 118, '带小孔的挡板', { anchor: 'middle', size: 12, fill: '#5b6c86' });
+  /* 光屏 */
+  s += '<rect x="' + (sx - 5) + '" y="150" width="10" height="' + (tableY - 150) + '" fill="#fdf6e6" stroke="#c9a86a"/>';
+  s += oText(sx, 140, '光屏', { anchor: 'middle', size: 12, fill: '#8a6a30', weight: 600 });
+  /* 蜡烛 */
+  s += '<rect x="' + (cx - 14) + '" y="' + (tableY - 54) + '" width="28" height="54" rx="4" fill="#f6e4b8" stroke="#c9a86a"/>';
+  s += '<path d="M' + cx + ' ' + (tableY - 54) + ' q9 12 0 24 q-9 -12 0 -24" fill="#f2a13c"/>';
+  /* 物高标注 */
+  s += '<line x1="' + (cx - 30) + '" y1="' + objTip + '" x2="' + (cx - 30) + '" y2="' + tableY + '" stroke="#e8543f" stroke-width="1.4" marker-end="url(#ah-e8543f)" marker-start="url(#ah-e8543f)"/>';
+  s += oText(cx - 36, (objTip + tableY) / 2, 'H', { anchor: 'end', size: 11.5, fill: '#e8543f', weight: 600 });
+  if (!O.act.light) {
+    s += oText(cx, objTip - 16, '点右侧「点燃蜡烛」', { anchor: 'middle', size: 12, fill: '#8493a8' });
+  } else {
+    /* 光路：物的上下端点经小孔到达光屏，上下颠倒 */
+    const yA = objTip, yB = tableY;
+    const imgTop = cy - (yB - cy) * (vpx / upx) * (hpx / Math.max(1, (yB - objTip) * vpx / upx)) - hpx / 2;
+    const top = cy - hpx / 2, bot = cy + hpx / 2;
+    s += '<line x1="' + cx + '" y1="' + yA + '" x2="' + (bx - 1) + '" y2="' + cy + '" stroke="#e8543f" stroke-width="1.8"/>';
+    s += oArrow(bx + 1, cy, sx - 6, bot, '#e8543f', 1.8);
+    s += '<line x1="' + (cx + 4) + '" y1="' + yB + '" x2="' + (bx - 1) + '" y2="' + cy + '" stroke="#e0a020" stroke-width="1.8"/>';
+    s += oArrow(bx + 1, cy, sx - 6, top, '#e0a020', 1.8);
+    if (O.act.observe) {
+      s += '<rect x="' + (sx - 12) + '" y="' + top + '" width="8" height="' + hpx + '" fill="rgba(138,92,246,.28)" stroke="#8a5cf6"/>';
+      s += oText(sx - 20, top - 10, '倒立的像 h′ = ' + c.hi + ' cm', { anchor: 'end', size: 12, fill: '#8a5cf6', weight: 600 });
+    } else {
+      s += oText(sx - 14, cy - hpx / 2 - 12, '点「看光屏上的像」', { anchor: 'end', size: 12, fill: '#8493a8' });
+    }
+  }
+  /* 物距 / 像距：带箭头的尺寸线 */
+  const dy = 486;
+  s += '<line x1="' + cx + '" y1="' + dy + '" x2="' + (bx - 4) + '" y2="' + dy + '" stroke="#3f8cff" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah-3f8cff)" marker-start="url(#ah-3f8cff)"/>';
+  s += '<line x1="' + (bx + 4) + '" y1="' + dy + '" x2="' + sx + '" y2="' + dy + '" stroke="#3f8cff" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah-3f8cff)" marker-start="url(#ah-3f8cff)"/>';
+  s += '<line x1="' + cx + '" y1="' + (tableY + 6) + '" x2="' + cx + '" y2="' + (dy + 6) + '" stroke="#cdd8e6" stroke-width="1"/>';
+  s += '<line x1="' + bx + '" y1="' + (tableY + 6) + '" x2="' + bx + '" y2="' + (dy + 6) + '" stroke="#cdd8e6" stroke-width="1"/>';
+  s += '<line x1="' + sx + '" y1="' + (tableY + 6) + '" x2="' + sx + '" y2="' + (dy + 6) + '" stroke="#cdd8e6" stroke-width="1"/>';
+  s += oText((cx + bx) / 2, dy + 18, 'u = ' + c.u + ' cm', { anchor: 'middle', size: 12, fill: '#3f8cff' });
+  s += oText((bx + sx) / 2, dy + 18, 'v = ' + c.v + ' cm', { anchor: 'middle', size: 12, fill: '#3f8cff' });
+  s += oText(310, 516, '像高 h′ = H · v / u = ' + c.H + ' × ' + c.v + ' / ' + c.u + ' = ' + c.hi + ' cm（倒立实像，像的形状与孔的形状无关）', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
+  return s;
+}
+
+function optSVG() {
+  const m = O.model;
+  if (m === 'mirror') return mirrorScene();
+  if (m === 'refract') return refractScene();
+  if (m === 'lens') return lensScene();
+  if (m === 'pinhole') return pinholeScene();
+  return reflectScene();
+}
+
+/* ---- src/opt/ui.js ---- */
+/* opt/ui.js — 光学实验台界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
+
+
+let OCUR = 'reflect';
+
+function optRender() {
+  const svg = $('#opt-svg');
+  if (svg) svg.innerHTML = optSVG();
+  optRenderReads();
+  optRenderOps();
+  optRenderParams();
+  optRenderTable();
+  optStatus();
+}
+function optStatus(txt) {
+  const el = $('#opt-status');
+  if (!el) return;
+  if (txt) { el.innerHTML = txt; return; }
+  const c = optCalc();
+  const n = (OPT[O.model] || {}).name || '';
+  let extra = '';
+  if (O.model === 'reflect' && O.act.emit) extra = ' · r = ' + c.ref + '°';
+  if (O.model === 'mirror' && O.act.look) extra = ' · 像距 ' + c.dh + ' m（相等）';
+  if (O.model === 'refract' && O.act.shine) extra = ' · r = ' + c.ref + '° < i';
+  if (O.model === 'lens' && O.act.adjust) extra = ' · ' + c.kind;
+  if (O.model === 'pinhole' && O.act.observe) extra = ' · h′ = ' + c.hi + ' cm';
+  el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
+}
+function optRenderReads() {
+  const box = $('#opt-reads');
+  if (!box) return;
+  box.innerHTML = optReadout().map(r =>
+    '<div class="mch-read' + (r.hi ? ' hi' : '') + '"><span>' + r.label + '</span><b>' + r.v + (r.u ? ' <i>' + r.u + '</i>' : '') + '</b></div>').join('');
+}
+function optRenderParams() {
+  const box = $('#opt-params');
+  if (!box) return;
+  const spec = OPT[O.model];
+  box.innerHTML = spec.params.map(o =>
+    '<div class="mch-p"><label>' + o.label + '<b id="opt-v-' + o.k + '">' + O.p[o.k] + (o.unit ? ' ' + o.unit : '') + '</b></label>' +
+    '<input type="range" data-ok="' + o.k + '" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + O.p[o.k] + '"></div>').join('');
+  Array.prototype.forEach.call(box.querySelectorAll('input[data-ok]'), el => {
+    el.addEventListener('input', () => {
+      const k = el.dataset.ok, spec2 = spec.params.find(x => x.k === k);
+      optParam(k, el.value);
+      const lab = $('#opt-v-' + k);
+      if (lab) lab.textContent = O.p[k] + (spec2.unit ? ' ' + spec2.unit : '');
+    });
+  });
+}
+function optRenderOps() {
+  const box = $('#opt-ops');
+  if (!box) return;
+  const spec = OPT[O.model];
+  box.innerHTML = spec.ops.map(o => {
+    const done = !o.rec && O.act[o.id];
+    return '<button class="btn block mch-op' + (done ? ' done' : '') + '" data-oop="' + o.id + '">' +
+      (done ? '✓ ' : '') + o.label + '</button>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-oop]'), el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.oop;
+      const r = optAct(id);
+      if (id === 'rec' && r) toast('已记录：' + (r.name || '') + ' 一组数据');
+      else if (id === 'emit') {
+        const c = optCalc();
+        toast(c.inc === 0 ? '垂直入射：r = i = 0°' : '反射角 r = ' + c.ref + '°，与入射角相等');
+      } else if (id === 'look') toast('镜后看到正立等大的虚像，距离相等');
+      else if (id === 'shine') {
+        const c = optCalc();
+        toast('折射角 r = ' + c.ref + '°，比入射角小');
+      } else if (id === 'adjust') {
+        const c = optCalc();
+        toast(c.none ? 'u = f，光屏上得不到清晰的像' : '光屏上出现清晰的' + c.kind);
+      } else if (id === 'observe') {
+        const c = optCalc();
+        toast('光屏上是倒立的实像，像高 ' + c.hi + ' cm');
+      }
+      optRender();
+    });
+  });
+}
+function optRenderTable() {
+  const body = $('#opt-dt-body');
+  if (!body) return;
+  if (!O.rows.length) {
+    body.innerHTML = '<div class="dt-empty">还没有数据。做完操作后点「记录」。</div>';
+    return;
+  }
+  body.innerHTML = '<table class="dt-t"><thead><tr><th>#</th><th>实验</th><th>读数</th></tr></thead><tbody>' +
+    O.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + r.name + '</td><td>' + optRowText(r) + '</td></tr>').join('') +
+    '</tbody></table>';
+}
+
+function optPick(model, patch) {
+  if (!OPT[model]) return;
+  OCUR = model;
+  optSet(model, patch);
+  Array.prototype.forEach.call(document.querySelectorAll('#opt-cats .lib-cat'), b =>
+    b.classList.toggle('on', b.dataset.omodel === model));
+  optRender();
+}
+function optCurrent() { return OCUR; }
+
+function buildOptUI() {
+  const cats = $('#opt-cats');
+  if (cats) {
+    cats.innerHTML = Object.keys(OPT).map(k =>
+      '<button class="lib-cat' + (k === OCUR ? ' on' : '') + '" data-omodel="' + k + '">' + OPT[k].name + '</button>').join('');
+    Array.prototype.forEach.call(cats.querySelectorAll('[data-omodel]'), b =>
+      b.addEventListener('click', () => optPick(b.dataset.omodel)));
+  }
+  optSetRenderer(optRender);
+  optSet(OCUR, {});
+  const srch = $('#opt-search');
+  if (srch) srch.addEventListener('input', () => {
+    const q = String(srch.value || '').trim();
+    Array.prototype.forEach.call(document.querySelectorAll('#opt-cats .lib-cat'), b => {
+      const t = (b.textContent + ' ' + (b.dataset.omodel || '')).toLowerCase();
+      b.style.display = (!q || t.indexOf(q.toLowerCase()) > -1) ? '' : 'none';
+    });
+  });
+  const close = $('#opt-dt-close');
+  if (close) close.addEventListener('click', () => $('#opt-dtable').classList.remove('on'));
+  const rec = $('#opt-dt-record');
+  if (rec) rec.addEventListener('click', () => { const r = optAct('rec'); if (r) toast('已记录一组数据'); });
+  const clr = $('#opt-dt-clear');
+  if (clr) clr.addEventListener('click', () => { optClearRows(); toast('数据已清空'); });
+  const exp = $('#opt-dt-export');
+  if (exp) exp.addEventListener('click', () => {
+    const csv = optCSV();
+    if (!csv) { toast('还没有数据可导出'); return; }
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '光学数据-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast('数据已导出 CSV');
+  });
+}
+
 /* ---- src/chem/kinetics.js ---- */
 /* chem/kinetics.js — 反应速率与化学平衡引擎（浓度 / 温度驱动，逐帧积分） */
 
@@ -12562,6 +13279,8 @@ function kbShow(tab){
 
 /* ---- src/exp/catalog.js ---- */
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
+
+
 
 
 
@@ -14932,6 +15651,95 @@ const EXPS = {
         { t: '记录数据：同一液体，底部压强只由液面高度决定', c: () => M.rows.length >= 2 }
       ]
     }
+  ],
+  opt: [
+    {
+      name: '探究光的反射规律', tag: '八年级上 · 光现象', desc: '改变入射角，量出对应的反射角：两条光线分居法线两侧，反射角始终等于入射角。',
+      build() { optPick('reflect', { inc: 40 }); optRender(); },
+      steps: [
+        { t: '发出一条入射光线（右侧「发出一条入射光线」），入射角 40°', c: () => !!O.act.emit && O.p.inc > 35 && O.p.inc < 45 },
+        { t: '读出反射角：也是 <b>40°</b>，反射角等于入射角', c: () => { const c = optCalc(); return !!O.act.emit && Math.abs(c.ref - 40) < 0.5; } },
+        { t: '把入射角改成 <b>20°</b>：反射角同步变成 20°，两者一起变小', c: () => { const c = optCalc(); return O.p.inc <= 20 && Math.abs(c.ref - 20) < 0.5; } },
+        { t: '再改成 <b>70°</b>：反射角仍与之相等，说明 r = i 是普遍规律', c: () => { const c = optCalc(); return O.p.inc >= 70 && Math.abs(c.ref - 70) < 0.5; } },
+        { t: '记录至少两组数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '平面镜成像的特点', tag: '八年级上 · 光现象', desc: '蜡烛在镜前 0.5 m 处，镜后的像也在 0.5 m 处、大小一样，而且是正立的虚像。',
+      build() { optPick('mirror', { d: 0.5, h: 0.3 }); optRender(); },
+      warns: [{ m: '平面镜成的是虚像，拿光屏到镜后去接是接不到的', w: () => !!O.act.look && O.p.d > 1.2 }],
+      steps: [
+        { t: '把蜡烛立在镜前（右侧「把蜡烛立在镜前」），物距 0.5 m', c: () => !!O.act.place && O.p.d > 0.45 && O.p.d < 0.55 },
+        { t: '从镜前观察虚像：像距 <b>0.5 m</b>，与物距相等', c: () => { const c = optCalc(); return !!O.act.look && Math.abs(c.dh - c.d) < 0.01; } },
+        { t: '把物距改成 <b>1.0 m</b>：像距同步变 1.0 m，像的大小不变', c: () => { const c = optCalc(); return O.p.d >= 0.95 && Math.abs(c.dh - c.d) < 0.01; } },
+        { t: '记录数据：物像等距、等大、正立虚像', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '光从空气斜射入水中', tag: '八年级上 · 光现象', desc: '光斜射到水面上，一部分反射、一部分折射进入水中，折射角比入射角小。',
+      build() { optPick('refract', { inc: 45, n: 1.33 }); optRender(); },
+      steps: [
+        { t: '让光射到水面（入射角 45°），观察光线在水面 <b>偏折</b>', c: () => !!O.act.shine && Math.abs(O.p.inc - 45) < 0.5 },
+        { t: '读出折射角：约 <b>32°</b>，比入射角小', c: () => { const c = optCalc(); return c.ref > 30 && c.ref < 34; } },
+        { t: '把入射角减到 <b>0°</b>（垂直入射）：光不偏折，r = i = 0°', c: () => { const c = optCalc(); return O.p.inc === 0 && c.ref === 0; } },
+        { t: '换玻璃（n = 1.5），入射角 45°：折射角更小，约 <b>28°</b>', c: () => { const c = optCalc(); return O.p.n >= 1.5 && O.p.inc >= 44 && c.ref > 27 && c.ref < 29; } },
+        { t: '记录至少两组数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '小孔成像：像的形状与大小', tag: '八年级上 · 光现象', desc: '光沿直线传播，烛焰的光穿过小孔在光屏上成倒立的实像，像的大小由像距与物距之比决定。',
+      build() { optPick('pinhole', { H: 4, u: 15, v: 15 }); optRender(); },
+      steps: [
+        { t: '点燃蜡烛并看光屏上的像：<b>倒立</b>的实像', c: () => !!O.act.light && !!O.act.observe },
+        { t: '物距 = 像距 = 15 cm 时，像高等于物高 <b>4 cm</b>', c: () => { const c = optCalc(); return Math.abs(c.hi - 4) < 0.1; } },
+        { t: '把光屏移远到 <b>30 cm</b>：像高变成 <b>8 cm</b>，像变大但仍倒立', c: () => { const c = optCalc(); return O.p.v >= 30 && Math.abs(c.hi - 8) < 0.2; } },
+        { t: '把物距也拉到 30 cm（v = 30）：像高回到 4 cm，说明关键看 v/u 的比', c: () => { const c = optCalc(); return O.p.u >= 30 && Math.abs(c.ratio - 1) < 0.05; } },
+        { t: '记录数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '凸透镜成倒立缩小的实像（u > 2f）', tag: '八年级上 · 透镜及其应用', desc: 'f = 10 cm、物距 30 cm（u > 2f）：光屏上得到倒立缩小的实像，照相机就是这个原理。',
+      build() { optPick('lens', { f: 10, u: 30 }); optRender(); },
+      steps: [
+        { t: '放好蜡烛、透镜与光屏（f = 10 cm，u = 30 cm）', c: () => !!O.act.place && O.p.u > 29 && O.p.u < 31 },
+        { t: '移动光屏找到清晰的像：像距约 <b>15 cm</b>', c: () => { const c = optCalc(); return !!O.act.adjust && Math.abs(c.v - 15) < 0.5; } },
+        { t: '看像的性质：<b>倒立、缩小的实像</b>（放大率 0.5）', c: () => { const c = optCalc(); return c.kind.indexOf('缩小') > -1 && Math.abs(c.mag - 0.5) < 0.02; } },
+        { t: '记录数据', c: () => O.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '凸透镜成倒立放大的实像（f < u < 2f）', tag: '八年级上 · 透镜及其应用', desc: '物距从 30 cm 移到 15 cm（f < u < 2f）：像变成倒立放大的实像，像距大于 2f。',
+      build() { optPick('lens', { f: 10, u: 15 }); optRender(); },
+      steps: [
+        { t: '把物距调到 <b>15 cm</b>（f < u < 2f）', c: () => !!O.act.place && O.p.u > 14 && O.p.u < 16 },
+        { t: '移动光屏找像：像距约 <b>30 cm</b>，比物距还大', c: () => { const c = optCalc(); return !!O.act.adjust && Math.abs(c.v - 30) < 1; } },
+        { t: '像的性质：<b>倒立、放大</b>的实像（放大率 2 倍）——投影仪原理', c: () => { const c = optCalc(); return c.kind.indexOf('放大') > -1 && Math.abs(c.mag - 2) < 0.06; } },
+        { t: '记录数据', c: () => O.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '凸透镜成正立放大的虚像（u < f）', tag: '八年级上 · 透镜及其应用', desc: '物距 6 cm（u < f）：光屏上得不到像，从透镜另一侧看过去是正立放大的虚像，这就是放大镜。',
+      build() { optPick('lens', { f: 10, u: 6 }); optRender(); },
+      warns: [{ m: 'u < f 时折射光线不相交，光屏上永远接不到像——只能透过透镜看虚像', w: () => O.p.u < O.p.f && !!O.act.adjust }],
+      steps: [
+        { t: '把物距调到 <b>6 cm</b>（u < f）', c: () => !!O.act.place && O.p.u > 5 && O.p.u < 7 },
+        { t: '看读数：像的性质是 <b>正立放大的虚像</b>，与物同侧', c: () => { const c = optCalc(); return c.kind.indexOf('虚像') > -1; } },
+        { t: '把物距减到 <b>4 cm</b>：仍是正立放大的虚像，但放大率反而变小——<b>越靠近焦点像越大</b>', c: () => { const c = optCalc(); return O.p.u <= 4 && c.kind.indexOf('虚像') > -1 && c.mag < 1.8; } },
+        { t: '记录数据', c: () => O.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '凸透镜成像规律：物距变化时像怎么变', tag: '八年级上 · 透镜及其应用', desc: '把物距从 30 cm 一路调到 6 cm，看像距与像的大小怎么连续变化，把规律串成一条线。',
+      build() { optPick('lens', { f: 10, u: 30 }); optRender(); },
+      steps: [
+        { t: 'f = 10 cm，u = 30 cm：倒立缩小的实像，v ≈ 15 cm', c: () => { const c = optCalc(); return Math.abs(c.u - 30) < 0.5 && Math.abs(c.v - 15) < 0.5 && c.real; } },
+        { t: 'u 减到 <b>20 cm</b>（= 2f）：像距也是 20 cm，倒立等大的实像（放大率 1）', c: () => { const c = optCalc(); return Math.abs(c.u - 20) < 0.5 && Math.abs(c.mag - 1) < 0.03; } },
+        { t: 'u 再减到 <b>15 cm</b>：倒立放大的实像，v = 30 cm', c: () => { const c = optCalc(); return Math.abs(c.u - 15) < 0.5 && Math.abs(c.v - 30) < 1; } },
+        { t: 'u 减到 <b>10 cm</b>（= f）：折射光平行射出，<b>不成像</b>', c: () => { const c = optCalc(); return Math.abs(c.u - 10) < 0.5 && c.none; } },
+        { t: 'u 减到 <b>6 cm</b>（< f）：变正立放大的虚像——一倍焦距分虚实', c: () => { const c = optCalc(); return O.p.u <= 6 && c.kind.indexOf('虚像') > -1; } },
+        { t: '记录至少三组数据，把 u、v、像的性质列在一起', c: () => O.rows.length >= 3 }
+      ]
+    }
   ]
 };
 
@@ -14939,6 +15747,7 @@ const EXPS = {
 
 /* ---- src/exp/runner.js ---- */
 /* exp/runner.js — 实验引导运行器（步骤判定/评分/抽屉） */
+
 
 
 
@@ -14957,10 +15766,10 @@ function goView(v){
   if (t) t.click();
 }
 function renderSteps(){
-  const ids = { chem: '#chem-steps', phy: '#phy-steps', mech: '#mech-steps' };
+  const ids = { chem: '#chem-steps', phy: '#phy-steps', mech: '#mech-steps', opt: '#opt-steps' };
   const box = $(ids[EXP.view] || '#chem-steps');
   if (!box) return;
-  ['#chem-steps', '#phy-steps', '#mech-steps'].forEach(id => {
+  ['#chem-steps', '#phy-steps', '#mech-steps', '#opt-steps'].forEach(id => {
     if (id === ids[EXP.view]) return;
     const other = $(id);
     if (other) { other.classList.remove('on'); other.innerHTML = ''; }
@@ -15025,6 +15834,8 @@ function expStart(view, i){
     DT.rows = []; try { dtRender(); } catch (e) {}
   } else if (view === 'mech') {
     try { mechClearRows(); } catch (e) {}
+  } else if (view === 'opt') {
+    try { optClearRows(); } catch (e) {}
   }
   EXP.def = d; EXP.view = view; EXP.step = 0; EXP.score = 0; EXP.pen = 0; EXP.warned = {};
   goView(view);
@@ -15042,7 +15853,8 @@ function expStart(view, i){
 function openDrawer(view){
   EXP.drawerView = view;
   $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步'
-    : view === 'mech' ? '实验库 · 初中物理力学' : '实验库 · 初中物理电学';
+    : view === 'mech' ? '实验库 · 初中物理力学'
+    : view === 'opt' ? '实验库 · 初中物理光学' : '实验库 · 初中物理电学';
   const list = EXPS[view], groups = [];
   list.forEach((e, i) => {
     let g = groups.find(x => x.tag === e.tag);
@@ -15782,7 +16594,16 @@ const QB = [
   { id: 'm25', sub: 'mech', grade: '初中', ch: '机械能', type: 'choice', q: '同一物体从更高处自由落下（不计空气阻力），落地时', opts: ['动能更大，落地速度更大', '动能不变', '落地速度不变', '重力势能更大'], a: 0, exp: '高度越大初势能 mgh 越大，下落中全部转成动能，½mv² = mgh，所以 v 更大、Ek 更大。' },
   { id: 'm26', sub: 'mech', grade: '初中', ch: '机械能', type: 'judge', q: '小球在粗糙轨道上滚下，机械能会减少。', a: true, exp: '克服摩擦做功会把一部分机械能转成内能，所以机械能不守恒、总量减少；只有光滑（无阻力）情形才守恒。' },
   { id: 'm27', sub: 'mech', grade: '初中', ch: '连通器', type: 'choice', q: '连通器里装同种液体且液体静止时，各容器中的液面', opts: ['总在同一水平面上', '细管中更高', '粗管中更高', '与容器形状有关'], a: 0, exp: '同种液体静止时，同一水平面上各点压强相等，所以各容器液面相平；粗细、形状都不影响。' },
-  { id: 'm28', sub: 'mech', grade: '初中', ch: '大气压', type: 'choice', q: '托里拆利实验测得大气压相当于 760 mm 高的水银柱，这个压强约为', opts: ['1.01×10⁵ Pa', '1.01×10³ Pa', '760 Pa', '1.01×10⁷ Pa'], a: 0, exp: 'p = ρ水银 gh = 13.6×10³ × 9.8 × 0.76 ≈ 1.01×10⁵ Pa，即一个标准大气压；换用水需约 10.3 m 高的水柱。' }
+  { id: 'm28', sub: 'mech', grade: '初中', ch: '大气压', type: 'choice', q: '托里拆利实验测得大气压相当于 760 mm 高的水银柱，这个压强约为', opts: ['1.01×10⁵ Pa', '1.01×10³ Pa', '760 Pa', '1.01×10⁷ Pa'], a: 0, exp: 'p = ρ水银 gh = 13.6×10³ × 9.8 × 0.76 ≈ 1.01×10⁵ Pa，即一个标准大气压；换用水需约 10.3 m 高的水柱。' },
+  /* ---------- v5.87 光学 ---------- */
+  { id: 'm29', sub: 'opt', grade: '初中', ch: '光的反射', type: 'choice', q: '一束光以 30° 的入射角射到平面镜上，反射角是', opts: ['30°', '60°', '15°', '0°'], a: 0, exp: '反射角是反射光线与法线的夹角，由反射定律 r = i，所以反射角也是 30°。注意不要误算成与镜面的夹角。' },
+  { id: 'm30', sub: 'opt', grade: '初中', ch: '光的反射', type: 'judge', q: '光垂直射到平面镜上时，反射光线沿原路返回，此时入射角为 0°。', a: true, exp: '入射角是入射光线与法线的夹角。垂直入射时光线与法线重合，i = 0°，反射角也是 0°，光线原路返回。' },
+  { id: 'm31', sub: 'opt', grade: '初中', ch: '平面镜成像', type: 'choice', q: '人站在平面镜前 2 m 处，他在镜中的像到镜面的距离和像的大小（与本人相比）', opts: ['2 m，一样大', '4 m，一样大', '2 m，变大一倍', '4 m，变小'], a: 0, exp: '平面镜成像时像与物到镜面的距离相等（都 2 m），像与物大小相等，是正立的虚像；走近镜子时像也变小距离但大小不变。' },
+  { id: 'm32', sub: 'opt', grade: '初中', ch: '光的折射', type: 'choice', q: '光从空气斜射入水中，折射角与入射角相比', opts: ['折射角小于入射角', '折射角大于入射角', '两者相等', '无法比较'], a: 0, exp: '由空气（光速大）斜射入水（光速小）时，折射光线向法线偏折，折射角小于入射角；反过来从水射入空气，折射角则大于入射角。' },
+  { id: 'm33', sub: 'opt', grade: '初中', ch: '光的折射', type: 'judge', q: '我们看到水中的鱼比它的实际位置浅，是光的折射造成的。', a: true, exp: '鱼反射的光从水中斜射入空气时远离法线偏折，人眼逆着折射光线看过去，看到的是变浅了的虚像，所以叉鱼要往看到位置的下方叉。' },
+  { id: 'm34', sub: 'opt', grade: '初中', ch: '透镜及其应用', type: 'choice', q: '凸透镜焦距 f = 10 cm，把物体放在距透镜 25 cm 处，所成的像是', opts: ['倒立缩小的实像', '倒立放大的实像', '正立放大的虚像', '不成像'], a: 0, exp: 'u = 25 cm > 2f = 20 cm，成倒立、缩小的实像，像距在 f 与 2f 之间（v = uf/(u−f) ≈ 16.7 cm），照相机就是这个原理。' },
+  { id: 'm35', sub: 'opt', grade: '初中', ch: '透镜及其应用', type: 'choice', q: '把物体放在凸透镜焦点以内（u < f），看到的像是', opts: ['正立放大的虚像', '倒立放大的实像', '倒立缩小的实像', '正立缩小的虚像'], a: 0, exp: 'u < f 时折射光线不能实际相交，反向延长线相交成虚像：正立放大，与物同侧，放大镜就是用这个区域。' },
+  { id: 'm36', sub: 'opt', grade: '初中', ch: '光现象', type: 'choice', q: '小孔成像时，若把光屏到小孔的距离增大，而物到小孔的距离不变，光屏上的像', opts: ['变大', '变小', '不变', '先变大后变小'], a: 0, exp: '像高 h′ = H·v/u，物高 H 与物距 u 不变时，像距 v 增大像就变大；像始终是倒立的实像，与小孔的形状无关。' }
 ];
 
 /* ---------- 配平题并入题库（v5.70）：balance.js 的 24 道方程式配平，按系数向量判分 ---------- */
@@ -16229,7 +17050,7 @@ function qzReset() {
    班级页加成绩统计柱状图，并支持导出 Excel 多表（成绩单 / 作业统计 / 分数分布）。 */
 
 
-const QSUBJ = { chem: '化学', phy: '物理', all: '综合' };
+const QSUBJ = { chem: '化学', phy: '物理', mech: '物理力学', opt: '物理光学', all: '综合' };
 const qesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function segAttr(list, cur, attr) {
@@ -16283,7 +17104,7 @@ function viewGen() {
     .concat(chs.map(c => `<option value="${qesc(c)}" ${QZ.ch === c ? 'selected' : ''}>${qesc(c)}</option>`)).join('');
   return `<div class="qz-gen">
     <h4>组一份卷子</h4>
-    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qseg="sub">${segAttr([['chem', '化学'], ['phy', '物理'], ['all', '综合']], QZ.sub, 'qsub')}</div></div>
+    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qseg="sub">${segAttr([['chem', '化学'], ['phy', '物理'], ['mech', '物理力学'], ['opt', '物理光学'], ['all', '综合']], QZ.sub, 'qsub')}</div></div>
     <div class="qz-row"><label>学段</label><div class="cf-seg" data-qseg="grade">${segAttr([['初中', '初中'], ['高中', '高中'], ['all', '全学段']], QZ.grade, 'qgrade')}</div></div>
     <div class="qz-row"><label>章节</label><select class="cf-search qz-sel" id="qz-ch">${chOpts}</select></div>
     <div class="qz-row"><label>难度</label><div class="cf-seg" data-qseg="lv">${segAttr([['all', '全部'], [1, '基础'], [2, '理解'], [3, '综合']], QZ.lv, 'qlv')}</div></div>
@@ -16382,7 +17203,7 @@ function viewBank() {
   const chOpts = ['<option value="all">全部章节</option>']
     .concat(chs.map(c => `<option value="${qesc(c)}" ${bch === c ? 'selected' : ''}>${qesc(c)}</option>`)).join('');
   return `<div class="qz-bank">
-    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qbseg="sub">${segAttr([['all', '全部'], ['chem', '化学'], ['phy', '物理']], bsub, 'qbsub')}</div></div>
+    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qbseg="sub">${segAttr([['all', '全部'], ['chem', '化学'], ['phy', '物理'], ['mech', '物理力学'], ['opt', '物理光学']], bsub, 'qbsub')}</div></div>
     <div class="qz-row"><label>学段</label><div class="cf-seg" data-qbseg="grade">${segAttr([['all', '全部'], ['初中', '初中'], ['高中', '高中']], bgrade, 'qbgrade')}</div></div>
     <div class="qz-row"><label>题型</label><div class="cf-seg" data-qbseg="type">${segAttr(TYPE_LIST, btype, 'qbtype')}</div></div>
     <div class="qz-row"><label>章节</label><select class="cf-search qz-sel" id="qz-bch">${chOpts}</select></div>
@@ -16843,6 +17664,22 @@ const QUESTS = {
       quiz: ['连通器', '大气压'],
       tip: '连通器条件是「同种液体、液体静止、上端开口」；茶壶、锅炉水位计、船闸都靠它工作。'
     }
+  ],
+  opt: [
+    {
+      id: 'o1', name: '光现象', icon: '🔦',
+      desc: '反射、平面镜成像、折射、小孔成像——先弄清光是怎么走的，再谈像在哪。',
+      exps: ['探究光的反射规律', '平面镜成像的特点', '光从空气斜射入水中', '小孔成像：像的形状与大小'],
+      quiz: ['光的反射', '平面镜成像', '光的折射', '光现象'],
+      tip: '反射角、入射角都是与法线的夹角；平面镜成的是正立等大的虚像。'
+    },
+    {
+      id: 'o2', name: '透镜及其应用', icon: '🔍',
+      desc: '凸透镜的三条特殊光线决定像的位置与性质，一把尺子按 u 与 f 的关系就能判断。',
+      exps: ['凸透镜成倒立缩小的实像（u > 2f）', '凸透镜成倒立放大的实像（f < u < 2f）', '凸透镜成正立放大的虚像（u < f）', '凸透镜成像规律：物距变化时像怎么变'],
+      quiz: ['透镜及其应用', '光的折射'],
+      tip: '一倍焦距分虚实（u > f 成实像，u < f 成虚像），二倍焦距分大小。'
+    }
   ]
 };
 
@@ -17014,7 +17851,7 @@ function qsRender() {
   qsSync();
 }
 
-const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学' };
+const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光学' };
 
 /* 顶栏按钮上的通关数（各学科都刷新，切视图时不至于数字过期） */
 function qsSync() {
@@ -17068,7 +17905,7 @@ function qsSubmit(id) {
 function qsOnDone(def) {
   if (!def || !def.name) return;
   let hit = 0;
-  ['chem', 'phy'].forEach(sub => {
+  Object.keys(QUESTS).forEach(sub => {
     const idx = qsIndexOf(sub, def.name);
     if (idx < 0) return;
     /* 只记「确实属于某关」的实验，避免无关模板污染进度 */
@@ -17152,6 +17989,10 @@ function initQuest() {
 
 
 
+const VCN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光学' };
+const itemsOf = d => d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.view === 'opt' ? d.optItems : d.phyItems;
+const isRig = d => d.view === 'mech' || d.view === 'opt';
+
 const RP = { view: 'chem', html: '' };
 
 /* 物理元件类型 → 中文名（与 phy/core.js 的 PART 表同名） */
@@ -17220,12 +18061,26 @@ function rpData() {
     else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = '各容器液面 ' + r.h + ' m，p = ' + fmt(r.p) + ' kPa'; }
     return { i: i + 1, name: r.name, ps, rs };
   });
+  /* 光学：器材 = 当前光具与参数，数据 = O.rows */
+  const od = OPT[O.model] || null;
+  const optItems = od ? [(od.name || O.model) + '（' + (od.tag || '光学') + '）'].concat(
+    (od.params || []).map(p => p.label + ' ' + fmt(O.p[p.k], p.step && p.step < 1 ? 2 : 0) + (p.unit ? ' ' + p.unit : ''))
+  ) : [];
+  const optRows = (O.rows || []).slice(-30).map((r, i) => {
+    let ps = '', rs = '';
+    if (r.model === 'reflect') { ps = '入射角 i = ' + r.inc + '°'; rs = '反射角 r = ' + r.ref + '°（r = i）'; }
+    else if (r.model === 'mirror') { ps = '物到镜面 ' + r.d + ' m，物高 ' + r.h + ' m'; rs = '像到镜面 ' + r.dh + ' m，像高 ' + r.hh + ' m，正立等大虚像'; }
+    else if (r.model === 'refract') { ps = 'i = ' + r.inc + '°，n = ' + r.n; rs = '折射角 r = ' + r.ref + '°（r < i）'; }
+    else if (r.model === 'lens') { ps = 'u = ' + r.u + ' cm，f = ' + r.f + ' cm'; rs = 'v = ' + r.v + ' cm，' + r.kind; }
+    else { ps = 'H = ' + r.H + ' cm，u = ' + r.u + ' cm，v = ' + r.v + ' cm'; rs = '像高 h′ = ' + r.hi + ' cm（倒立实像）'; }
+    return { i: i + 1, name: r.name, ps, rs };
+  });
   const res = P.res || {};
   const log = (C.log || []).slice(-24).map(x => ({ t: x.t, txt: noTag(x.txt), eq: noTag(x.eq || '') }));
   const now = new Date();
   const stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') +
     ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  return { def, view, name, tag: def ? def.tag : '自由探究', steps, step, done: steps.length ? step >= steps.length : false, score, chemItems, phyItems, mechItems, mechRows, rows, res, log, stamp };
+  return { def, view, name, tag: def ? def.tag : '自由探究', steps, step, done: steps.length ? step >= steps.length : false, score, chemItems, phyItems, mechItems, mechRows, optItems, optRows, rows, res, log, stamp };
 }
 
 /* 自动生成结论句 */
@@ -17241,6 +18096,13 @@ function autoConclusion(d) {
       out.push('力学数据共记录 ' + d.mechRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
     } else out.push('还没有力学数据（在右侧点「记录」按钮）。');
     out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数、斜面要拉得动（F > mg·h/L）、液体压强要探头已在液体中。');
+  } else if (d.view === 'opt') {
+    if (d.optItems.length) out.push('实验装置：' + d.optItems.join('，') + '。');
+    if (d.optRows.length) {
+      const last = d.optRows[d.optRows.length - 1];
+      out.push('光学数据共记录 ' + d.optRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
+    } else out.push('还没有光学数据（在右侧点「记录」按钮）。');
+    out.push('光路读数也要看前提：反射角、入射角都量到法线；平面镜的像是虚像、不能用光屏承接；凸透镜成像要区分 u > f（实像）与 u < f（虚像）；小孔成像是倒立实像，与孔的形状无关。');
   } else if (d.view === 'phy') {
     if (d.rows.length) {
       const last = d.rows[d.rows.length - 1];
@@ -17260,13 +18122,19 @@ function bodyHTML(d) {
     '<tr><td>' + (i + 1) + '</td><td>' + rpEsc(noTag(s.t)) + '</td><td class="' + (i < d.step ? 'ok' : (i === d.step ? 'cur' : '')) + '">' +
       (i < d.step ? '已完成' : (i === d.step ? '进行中' : '未开始')) + '</td></tr>').join('')
     : '<tr><td colspan="3">无（自由探究）</td></tr>';
-  const items = d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.phyItems;
+  const items = itemsOf(d);
   const dataHTML = d.view === 'mech'
     ? (d.mechRows.length
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>实验</th><th>参数</th><th>读数</th></tr></thead><tbody>' +
         d.mechRows.map(r => '<tr><td>' + r.i + '</td><td>' + rpEsc(r.name) + '</td><td>' + rpEsc(r.ps) + '</td><td>' + rpEsc(r.rs) + '</td></tr>').join('') +
         '</tbody></table>'
       : '<p class="rp-mute">还没有力学数据。</p>')
+    : d.view === 'opt'
+    ? (d.optRows.length
+      ? '<table class="rp-t"><thead><tr><th>序号</th><th>实验</th><th>参数</th><th>读数</th></tr></thead><tbody>' +
+        d.optRows.map(r => '<tr><td>' + r.i + '</td><td>' + rpEsc(r.name) + '</td><td>' + rpEsc(r.ps) + '</td><td>' + rpEsc(r.rs) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="rp-mute">还没有光学数据。</p>')
     : d.view === 'phy'
     ? (d.rows.length
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>电压 U/V</th><th>电流 I/A</th><th>功率 P/W</th></tr></thead><tbody>' +
@@ -17284,9 +18152,9 @@ function bodyHTML(d) {
 
   return '<div class="rp-doc">' +
     '<div class="rp-hd"><h2>物化实验室 · 实验报告</h2>' +
-      '<div class="rp-sub">' + rpEsc(d.name) + '　|　' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + '　|　' + rpEsc(d.tag) + '　|　' + rpEsc(d.stamp) + '</div></div>' +
+      '<div class="rp-sub">' + rpEsc(d.name) + '　|　' + VCN[d.view] + '　|　' + rpEsc(d.tag) + '　|　' + rpEsc(d.stamp) + '</div></div>' +
     '<h3>一、实验目的</h3><p>' + rpEsc(noTag(d.def ? d.def.desc : '自由探究：自己取用器材，观察并记录现象。')) + '</p>' +
-    '<h3>二、' + (d.view === 'mech' ? '实验装置与参数' : '实验器材') + '（' + items.length + ' 项）</h3>' +
+    '<h3>二、' + (isRig(d) ? '实验装置与参数' : '实验器材') + '（' + items.length + ' 项）</h3>' +
       (items.length ? '<p>' + items.map(rpEsc).join('、') + '</p>' : '<p class="rp-mute">台面上还没有器材。</p>') +
     '<h3>三、实验步骤与完成情况（' + d.step + '/' + d.steps.length + '）</h3>' +
       '<table class="rp-t"><thead><tr><th>步骤</th><th>操作要求</th><th>状态</th></tr></thead><tbody>' + stepRows + '</tbody></table>' +
@@ -17303,7 +18171,7 @@ function rpRender() {
   const body = $('#rp-body');
   if (body) body.innerHTML = RP.html;
   const tag = $('#rp-name');
-  if (tag) tag.textContent = d.name + ' · ' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + (d.steps.length ? ' · ' + d.step + '/' + d.steps.length + ' 步' : '');
+  if (tag) tag.textContent = d.name + ' · ' + VCN[d.view] + (d.steps.length ? ' · ' + d.step + '/' + d.steps.length + ' 步' : '');
 }
 
 function rpOpen(view) {
@@ -17357,21 +18225,26 @@ function rpMarkdown() {
   const L = [];
   L.push('# 实验报告 · ' + d.name);
   L.push('');
-  L.push('- 学科：' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + '　章节：' + d.tag + '　时间：' + d.stamp);
+  L.push('- 学科：' + VCN[d.view] + '　章节：' + d.tag + '　时间：' + d.stamp);
   if (d.steps.length) L.push('- 步骤完成：' + d.step + '/' + d.steps.length + '　得分：' + d.score);
   L.push('');
   L.push('## 一、实验目的');
   L.push(noTag(d.def ? d.def.desc : '自由探究'));
   L.push('');
-  L.push('## 二、' + (d.view === 'mech' ? '实验装置与参数' : '实验器材'));
-  L.push((d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.phyItems).join('、') || '（空）');
+  L.push('## 二、' + (isRig(d) ? '实验装置与参数' : '实验器材'));
+  L.push((itemsOf(d)).join('、') || '（空）');
   L.push('');
   L.push('## 三、步骤与完成情况');
   if (d.steps.length) d.steps.forEach((s, i) => L.push((i + 1) + '. ' + noTag(s.t) + '　【' + (i < d.step ? '已完成' : (i === d.step ? '进行中' : '未开始')) + '】'));
   else L.push('（自由探究，无固定步骤）');
   L.push('');
   L.push('## 四、' + (d.view === 'chem' ? '现象记录' : '数据记录'));
-  if (d.view === 'mech') {
+  if (d.view === 'opt') {
+    if (d.optRows.length) {
+      L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');
+      d.optRows.forEach(r => L.push('| ' + r.i + ' | ' + r.name + ' | ' + r.ps + ' | ' + r.rs + ' |'));
+    } else L.push('（还没有光学数据）');
+  } else if (d.view === 'mech') {
     if (d.mechRows.length) {
       L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');
       d.mechRows.forEach(r => L.push('| ' + r.i + ' | ' + r.name + ' | ' + r.ps + ' | ' + r.rs + ' |'));
@@ -19233,6 +20106,8 @@ const P3 = { cam: p3cam, hand: p3hand, stat: p3stat };
 
 
 
+
+
 /* ---------------- 视图切换 ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.tab').forEach(x => x.classList.toggle('active', x === t));
@@ -19241,6 +20116,7 @@ $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
   if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
   else if (v === 'mech') { mechRender(); }
+  else if (v === 'opt') { optRender(); }
   else { renderChem(); renderInspector(); }
 }));
 
@@ -19295,13 +20171,19 @@ $('#chem-help').addEventListener('click', () => { $('#kb-modal').classList.add('
 $('#chem-quest').addEventListener('click', () => qsOpen('chem'));
 $('#phy-quest').addEventListener('click', () => qsOpen('phy'));
 $('#mech-quest').addEventListener('click', () => qsOpen('mech'));
+$('#opt-quest').addEventListener('click', () => qsOpen('opt'));
 $('#chem-report').addEventListener('click', () => rpOpen('chem'));
 $('#phy-report').addEventListener('click', () => rpOpen('phy'));
 $('#mech-report').addEventListener('click', () => rpOpen('mech'));
+$('#opt-report').addEventListener('click', () => rpOpen('opt'));
 /* 力学实验台入口 */
 $('#mech-exps').addEventListener('click', () => openDrawer('mech'));
 $('#mech-reset').addEventListener('click', () => { mechReset(mechCurrent()); toast('力学台已重置'); });
 $('#mech-table').addEventListener('click', () => { const el = $('#mch-dtable'); if (el) el.classList.toggle('on'); });
+/* 光学实验台入口 */
+$('#opt-exps').addEventListener('click', () => openDrawer('opt'));
+$('#opt-reset').addEventListener('click', () => { optReset(optCurrent()); toast('光学台已重置'); });
+$('#opt-table').addEventListener('click', () => { const el = $('#opt-dtable'); if (el) el.classList.toggle('on'); });
 $('#kb-close').addEventListener('click', () => $('#kb-modal').classList.remove('on'));
 $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') $('#kb-modal').classList.remove('on'); });
 Array.prototype.forEach.call($('#kb-tabs').children, b =>
@@ -19329,6 +20211,7 @@ renderLog();
 buildPhyUI();
 bindPhyStage();
 buildMechUI();
+buildOptUI();
 bindQuiz();
 bindBalance();
 Array.prototype.forEach.call(document.querySelectorAll('[data-open="quiz"]'), b => b.addEventListener('click', () => qzOpen()));
@@ -19390,8 +20273,8 @@ if (window.innerWidth <= 560) {
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-154701',
-  state: { C, P, DT, EXP, TB, CONSOLE, M },
+  version: 'v20261227-160327',
+  state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {
     addItem, addReagent, balanceReading, benchMass, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, platesOf, galvanicSetup, galvanize, galvanicStop, galvanicEmf, waterEly, waterElyStop, waterGasTest, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
@@ -19408,6 +20291,7 @@ window.NB = {
   BAL, BALQ, balOpen, balClose, balDoCheck, balAnswer, balHint, balNext, balPrev, balJump, balCheck, balFormula, balGcd,
   QUESTS, QS, qsOpen, qsClose, qsRender, qsProgress, qsState, qsCleared, qsOnDone, qsDraw, openDrawer,
   M, MECH, mechCalc, mechSet, mechParam, mechRecord, mechClearRows, mechCSV, mechReset, mechRender, mechPick, mechStatus, mechCurrent, mechAct, buildMechUI, EXPS, EXP, expTick,
+  O, OPT, optCalc, optSet, optParam, optRecord, optClearRows, optCSV, optReset, optRender, optPick, optStatus, optCurrent, optAct, buildOptUI,
   RP, rpOpen, rpClose, rpRender, rpExport, rpCopy, rpMarkdown, rpData,
   docTitleGet, docTitleSet,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,

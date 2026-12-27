@@ -150,6 +150,22 @@ export const QUESTS = {
       quiz: ['连通器', '大气压'],
       tip: '连通器条件是「同种液体、液体静止、上端开口」；茶壶、锅炉水位计、船闸都靠它工作。'
     }
+  ],
+  opt: [
+    {
+      id: 'o1', name: '光现象', icon: '🔦',
+      desc: '反射、平面镜成像、折射、小孔成像——先弄清光是怎么走的，再谈像在哪。',
+      exps: ['探究光的反射规律', '平面镜成像的特点', '光从空气斜射入水中', '小孔成像：像的形状与大小'],
+      quiz: ['光的反射', '平面镜成像', '光的折射', '光现象'],
+      tip: '反射角、入射角都是与法线的夹角；平面镜成的是正立等大的虚像。'
+    },
+    {
+      id: 'o2', name: '透镜及其应用', icon: '🔍',
+      desc: '凸透镜的三条特殊光线决定像的位置与性质，一把尺子按 u 与 f 的关系就能判断。',
+      exps: ['凸透镜成倒立缩小的实像（u > 2f）', '凸透镜成倒立放大的实像（f < u < 2f）', '凸透镜成正立放大的虚像（u < f）', '凸透镜成像规律：物距变化时像怎么变'],
+      quiz: ['透镜及其应用', '光的折射'],
+      tip: '一倍焦距分虚实（u > f 成实像，u < f 成虚像），二倍焦距分大小。'
+    }
   ]
 };
 
@@ -321,7 +337,7 @@ export function qsRender() {
   qsSync();
 }
 
-const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学' };
+const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光学' };
 
 /* 顶栏按钮上的通关数（各学科都刷新，切视图时不至于数字过期） */
 function qsSync() {
@@ -375,7 +391,7 @@ function qsSubmit(id) {
 export function qsOnDone(def) {
   if (!def || !def.name) return;
   let hit = 0;
-  ['chem', 'phy'].forEach(sub => {
+  Object.keys(QUESTS).forEach(sub => {
     const idx = qsIndexOf(sub, def.name);
     if (idx < 0) return;
     /* 只记「确实属于某关」的实验，避免无关模板污染进度 */

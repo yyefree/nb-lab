@@ -106,7 +106,7 @@ const cat = await ev("({mech:(NB.catalog.mech||[]).length, phy:(NB.catalog.phy||
 check('力学模板 25 个', cat && cat.mech === 25, JSON.stringify(cat));
 const qs = await ev("({mech:(NB.api.QUESTS.mech||[]).length, bank:NB.api.qzCount?NB.api.qzCount():null})");
 check('力学闯关 8 关', qs && qs.mech === 8, JSON.stringify(qs));
-check('题库 226 道', qs && qs.bank === 226, qs && qs.bank);
+check('题库 ≥226 道', qs && qs.bank >= 226, qs && qs.bank);
 const draw = await ev("(function(){NB.api.qsOpen('mech');const lv=NB.api.QUESTS.mech.find(q=>q.id==='m7');const one=NB.api.qsDraw('mech',lv);"
   + "return {n:one.length, subs:[...new Set(one.map(q=>q.sub))], chs:[...new Set(one.map(q=>q.ch))]};})()");
 check('机械能关能抽到力学题', draw && draw.n > 0 && draw.subs[0] === 'mech', JSON.stringify(draw));
