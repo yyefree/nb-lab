@@ -168,14 +168,18 @@ function cfRender() {
 }
 
 function cfBindCards() {
-  document.querySelectorAll('[data-open]').forEach(b => b.onclick = e => {
+  /* 只在文件控制台自己的卡片里找 [data-open]，否则会劫持顶栏「试卷」等按钮
+     （顶栏用的是 data-open="quiz" 没有下标，交给 main.js 的监听器处理） */
+  document.querySelectorAll('#cf-body [data-open]').forEach(b => b.onclick = e => {
     e.stopPropagation();
-    const [s, i] = b.dataset.open.split(':');
-    expStart(s, +i);
+    const [s, i] = String(b.dataset.open || '').split(':');
+    const n = Number(i);
+    if (!EXPS[s] || !Number.isFinite(n) || n < 0 || n >= EXPS[s].length) return;
+    expStart(s, n);
     closeConsole();
-    toast('已打开精品资源：' + EXPS[s][+i].name);
+    toast('已打开精品资源：' + EXPS[s][n].name);
   });
-  document.querySelectorAll('[data-fav]').forEach(b => b.onclick = e => {
+  document.querySelectorAll('#cf-body [data-fav]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const k = b.dataset.fav, at = CONSOLE.fav.indexOf(k);
     if (at >= 0) CONSOLE.fav.splice(at, 1); else CONSOLE.fav.push(k);
@@ -204,7 +208,7 @@ function cfBindCards() {
       toast('已移入回收站，可随时还原');
     };
   });
-  document.querySelectorAll('[data-trestore]').forEach(b => b.onclick = e => {
+  document.querySelectorAll('#cf-body [data-trestore]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const id = +b.dataset.trestore, m = CONSOLE.trash.find(x => x.id === id);
     if (!m) return;
@@ -213,7 +217,7 @@ function cfBindCards() {
     save(); cfRender();
     toast('已还原《' + m.name + '》');
   });
-  document.querySelectorAll('[data-tdel]').forEach(b => b.onclick = e => {
+  document.querySelectorAll('#cf-body [data-tdel]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const id = +b.dataset.tdel;
     CONSOLE.trash = CONSOLE.trash.filter(x => x.id !== id);

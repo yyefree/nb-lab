@@ -930,7 +930,7 @@ function renderChem() {
         return vesselSVG(v);
       }).join('')
     : `<g>
-        <text x="310" y="188" text-anchor="middle" font-size="17" fill="#818d9b" font-weight="600">从右侧器材库取用器材，开始搭建实验</text>
+        <text x="310" y="188" text-anchor="middle" font-size="17" fill="#818d9b" font-weight="600">从器材库里取用器材，开始搭建实验</text>
         <text x="310" y="216" text-anchor="middle" font-size="12" fill="#6c7683">试管 / 烧杯 / 锥形瓶 / 集气瓶 / 蒸发皿 · 酒精灯 / 铁架台 / 导管 / 橡皮塞</text>
         <path d="M250,300 l120,0" stroke="#454e59" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round"/>
         <text x="310" y="326" text-anchor="middle" font-size="12" fill="#6c7683" letter-spacing="2">实 验 台</text>

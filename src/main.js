@@ -186,15 +186,23 @@ initReport();
 /* 实验完成 → 知识闯关打勾 */
 EXP.onDone = qsOnDone;
 
-/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开） */
-if (window.innerWidth <= 560) {
+/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开）
+   窗口从宽变窄（旋转 / 分屏 / 缩放）时也收一次，避免浮层压在读数条上 */
+function adoptNarrowMeters() {
+  if (window.innerWidth > 560) return;
   const mw = $('#phy-meterswrap');
   if (mw && !mw.classList.contains('collapsed')) mw.classList.add('collapsed');
 }
+adoptNarrowMeters();
+let adamT = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(adamT);
+  adamT = setTimeout(adoptNarrowMeters, 200);
+});
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-160327',
+  version: 'v20261227-163340',
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

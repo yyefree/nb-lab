@@ -1315,6 +1315,18 @@ input[type=range]{height:34px}
 .bal-in{width:54px;height:46px;font-size:21px}
 .bal-bar .btn{min-width:92px}
 .steps .st-dots i{min-width:12px;min-height:12px}
+/* 覆盖层（文件控制台 / 试卷 / 闯关 / 报告）的关闭按钮与筛选 chip 也要够大 */
+.console .x,.cf-head .x{width:40px;height:40px;flex:0 0 40px;font-size:16px}
+.cf-tabs button{min-height:38px}
+.cf-seg button{min-height:36px;padding:0 12px}
+.cf-acts button{min-height:38px}
+.cf-save{height:40px;min-height:40px}
+.qz-chip{min-height:38px;padding:8px 13px}
+.qz-opts label{min-height:44px;padding:10px 12px}
+.qz-actions button,.qz-row select{min-height:38px}
+.curve-head .mini,.kin-foot .mini{min-height:30px;padding:4px 9px;font-size:11px}
+.curve-head .x{min-width:32px;min-height:32px}
+.lib-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 
 /* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
 @media (min-width:820px){
@@ -1322,10 +1334,17 @@ input[type=range]{height:34px}
   .view.active{grid-template-columns:minmax(0,1fr) 268px}
 }
 
-/* 平板竖屏 / 中窄窗口（561–900px）：顶栏按钮多到放不下 → 可横滑，右缘加渐隐提示 */
-@media (min-width:561px) and (max-width:900px){
-  .topbar{flex-wrap:nowrap}
-  .top-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:14px;
+/* 平板竖屏 / 中窄窗口（561–1000px）：动作按钮多到一行放不下 → 页签与动作分两行，
+   动作行仍可横滑，右缘加渐隐提示 */
+@media (min-width:561px) and (max-width:1000px){
+  :root{--tb-h:100px}
+  .topbar{flex-wrap:wrap;align-items:center;gap:4px 8px;padding-top:4px;padding-bottom:4px;
+    height:var(--tb-h);overflow:visible}
+  .brand{order:1}
+  .tabs{order:2;margin-left:2px}
+  #open-console{order:3;margin-left:auto}
+  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;padding-right:14px;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0));
     mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0))}
   .top-actions::-webkit-scrollbar{display:none}
@@ -1349,11 +1368,17 @@ input[type=range]{height:34px}
   .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
   #open-console i{display:inline}   /* base.css 在 ≤1660px 隐藏了 .tbtn i，这里单独放出来 */
   .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
-    scrollbar-width:none;gap:5px;padding-bottom:1px}
+    scrollbar-width:none;gap:5px;padding-bottom:1px;padding-right:14px;
+    -webkit-overflow-scrolling:touch;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.15));
+    mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.15))}
   .top-actions::-webkit-scrollbar{display:none}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-sheet,#phy-dup{display:none !important}
 
-  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 40%}
+  /* 竖屏手机：画布按「宽度×4:3」定高，器材库吃掉剩下的全部高度
+     （原来固定 40% 会让 4:3 场景上下留出大片空白，器材库只剩 3 行） */
+  .view.active{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .canvas-wrap{height:82vw;min-height:220px;max-height:58vh}
   .library{border-top:1px solid #313841}
   .lib-top{padding:8px 10px 6px}
   .lib-cats{padding:0 8px 6px;gap:3px}
@@ -1365,6 +1390,9 @@ input[type=range]{height:34px}
   .float-log{width:min(200px,52vw);left:auto;right:6px;bottom:6px;max-height:32%}
   .dtable-wrap{width:min(280px,calc(100vw - 24px));right:6px;bottom:34px}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
+  /* 底部芯片别撞上右下角的浮层（电表读数 / 实验记录）：超宽就截断，不压字 */
+  .stage-status{max-width:calc(100% - 168px);overflow:hidden;flex-wrap:nowrap}
+  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .steps{top:6px;width:calc(100% - 12px);padding:6px 8px}
   .pour-hint{top:8px;font-size:11.5px;max-width:calc(100% - 20px)}
 
@@ -1415,6 +1443,8 @@ input[type=range]{height:34px}
   .p3-btn{flex:0 0 auto;white-space:nowrap}
   .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
   #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
+  /* 化学实验台下方压着缩放芯片和实验记录条：把画布整体上抬 38px，实验台就不再被盖住 */
+  #chem-stage > svg{inset:0 0 38px 0;height:auto}
 }
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
@@ -1422,6 +1452,7 @@ input[type=range]{height:34px}
   :root{--tb-h:56px}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
   .top-actions{flex:0 1 auto;margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
+  #open-console{margin-left:6px}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
   .view.active{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}
@@ -1448,7 +1479,7 @@ input[type=range]{height:34px}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-160327</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-163340</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1516,7 +1547,7 @@ input[type=range]{height:34px}
           <svg id="chem-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMax meet"></svg>
           <div class="pour-hint" id="chem-pour-hint">选择要倒入的容器 <b>Esc 取消</b></div>
           <div class="cursor-tip" id="chem-tip"></div>
-          <div class="stage-tipbar" id="chem-status">从右侧器材库取用器材，实验台已就绪</div>
+          <div class="stage-tipbar" id="chem-status">从器材库取用器材，实验台已就绪</div>
           <div class="steps" id="chem-steps"></div>
           <div class="stage-status">
             <button class="zoom-btn" id="chem-zoom">100%</button>
@@ -3395,7 +3426,7 @@ function renderChem() {
         return vesselSVG(v);
       }).join('')
     : `<g>
-        <text x="310" y="188" text-anchor="middle" font-size="17" fill="#818d9b" font-weight="600">从右侧器材库取用器材，开始搭建实验</text>
+        <text x="310" y="188" text-anchor="middle" font-size="17" fill="#818d9b" font-weight="600">从器材库里取用器材，开始搭建实验</text>
         <text x="310" y="216" text-anchor="middle" font-size="12" fill="#6c7683">试管 / 烧杯 / 锥形瓶 / 集气瓶 / 蒸发皿 · 酒精灯 / 铁架台 / 导管 / 橡皮塞</text>
         <path d="M250,300 l120,0" stroke="#454e59" stroke-width="2.5" stroke-dasharray="5 7" stroke-linecap="round"/>
         <text x="310" y="326" text-anchor="middle" font-size="12" fill="#6c7683" letter-spacing="2">实 验 台</text>
@@ -9856,11 +9887,13 @@ function energyLoopStart() {
     const dt = Math.min(0.6, Math.max(0, (now - enLast) / 1000));
     enLast = now;
     energyStep(dt);
-    /* 灯丝电阻随温度变化：每帧按最新温度重解一次电路（只有存在钨丝灯泡时才做） */
-    if (P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) {
+    /* 灯丝电阻随温度变化：只有「物理电学视图正显示着、页面也没进后台、且电路里有钨丝灯泡」时才重解电路并重绘，
+       手机/平板切到别的学科或切后台时不再白算（v5.88） */
+    const vp = document.getElementById('view-phy');
+    const vis = !document.hidden && vp && vp.classList.contains('active');
+    if (vis && P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) {
       P.res = solveCircuit();
-      const vp = document.getElementById('view-phy');
-      if (!document.hidden && vp && vp.classList.contains('active')) renderPhy();
+      renderPhy();
     }
     refreshEnergyUI();
   }, 300);
@@ -15825,8 +15858,12 @@ function expTick(){
   }
 }
 function expStart(view, i){
-  const d = EXPS[view][i];
-  if (!d) return;
+  /* 参数防御：视图名或下标不合法时直接忽略，不让 undefined 抛异常打断点击流程 */
+  const list = EXPS[view];
+  const idx = Number(i);
+  if (!list || !Number.isFinite(idx) || idx < 0 || idx >= list.length) return false;
+  const d = list[idx];
+  if (!d) return false;
   if (view === 'chem') {
     C.items = []; C.log = []; C.series = []; C.sel = null; C.pick = null; C.pour = null; C.t0 = Date.now();
     renderLog(); refreshPickUI();
@@ -15847,6 +15884,7 @@ function expStart(view, i){
   closeDrawer();
   logIt('ok', '载入教材实验：<b>' + d.name + '</b>', '');
   toast('已载入《' + d.name + '》，按提示操作即可');
+  return true;
 }
 
 /* 实验库抽屉 */
@@ -15855,7 +15893,7 @@ function openDrawer(view){
   $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步'
     : view === 'mech' ? '实验库 · 初中物理力学'
     : view === 'opt' ? '实验库 · 初中物理光学' : '实验库 · 初中物理电学';
-  const list = EXPS[view], groups = [];
+  const list = EXPS[view] || [], groups = [];
   list.forEach((e, i) => {
     let g = groups.find(x => x.tag === e.tag);
     if (!g) { g = { tag: e.tag, items: [] }; groups.push(g); }
@@ -16052,14 +16090,18 @@ function cfRender() {
 }
 
 function cfBindCards() {
-  document.querySelectorAll('[data-open]').forEach(b => b.onclick = e => {
+  /* 只在文件控制台自己的卡片里找 [data-open]，否则会劫持顶栏「试卷」等按钮
+     （顶栏用的是 data-open="quiz" 没有下标，交给 main.js 的监听器处理） */
+  document.querySelectorAll('#cf-body [data-open]').forEach(b => b.onclick = e => {
     e.stopPropagation();
-    const [s, i] = b.dataset.open.split(':');
-    expStart(s, +i);
+    const [s, i] = String(b.dataset.open || '').split(':');
+    const n = Number(i);
+    if (!EXPS[s] || !Number.isFinite(n) || n < 0 || n >= EXPS[s].length) return;
+    expStart(s, n);
     closeConsole();
-    toast('已打开精品资源：' + EXPS[s][+i].name);
+    toast('已打开精品资源：' + EXPS[s][n].name);
   });
-  document.querySelectorAll('[data-fav]').forEach(b => b.onclick = e => {
+  document.querySelectorAll('#cf-body [data-fav]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const k = b.dataset.fav, at = CONSOLE.fav.indexOf(k);
     if (at >= 0) CONSOLE.fav.splice(at, 1); else CONSOLE.fav.push(k);
@@ -16088,7 +16130,7 @@ function cfBindCards() {
       toast('已移入回收站，可随时还原');
     };
   });
-  document.querySelectorAll('[data-trestore]').forEach(b => b.onclick = e => {
+  document.querySelectorAll('#cf-body [data-trestore]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const id = +b.dataset.trestore, m = CONSOLE.trash.find(x => x.id === id);
     if (!m) return;
@@ -16097,7 +16139,7 @@ function cfBindCards() {
     save(); cfRender();
     toast('已还原《' + m.name + '》');
   });
-  document.querySelectorAll('[data-tdel]').forEach(b => b.onclick = e => {
+  document.querySelectorAll('#cf-body [data-tdel]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     const id = +b.dataset.tdel;
     CONSOLE.trash = CONSOLE.trash.filter(x => x.id !== id);
@@ -20265,15 +20307,23 @@ initReport();
 /* 实验完成 → 知识闯关打勾 */
 EXP.onDone = qsOnDone;
 
-/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开） */
-if (window.innerWidth <= 560) {
+/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开）
+   窗口从宽变窄（旋转 / 分屏 / 缩放）时也收一次，避免浮层压在读数条上 */
+function adoptNarrowMeters() {
+  if (window.innerWidth > 560) return;
   const mw = $('#phy-meterswrap');
   if (mw && !mw.classList.contains('collapsed')) mw.classList.add('collapsed');
 }
+adoptNarrowMeters();
+let adamT = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(adamT);
+  adamT = setTimeout(adoptNarrowMeters, 200);
+});
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-160327',
+  version: 'v20261227-163340',
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

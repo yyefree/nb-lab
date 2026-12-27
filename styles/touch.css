@@ -45,6 +45,18 @@ input[type=range]{height:34px}
 .bal-in{width:54px;height:46px;font-size:21px}
 .bal-bar .btn{min-width:92px}
 .steps .st-dots i{min-width:12px;min-height:12px}
+/* 覆盖层（文件控制台 / 试卷 / 闯关 / 报告）的关闭按钮与筛选 chip 也要够大 */
+.console .x,.cf-head .x{width:40px;height:40px;flex:0 0 40px;font-size:16px}
+.cf-tabs button{min-height:38px}
+.cf-seg button{min-height:36px;padding:0 12px}
+.cf-acts button{min-height:38px}
+.cf-save{height:40px;min-height:40px}
+.qz-chip{min-height:38px;padding:8px 13px}
+.qz-opts label{min-height:44px;padding:10px 12px}
+.qz-actions button,.qz-row select{min-height:38px}
+.curve-head .mini,.kin-foot .mini{min-height:30px;padding:4px 9px;font-size:11px}
+.curve-head .x{min-width:32px;min-height:32px}
+.lib-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 
 /* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
 @media (min-width:820px){
@@ -52,10 +64,17 @@ input[type=range]{height:34px}
   .view.active{grid-template-columns:minmax(0,1fr) 268px}
 }
 
-/* 平板竖屏 / 中窄窗口（561–900px）：顶栏按钮多到放不下 → 可横滑，右缘加渐隐提示 */
-@media (min-width:561px) and (max-width:900px){
-  .topbar{flex-wrap:nowrap}
-  .top-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:14px;
+/* 平板竖屏 / 中窄窗口（561–1000px）：动作按钮多到一行放不下 → 页签与动作分两行，
+   动作行仍可横滑，右缘加渐隐提示 */
+@media (min-width:561px) and (max-width:1000px){
+  :root{--tb-h:100px}
+  .topbar{flex-wrap:wrap;align-items:center;gap:4px 8px;padding-top:4px;padding-bottom:4px;
+    height:var(--tb-h);overflow:visible}
+  .brand{order:1}
+  .tabs{order:2;margin-left:2px}
+  #open-console{order:3;margin-left:auto}
+  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+    scrollbar-width:none;padding-right:14px;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0));
     mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0))}
   .top-actions::-webkit-scrollbar{display:none}
@@ -79,11 +98,17 @@ input[type=range]{height:34px}
   .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
   #open-console i{display:inline}   /* base.css 在 ≤1660px 隐藏了 .tbtn i，这里单独放出来 */
   .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
-    scrollbar-width:none;gap:5px;padding-bottom:1px}
+    scrollbar-width:none;gap:5px;padding-bottom:1px;padding-right:14px;
+    -webkit-overflow-scrolling:touch;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.15));
+    mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.15))}
   .top-actions::-webkit-scrollbar{display:none}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-sheet,#phy-dup{display:none !important}
 
-  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 40%}
+  /* 竖屏手机：画布按「宽度×4:3」定高，器材库吃掉剩下的全部高度
+     （原来固定 40% 会让 4:3 场景上下留出大片空白，器材库只剩 3 行） */
+  .view.active{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .canvas-wrap{height:82vw;min-height:220px;max-height:58vh}
   .library{border-top:1px solid #313841}
   .lib-top{padding:8px 10px 6px}
   .lib-cats{padding:0 8px 6px;gap:3px}
@@ -95,6 +120,9 @@ input[type=range]{height:34px}
   .float-log{width:min(200px,52vw);left:auto;right:6px;bottom:6px;max-height:32%}
   .dtable-wrap{width:min(280px,calc(100vw - 24px));right:6px;bottom:34px}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
+  /* 底部芯片别撞上右下角的浮层（电表读数 / 实验记录）：超宽就截断，不压字 */
+  .stage-status{max-width:calc(100% - 168px);overflow:hidden;flex-wrap:nowrap}
+  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .steps{top:6px;width:calc(100% - 12px);padding:6px 8px}
   .pour-hint{top:8px;font-size:11.5px;max-width:calc(100% - 20px)}
 
@@ -145,6 +173,8 @@ input[type=range]{height:34px}
   .p3-btn{flex:0 0 auto;white-space:nowrap}
   .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
   #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
+  /* 化学实验台下方压着缩放芯片和实验记录条：把画布整体上抬 38px，实验台就不再被盖住 */
+  #chem-stage > svg{inset:0 0 38px 0;height:auto}
 }
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
@@ -152,6 +182,7 @@ input[type=range]{height:34px}
   :root{--tb-h:56px}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
   .top-actions{flex:0 1 auto;margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
+  #open-console{margin-left:6px}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
   .view.active{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}

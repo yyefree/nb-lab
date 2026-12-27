@@ -78,8 +78,12 @@ function expTick(){
   }
 }
 function expStart(view, i){
-  const d = EXPS[view][i];
-  if (!d) return;
+  /* 参数防御：视图名或下标不合法时直接忽略，不让 undefined 抛异常打断点击流程 */
+  const list = EXPS[view];
+  const idx = Number(i);
+  if (!list || !Number.isFinite(idx) || idx < 0 || idx >= list.length) return false;
+  const d = list[idx];
+  if (!d) return false;
   if (view === 'chem') {
     C.items = []; C.log = []; C.series = []; C.sel = null; C.pick = null; C.pour = null; C.t0 = Date.now();
     renderLog(); refreshPickUI();
@@ -100,6 +104,7 @@ function expStart(view, i){
   closeDrawer();
   logIt('ok', '载入教材实验：<b>' + d.name + '</b>', '');
   toast('已载入《' + d.name + '》，按提示操作即可');
+  return true;
 }
 
 /* 实验库抽屉 */
@@ -108,7 +113,7 @@ function openDrawer(view){
   $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步'
     : view === 'mech' ? '实验库 · 初中物理力学'
     : view === 'opt' ? '实验库 · 初中物理光学' : '实验库 · 初中物理电学';
-  const list = EXPS[view], groups = [];
+  const list = EXPS[view] || [], groups = [];
   list.forEach((e, i) => {
     let g = groups.find(x => x.tag === e.tag);
     if (!g) { g = { tag: e.tag, items: [] }; groups.push(g); }

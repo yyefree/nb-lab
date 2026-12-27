@@ -1013,11 +1013,13 @@ function energyLoopStart() {
     const dt = Math.min(0.6, Math.max(0, (now - enLast) / 1000));
     enLast = now;
     energyStep(dt);
-    /* 灯丝电阻随温度变化：每帧按最新温度重解一次电路（只有存在钨丝灯泡时才做） */
-    if (P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) {
+    /* 灯丝电阻随温度变化：只有「物理电学视图正显示着、页面也没进后台、且电路里有钨丝灯泡」时才重解电路并重绘，
+       手机/平板切到别的学科或切后台时不再白算（v5.88） */
+    const vp = document.getElementById('view-phy');
+    const vis = !document.hidden && vp && vp.classList.contains('active');
+    if (vis && P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) {
       P.res = solveCircuit();
-      const vp = document.getElementById('view-phy');
-      if (!document.hidden && vp && vp.classList.contains('active')) renderPhy();
+      renderPhy();
     }
     refreshEnergyUI();
   }, 300);
