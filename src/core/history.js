@@ -116,7 +116,10 @@ export function redo() {
   toast('已重做');
 }
 
+let histWatching = false;
 export function initHistory() {
+  if (histWatching) return;   /* 幂等：只挂一个历史采样循环 */
+  histWatching = true;
   H.sig = sig();
   H.cur = snap();
   let last = 0;

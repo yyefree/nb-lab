@@ -2,7 +2,7 @@
 import { SP } from './data.js';
 import { C, addItem, addReagent, react } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, nameOf } from './geom.js';
-import { CATS, chemCat, refreshPickUI, renderChemLib } from './library.js';
+import { CATS, chemCat, refreshPickUI, renderChemLib, setChemFilter } from './library.js';
 import { logIt, portOf, renderChem, renderInspector, renderLog, setChemZoom, setStatus } from './view.js';
 import { askMass } from './weigh.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -159,10 +159,9 @@ function buildChemUI() {
   $('#chem-cats').addEventListener('click', e => {
     const b = e.target.closest('.lib-cat');
     if (!b) return;
-    chemCat = b.dataset.cat;
-    renderChemLib();
+    setChemFilter(b.dataset.cat);
   });
-  $('#chem-search').addEventListener('input', e => { chemQ = e.target.value; renderChemLib(); });
+  $('#chem-search').addEventListener('input', e => setChemFilter(undefined, e.target.value));
   $('#chem-tools').addEventListener('click', e => {
     const t = e.target.closest('.tool');
     if (t) addItem(t.dataset.kind);

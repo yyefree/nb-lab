@@ -1575,7 +1575,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-172836</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-175127</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -2512,6 +2512,13 @@ const CATS = [
   { id: 'solid', name: '固体药品' }, { id: 'liquid', name: '液体药品' }, { id: 'gas', name: '气体药品' }
 ];
 let chemCat = 'all', chemQ = '';
+/* 模块内可变绑定的唯一写入口：外部模块不得直接给导入的 let 绑定赋值（会抛 TypeError） */
+function setChemFilter(cat, q) {
+  if (cat !== undefined && cat !== null) chemCat = String(cat);
+  if (q !== undefined && q !== null) chemQ = String(q);
+  renderChemLib();
+}
+const getChemFilter = () => ({ cat: chemCat, q: chemQ });
 const spCat = k => SP[k].gas ? 'gas' : SP[k].s ? 'solid' : 'liquid';
 
 /* 药品名称拼音首字母（用于 A-Z 索引） */
@@ -6039,10 +6046,9 @@ function buildChemUI() {
   $('#chem-cats').addEventListener('click', e => {
     const b = e.target.closest('.lib-cat');
     if (!b) return;
-    chemCat = b.dataset.cat;
-    renderChemLib();
+    setChemFilter(b.dataset.cat);
   });
-  $('#chem-search').addEventListener('input', e => { chemQ = e.target.value; renderChemLib(); });
+  $('#chem-search').addEventListener('input', e => setChemFilter(undefined, e.target.value));
   $('#chem-tools').addEventListener('click', e => {
     const t = e.target.closest('.tool');
     if (t) addItem(t.dataset.kind);
@@ -6130,7 +6136,10 @@ function gauzeUnder(v) {
   });
 }
 
+let heatLoopOn = false;
 function startHeatLoop() {
+if (heatLoopOn) return;   /* 幂等：重复调用不会叠出第二条加热循环 */
+heatLoopOn = true;
 setInterval(() => {
   if (CLOCK.paused) return;
   let need = false, hotV = null;
@@ -18722,7 +18731,10 @@ function redo() {
   toast('已重做');
 }
 
+let histWatching = false;
 function initHistory() {
+  if (histWatching) return;   /* 幂等：只挂一个历史采样循环 */
+  histWatching = true;
   H.sig = sig();
   H.cur = snap();
   let last = 0;
@@ -20601,7 +20613,7 @@ initActionMore();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-172836',
+  version: 'v20261227-175127',
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

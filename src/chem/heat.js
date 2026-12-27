@@ -27,7 +27,10 @@ function gauzeUnder(v) {
   });
 }
 
+let heatLoopOn = false;
 function startHeatLoop() {
+if (heatLoopOn) return;   /* 幂等：重复调用不会叠出第二条加热循环 */
+heatLoopOn = true;
 setInterval(() => {
   if (CLOCK.paused) return;
   let need = false, hotV = null;

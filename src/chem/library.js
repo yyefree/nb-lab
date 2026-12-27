@@ -45,6 +45,13 @@ const CATS = [
   { id: 'solid', name: '固体药品' }, { id: 'liquid', name: '液体药品' }, { id: 'gas', name: '气体药品' }
 ];
 let chemCat = 'all', chemQ = '';
+/* 模块内可变绑定的唯一写入口：外部模块不得直接给导入的 let 绑定赋值（会抛 TypeError） */
+function setChemFilter(cat, q) {
+  if (cat !== undefined && cat !== null) chemCat = String(cat);
+  if (q !== undefined && q !== null) chemQ = String(q);
+  renderChemLib();
+}
+const getChemFilter = () => ({ cat: chemCat, q: chemQ });
 const spCat = k => SP[k].gas ? 'gas' : SP[k].s ? 'solid' : 'liquid';
 
 /* 药品名称拼音首字母（用于 A-Z 索引） */
@@ -124,4 +131,4 @@ function refreshPickUI() {
 }
 
 
-export { CATS, SP_PY, TOOLS, chemCat, refreshPickUI, renderChemLib, spCat };
+export { CATS, SP_PY, TOOLS, chemCat, getChemFilter, refreshPickUI, renderChemLib, setChemFilter, spCat };
