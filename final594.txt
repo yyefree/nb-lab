@@ -6,3 +6,11 @@
 [tools\probe606.mjs] 通过 33/33
 [tools\probe607.mjs] 通过 44/44
 [tools\probe608.mjs] 通过 28/28
+[tools\probe609.mjs] 通过 27/27
+[tools\probe612.mjs] 化学器材库筛选回归：10/10 通过
+[tools\probe613.mjs] v5.93 回归：23/23 通过
+[tools\audit602.mjs] 
+[tools\audit604.mjs] 
+[tools\audit610.mjs] 扫描 40 个 JS 模块 + index.html：问题 0 条 / 提示 3 条
+[tools\audit611.mjs] 
+[tools\audit612.mjs] 【静态】问题 0 / 提示 1 |   · [存储占用] 1 键 / 合计 0.0 KB（nbDocTitle.v1）
