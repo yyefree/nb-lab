@@ -397,6 +397,24 @@ body.present .view.active{grid-template-columns:1fr}
 .su-note{font-size:10.5px;color:#7d8896;line-height:1.75}
 .su-note b{color:#9fb0c1}
 
+/* ---- 质量分数计算器（资料面板 · 质量分数标签页） ---- */
+.mf-wrap{display:flex;flex-direction:column;gap:10px}
+.mf-head{font-size:11.5px;color:#c6d1de;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mf-cur{margin-left:auto;font-size:10.5px;color:#7d93a9}
+.mf-box{border:1px solid #24384d;border-radius:8px;background:#111b26;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+.mf-title{font-size:11px;color:#9fb0c1;font-weight:600}
+.mf-row{display:flex;gap:10px;flex-wrap:wrap}
+.mf-row label{font-size:10.5px;color:#8d99a7;display:flex;align-items:center;gap:5px}
+.mf-row input{width:66px;background:#0d1723;border:1px solid #2b3a4d;border-radius:5px;color:#eef3fa;
+  font-family:Consolas,monospace;font-size:11.5px;padding:3px 5px;text-align:right}
+.mf-row input:focus{outline:none;border-color:#3f7fd6;box-shadow:0 0 0 2px rgba(63,127,214,.18)}
+.mf-out{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:#8d99a7;align-items:baseline}
+.mf-out b{color:#eef3fa;font-family:Consolas,monospace;font-weight:700}
+.mf-out b.mf-big{color:#63dfa1;font-size:14px}
+.mf-note{font-size:10.5px;color:#7d8896;line-height:1.75}
+.mf-note b{color:#9fb0c1}
+.mf-note-b{border-top:1px solid #24384d;padding-top:8px}
+
 /* styles/phy.css */
 /* styles/phy.css */
 /* 物理读数 */
@@ -987,7 +1005,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-102556</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-104002</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1212,6 +1230,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
       <button class="on" data-tab="ar">相对原子质量</button>
       <button data-tab="sol">溶解性表</button>
       <button data-tab="curve">溶解度曲线</button>
+      <button data-tab="frac">质量分数</button>
       <button data-tab="el">元素周期表</button>
       <button data-tab="rule">取用规则</button>
     </div>
@@ -3088,6 +3107,7 @@ function renderInspector() {
         : (rd.eye === 'up' ? '仰视：读数偏小 ' + Math.abs(rd.err) + ' mL' : '俯视：读数偏大 ' + rd.err + ' mL')}</span></div>`;
     })() : ''}
     ${v.vol > 0.5 && v.kind !== 'fsep' && v.kind !== 'uwater' ? `<div class="kv"><span class="k">溶液浓度</span><span class="v">${(v.conc || 1).toFixed(1)} mol/L</span></div>` : ''}
+    ${v.vol > 0.5 && v.kind !== 'fsep' && v.kind !== 'uwater' && omegaOf(v) > 0 ? `<div class="kv"><span class="k">ω</span><span class="v">${omegaOf(v)}%（溶质/溶液）</span></div>` : ''}
     ${v.kind === 'cflask' ? (() => {
       const c = flaskConc(v);
       return `<div class="kv"><span class="k">刻度线</span><span class="v">100 mL（瓶颈上唯一一条）</span></div>
@@ -4022,6 +4042,23 @@ function dissolve(v) {
     n += 1;
   });
   return n;
+}
+
+/* 溶质质量分数 ω(%)：已溶解的溶质质量 ÷ 溶液质量（水按 1 mL ≈ 1 g，气体与指示剂不计入）
+   注意：底部没溶完的固体（v.solids）不算溶液的一部分，这正是学生最容易算错的地方 */
+function omegaOf(v) {
+  if (!v || !v.solutes) return 0;
+  const water = Math.max(0, v.vol || 0);
+  let m = 0;
+  Object.keys(v.solutes).forEach(k => {
+    const sp = SP[k];
+    /* 水是溶剂（vol 里已经算过）、气体和指示剂不算溶质、沸石是助剂 */
+    if (!sp || sp.gas || sp.ind || k === 'h2o' || k === 'chips') return;
+    const a = v.solutes[k] || 0;
+    if (a > 0.001) m += a;
+  });
+  const tot = water + m;
+  return tot > 0.05 ? +(m / tot * 100).toFixed(1) : 0;
 }
 
 /* —— 燃烧匙：把勺里的固体直接放在空气中点燃（对比纯氧里的现象） —— */
@@ -10538,8 +10575,122 @@ function curveToggle(force) {
 }
 
 
+/* ---- src/chem/massfrac.js ---- */
+/* chem/massfrac.js — 溶质质量分数 / 溶液稀释 计算器
+   纯数学 + 纯字符串输出，不引用 engine/view，避免循环依赖；
+   ui/ref.js 用它出「质量分数」标签页，engine.js 另有 omegaOf() 从容器真实状态算 ω。 */
+
+/* 计算器状态：A=配制（溶质质量 m / 水的体积 V），B=稀释（浓溶液 m1、ω1、加水 mw） */
+const MF = { open: false, a: { m: 5, v: 45 }, b: { m: 100, p: 20, add: 100 } };
+
+const toN = x => {
+  const n = +x;
+  return isFinite(n) ? n : 0;
+};
+const r1 = x => (Math.round(x * 10) / 10).toFixed(1);
+
+/** ω = 溶质质量 / 溶液质量 × 100%（溶液质量 = 溶质 + 溶剂） */
+function wPct(m, total) {
+  return total > 0 ? +(m / total * 100).toFixed(1) : 0;
+}
+
+/** A：配制 —— 给出溶质质量与水体积，算溶液质量与 ω */
+function mfCalcA(m, v) {
+  const sol = Math.max(0, toN(m));
+  const water = Math.max(0, toN(v));
+  const tot = sol + water;
+  return { sol, water, tot, w: wPct(sol, tot) };
+}
+
+/** B：稀释 —— 浓溶液质量 m1、ω1(%)、加水 mw，算稀释后的 ω（稀释前后溶质质量守恒） */
+function mfCalcB(m1, p1, add) {
+  const m = Math.max(0, toN(m1));
+  const p = Math.max(0, Math.min(100, toN(p1)));
+  const w = Math.max(0, toN(add));
+  const solute = m * p / 100;
+  const tot = m + w;
+  return { solute, tot, w: wPct(solute, tot) };
+}
+
+function mfHTML() {
+  const a = mfCalcA(MF.a.m, MF.a.v);
+  const b = mfCalcB(MF.b.m, MF.b.p, MF.b.add);
+  return `<div class="mf-wrap">
+    <div class="mf-head">溶质质量分数 ω = m(溶质) ÷ m(溶液) × 100%<span class="mf-cur">溶液质量 = 溶质 + 溶剂</span></div>
+
+    <div class="mf-box">
+      <div class="mf-title">① 配制溶液：放了多少溶质、多少水 → ω 是多少</div>
+      <div class="mf-row">
+        <label>溶质质量 <input id="mf-a-m" type="number" min="0" step="0.5" value="${MF.a.m}"> g</label>
+        <label>水的体积 <input id="mf-a-v" type="number" min="0" step="5" value="${MF.a.v}"> mL</label>
+      </div>
+      <div class="mf-out" id="mf-a-out">
+        <span>溶液质量 <b>${r1(a.tot)}</b> g</span>
+        <span>ω = <b class="mf-big">${a.w}%</b></span>
+        <span>即 100 g 溶液里含 <b>${r1(a.tot ? a.sol / a.tot * 100 : 0)}</b> g 溶质</span>
+      </div>
+      <div class="mf-note">水的密度按 1 g/mL 算，所以多少 mL 水就是多少 g 水（40 mL 水 = 40 g 水）。溶质加得越多、水越少，ω 就越大。</div>
+    </div>
+
+    <div class="mf-box">
+      <div class="mf-title">② 加水稀释：溶质质量不变，溶液质量变大 → ω 变小</div>
+      <div class="mf-row">
+        <label>浓溶液质量 <input id="mf-b-m" type="number" min="0" step="10" value="${MF.b.m}"> g</label>
+        <label>原 ω <input id="mf-b-p" type="number" min="0" max="100" step="1" value="${MF.b.p}"> %</label>
+        <label>再加水量 <input id="mf-b-add" type="number" min="0" step="10" value="${MF.b.add}"> g</label>
+      </div>
+      <div class="mf-out" id="mf-b-out">
+        <span>溶质质量 <b>${r1(b.solute)}</b> g（不变）</span>
+        <span>稀释后溶液 <b>${r1(b.tot)}</b> g</span>
+        <span>ω 变为 <b class="mf-big">${b.w}%</b></span>
+      </div>
+      <div class="mf-note">稀释的计算全靠一句：<b>m(浓) × ω(浓) = m(稀) × ω(稀)</b>，因为加水不会带来也不会带走溶质。</div>
+    </div>
+
+    <div class="mf-note mf-note-b">
+      <b>三个常考换算</b>：① 溶剂质量 = 溶液质量 − 溶质质量；② 饱和溶液的 ω = S ÷ (100 + S) × 100%（S 是该温度溶解度）；
+      ③ 稀释/浓缩时<b>溶质质量守恒</b>，只有溶液质量和 ω 在变。
+    </div>
+  </div>`;
+}
+
+/** 只刷新读数，不重建（输入时不丢焦点） */
+function mfPaint(host) {
+  const box = host || document.getElementById('kb-body');
+  if (!box) return;
+  const a = mfCalcA(MF.a.m, MF.a.v);
+  const b = mfCalcB(MF.b.m, MF.b.p, MF.b.add);
+  const ao = box.querySelector('#mf-a-out');
+  if (ao) ao.innerHTML = `<span>溶液质量 <b>${r1(a.tot)}</b> g</span>
+    <span>ω = <b class="mf-big">${a.w}%</b></span>
+    <span>即 100 g 溶液里含 <b>${r1(a.tot ? a.sol / a.tot * 100 : 0)}</b> g 溶质</span>`;
+  const bo = box.querySelector('#mf-b-out');
+  if (bo) bo.innerHTML = `<span>溶质质量 <b>${r1(b.solute)}</b> g（不变）</span>
+    <span>稀释后溶液 <b>${r1(b.tot)}</b> g</span>
+    <span>ω 变为 <b class="mf-big">${b.w}%</b></span>`;
+}
+
+/** 面板渲染完后的接线 */
+function mfWire(host) {
+  const box = host || document.getElementById('kb-body');
+  if (!box) return;
+  MF.open = true;
+  const bind = (sel, obj, key) => {
+    const el = box.querySelector(sel);
+    if (!el) return;
+    el.addEventListener('input', () => { obj[key] = toN(el.value); mfPaint(box); });
+  };
+  bind('#mf-a-m', MF.a, 'm');
+  bind('#mf-a-v', MF.a, 'v');
+  bind('#mf-b-m', MF.b, 'm');
+  bind('#mf-b-p', MF.b, 'p');
+  bind('#mf-b-add', MF.b, 'add');
+}
+
+
 /* ---- src/ui/ref.js ---- */
 /* ui/ref.js — 实验资料面板（原子质量/溶解性/元素周期表/规则/溶解度曲线） */
+
 
 
 
@@ -10589,7 +10740,9 @@ const KB_HTML = {
       '</tbody></table>';
   },
   /* 溶解度曲线：拖动温度看三条曲线的读数（KNO₃ 陡升 / NaCl 缓升 / Ca(OH)₂ 下降） */
-  curve(){ return suHTML(); }
+  curve(){ return suHTML(); },
+  /* 质量分数：配制与稀释两个计算器，输入即出 ω */
+  frac(){ return mfHTML(); }
 };
 function chunk(arr, n){
   const out = [];
@@ -10602,6 +10755,7 @@ function kbShow(tab){
   $('#kb-body').innerHTML = KB_HTML[tab] ? KB_HTML[tab]() : '';
   /* 溶解度曲线的滑块 / 快捷温度要接线，并记下"打开过"供教材实验判分 */
   if (tab === 'curve') suWire($('#kb-body'));
+  if (tab === 'frac') mfWire($('#kb-body'));
 }
 
 
@@ -12091,6 +12245,64 @@ const EXPS = {
         { t:'常温那只：固体一直溶不完（20 ℃ 只能溶约 12.6 g）', c:()=>anyV(v=>v.kind==='beaker' && !v.heating && (v.solids.kno3||0) > 0.3) },
         { t:'加热那只：温度升高，固体逐渐全部溶解', c:()=>anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1 && (v.solutes.kno3||0) > 15) },
         { t:'结论：同量水、同量溶质，温度越高能溶解的越多', c:()=>anyV(v=>v.kind==='beaker' && !v.heating && (v.solids.kno3||0) > 0.3) && anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1) }
+      ]},
+    { name:'配制溶液：5 g 食盐溶进 40 g 水，ω 是多少', tag:'九年级下 · 溶质质量分数',
+      desc:'ω = 溶质质量 ÷ 溶液质量 × 100%。5 g 食盐溶于 40 g 水，溶液是 45 g，所以 ω = 5/45 ≈ 11.1%，不是 5/40 = 12.5%。分母永远是整杯溶液的质量（溶质 + 溶剂），这是本题最易错的地方。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');   /* 20 mL × 2 = 40 mL，水 1 g/mL */
+        addReagent(b, 'nacl', 5);
+        renderChem();
+        setStatus('烧杯里是 40 mL 水和 5 g 食盐（全部溶解），开「资料 → 质量分数」把 5 和 40 填进去核对 ω');
+      },
+      warns:[
+        { m:'ω 的分母是<b>溶液质量</b>（溶质 + 溶剂），不是溶剂质量——算成 5/40 就错了', w:()=>false },
+        { m:'没溶解的固体沉在底部，它<b>不算</b>溶液的一部分，不能计入溶质质量', w:()=>false }
+      ],
+      steps:[
+        { t:'向烧杯中加入 40 mL 水（即 40 g）', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 5 g 食盐，搅拌后全部溶解、溶液澄清', c:()=>anyV(v=>everHad(v,'nacl') && (v.solids.nacl||0) < 0.1 && (v.solutes.nacl||0) > 4) },
+        { t:'读出质量分数：ω = 5 ÷（5+40）× 100% ≈ 11.1%', c:()=>anyV(v=>{ const w = omegaOf(v); return w > 10.2 && w < 12.2; }) }
+      ]},
+    { name:'加水稀释：溶质不变，ω 变小', tag:'九年级下 · 溶质质量分数',
+      desc:'40 mL 水中溶 10 g 食盐，ω = 10/50 = 20%。再加 20 mL 水后，溶液变成 70 g，而溶质仍是 10 g，ω 降到 10/70 ≈ 14.3%。稀释的整套计算只有一句话：m(浓) × ω(浓) = m(稀) × ω(稀)。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'nacl', 10);
+        renderChem();
+        setStatus('先记下这杯 40 mL 水里溶了 10 g 食盐的 ω（20%），再往烧杯里加水稀释，看 ω 怎么变');
+      },
+      warns:[
+        { m:'稀释时<b>溶质质量不变</b>，变的是溶液质量（加水）——所以 ω 一定变小', w:()=>false },
+        { m:'算出 ω 变小就以为"溶质变少了"是错的：溶质还是那些，只是被更多水"摊薄"了', w:()=>false }
+      ],
+      steps:[
+        { t:'40 mL 水 + 10 g 食盐，全部溶解', c:()=>anyV(v=>(v.solutes.nacl||0) > 9 && (v.solids.nacl||0) < 0.1) },
+        { t:'读出此时 ω = 10 ÷ 50 × 100% = 20%', c:()=>anyV(v=>omegaOf(v) > 18) },
+        { t:'再加 20 mL 水（溶液变成 70 g）', c:()=>anyV(v=>(v.vol||0) > 55 && (v.solutes.nacl||0) > 9) },
+        { t:'再读 ω：约 14.3%，可见溶质没变、ω 变小了', c:()=>anyV(v=>(v.vol||0) > 55 && omegaOf(v) < 16) }
+      ]},
+    { name:'蒸发浓缩：水分蒸走，ω 越来越大直到析出晶体', tag:'九年级下 · 溶质质量分数',
+      desc:'蒸发皿里 20 mL 水溶了 5 g 食盐，ω = 20%。加热让水不断蒸发：溶质一点没少、溶剂越来越少，所以 ω 一路升高；水快蒸干时溶液达到饱和，继续蒸发食盐就以晶体析出——这就是蒸发结晶，也是"浓缩"的含义。',
+      build(){
+        const d = addItem('dish'); d.x = 250;
+        addReagent(d, 'h2o'); addReagent(d, 'h2o'); addReagent(d, 'h2o'); addReagent(d, 'h2o');   /* 蒸皿一次 5 mL，4 次 20 mL */
+        addReagent(d, 'nacl', 5);
+        lampPlace(d.id);
+        renderChem();
+        setStatus('蒸发皿里是 20 mL 水和 5 g 食盐（ω 20%），用酒精灯加热蒸发，盯着 ω 和液面一起变');
+      },
+      warns:[
+        { m:'蒸发时<b>溶质不挥发</b>，跑掉的只有水：所以 ω 只会变大，不会变小', w:()=>false },
+        { m:'快蒸干时要<b>用玻璃棒不断搅拌</b>并减小火力，防止局部过热造成液滴飞溅', w:()=>false }
+      ],
+      steps:[
+        { t:'蒸发皿中加入 20 mL 水与 5 g 食盐，全部溶解', c:()=>anyV(v=>v.kind==='dish' && (v.vol||0) > 4 && (v.solutes.nacl||0) > 4) },
+        { t:'读出初始 ω = 5 ÷ 25 × 100% = 20%', c:()=>anyV(v=>v.kind==='dish' && omegaOf(v) > 18) },
+        { t:'用酒精灯加热，水分蒸发、溶液变浓', c:()=>anyV(v=>v.kind==='dish' && !!v.heating && (v.vol||0) < 17) },
+        { t:'ω 明显升高（水少了、溶质没少）', c:()=>anyV(v=>v.kind==='dish' && omegaOf(v) > 30) },
+        { t:'水快蒸干时食盐以白色晶体析出', c:()=>anyV(v=>v.kind==='dish' && ((v.solids.nacl||0) > 0.5 || (v.vol||0) < 2)) }
       ]}
   ],
   phy: [
@@ -13148,6 +13360,12 @@ const QB = [
   { id: 'c27', sub: 'chem', grade: '初中', ch: '化学方程式计算', type: 'calc', q: '6.5 g 锌与足量稀硫酸完全反应，可生成氢气多少克？（Zn:65，H:1）', a: 0.2, tol: 0.01, unit: 'g', exp: 'Zn + H₂SO₄ → ZnSO₄ + H₂↑，6.5 g Zn 为 0.1 mol，生成 H₂ 0.1 mol = 0.2 g。' },
   { id: 'c28', sub: 'chem', grade: '初中', ch: '化学方程式计算', type: 'calc', q: '10 g 碳酸钙与足量稀盐酸完全反应，可生成二氧化碳多少克？（Ca:40，C:12，O:16）', a: 4.4, tol: 0.05, unit: 'g', exp: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑，10 g CaCO₃ 为 0.1 mol，CO₂ 0.1 mol = 4.4 g。' },
   { id: 'c29', sub: 'chem', grade: '初中', ch: '溶解度曲线', type: 'choice', q: '甲、乙两物质的溶解度曲线在 40 ℃ 相交，这说明', opts: ['40 ℃ 时两物质的溶解度相等', '40 ℃ 时两溶液的质量分数一定相等', '两物质在任何温度下溶解度都相等', '40 ℃ 时甲溶液一定是饱和溶液'], a: 0, exp: '交点只说明该温度下溶解度相等；溶液是否饱和、质量分数多少都要看实际配制的溶液。' },
+  /* ---------- 溶液：溶质质量分数与稀释、浓缩 ---------- */
+  { id: 'c30', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '50 g 溶质质量分数为 10% 的食盐溶液中，含食盐多少克？', a: 5, tol: 0.05, unit: 'g', exp: '溶质质量 = 溶液质量 × ω = 50 g × 10% = 5 g，其中水 45 g。' },
+  { id: 'c31', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '把 100 g 溶质质量分数为 20% 的溶液加水 100 g 稀释后，所得溶液的溶质质量分数是多少？', a: 10, tol: 0.2, unit: '%', exp: '溶质守恒：100×20% = 20 g；稀释后溶液 200 g，ω = 20/200 × 100% = 10%。溶液质量加倍，ω 减半。' },
+  { id: 'c32', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '200 g 溶质质量分数为 15% 的溶液中，水的质量是多少克？', a: 170, tol: 0.5, unit: 'g', exp: '溶质 = 200 × 15% = 30 g，水 = 200 − 30 = 170 g。溶剂质量 = 溶液质量 − 溶质质量。' },
+  { id: 'c33', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'judge', q: '一定温度下，某物质的饱和溶液的质量分数是该温度下它所有溶液中最大的。', a: true, exp: '同一温度下饱和溶液溶得最多，而 ω 只由溶质与溶液质量之比决定，所以饱和溶液的 ω 最大；温度变了就不一定。' },
+  { id: 'c34', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'choice', q: '向一定量的食盐溶液中加水稀释，下列量<b>保持不变</b>的是', opts: ['溶质的质量', '溶液的质量', '溶质质量分数', '溶剂的质量'], a: 0, exp: '加水只增加溶剂、增大溶液质量，溶质一点没变，因此 ω 必然变小。稀释计算就靠"溶质质量守恒"。' },
 
   /* ---------- 物理（电学） ---------- */
   { id: 'p1', sub: 'phy', grade: '初中', ch: '串联电路', type: 'choice', q: '串联电路中各处电流的关系是', opts: ['处处相等', '与电阻成正比', '与电阻成反比', '无法确定'], a: 0, exp: '串联电路只有一条路径，电流处处相等；电压才按电阻比例分配。' },
@@ -15960,6 +16178,7 @@ const P3 = { cam: p3cam, hand: p3hand, stat: p3stat };
 
 
 
+
 /* ---------------- 视图切换 ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.tab').forEach(x => x.classList.toggle('active', x === t));
@@ -16092,7 +16311,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-102556',
+  version: 'v20261227-104002',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -16100,6 +16319,7 @@ window.NB = {
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     SU, suAt, suFrac, suSetTemp,
+    MF, mfCalcA, mfCalcB, mfWire, wPct, omegaOf,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
     EN, energyOf, energyReset,
     dtRecord, dtExport, dtRender, fitEMF, setStatus2,

@@ -210,3 +210,21 @@ body.present .view.active{grid-template-columns:1fr}
 .su-tab td.su-tg{font-size:10.5px;color:#8d99a7}
 .su-note{font-size:10.5px;color:#7d8896;line-height:1.75}
 .su-note b{color:#9fb0c1}
+
+/* ---- 质量分数计算器（资料面板 · 质量分数标签页） ---- */
+.mf-wrap{display:flex;flex-direction:column;gap:10px}
+.mf-head{font-size:11.5px;color:#c6d1de;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mf-cur{margin-left:auto;font-size:10.5px;color:#7d93a9}
+.mf-box{border:1px solid #24384d;border-radius:8px;background:#111b26;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+.mf-title{font-size:11px;color:#9fb0c1;font-weight:600}
+.mf-row{display:flex;gap:10px;flex-wrap:wrap}
+.mf-row label{font-size:10.5px;color:#8d99a7;display:flex;align-items:center;gap:5px}
+.mf-row input{width:66px;background:#0d1723;border:1px solid #2b3a4d;border-radius:5px;color:#eef3fa;
+  font-family:Consolas,monospace;font-size:11.5px;padding:3px 5px;text-align:right}
+.mf-row input:focus{outline:none;border-color:#3f7fd6;box-shadow:0 0 0 2px rgba(63,127,214,.18)}
+.mf-out{display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:#8d99a7;align-items:baseline}
+.mf-out b{color:#eef3fa;font-family:Consolas,monospace;font-weight:700}
+.mf-out b.mf-big{color:#63dfa1;font-size:14px}
+.mf-note{font-size:10.5px;color:#7d8896;line-height:1.75}
+.mf-note b{color:#9fb0c1}
+.mf-note-b{border-top:1px solid #24384d;padding-top:8px}

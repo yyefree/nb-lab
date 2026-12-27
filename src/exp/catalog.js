@@ -1,5 +1,5 @@
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
-import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, galvanicSetup, has } from '../chem/engine.js';
+import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, galvanicSetup, has, omegaOf } from '../chem/engine.js';
 import { LAMP, VESSELS } from '../chem/geom.js';
 import { lampPlace, renderChem, setStatus } from '../chem/view.js';
 import { clamp } from '../core/util.js';
@@ -1484,6 +1484,64 @@ const EXPS = {
         { t:'常温那只：固体一直溶不完（20 ℃ 只能溶约 12.6 g）', c:()=>anyV(v=>v.kind==='beaker' && !v.heating && (v.solids.kno3||0) > 0.3) },
         { t:'加热那只：温度升高，固体逐渐全部溶解', c:()=>anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1 && (v.solutes.kno3||0) > 15) },
         { t:'结论：同量水、同量溶质，温度越高能溶解的越多', c:()=>anyV(v=>v.kind==='beaker' && !v.heating && (v.solids.kno3||0) > 0.3) && anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1) }
+      ]},
+    { name:'配制溶液：5 g 食盐溶进 40 g 水，ω 是多少', tag:'九年级下 · 溶质质量分数',
+      desc:'ω = 溶质质量 ÷ 溶液质量 × 100%。5 g 食盐溶于 40 g 水，溶液是 45 g，所以 ω = 5/45 ≈ 11.1%，不是 5/40 = 12.5%。分母永远是整杯溶液的质量（溶质 + 溶剂），这是本题最易错的地方。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');   /* 20 mL × 2 = 40 mL，水 1 g/mL */
+        addReagent(b, 'nacl', 5);
+        renderChem();
+        setStatus('烧杯里是 40 mL 水和 5 g 食盐（全部溶解），开「资料 → 质量分数」把 5 和 40 填进去核对 ω');
+      },
+      warns:[
+        { m:'ω 的分母是<b>溶液质量</b>（溶质 + 溶剂），不是溶剂质量——算成 5/40 就错了', w:()=>false },
+        { m:'没溶解的固体沉在底部，它<b>不算</b>溶液的一部分，不能计入溶质质量', w:()=>false }
+      ],
+      steps:[
+        { t:'向烧杯中加入 40 mL 水（即 40 g）', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 5 g 食盐，搅拌后全部溶解、溶液澄清', c:()=>anyV(v=>everHad(v,'nacl') && (v.solids.nacl||0) < 0.1 && (v.solutes.nacl||0) > 4) },
+        { t:'读出质量分数：ω = 5 ÷（5+40）× 100% ≈ 11.1%', c:()=>anyV(v=>{ const w = omegaOf(v); return w > 10.2 && w < 12.2; }) }
+      ]},
+    { name:'加水稀释：溶质不变，ω 变小', tag:'九年级下 · 溶质质量分数',
+      desc:'40 mL 水中溶 10 g 食盐，ω = 10/50 = 20%。再加 20 mL 水后，溶液变成 70 g，而溶质仍是 10 g，ω 降到 10/70 ≈ 14.3%。稀释的整套计算只有一句话：m(浓) × ω(浓) = m(稀) × ω(稀)。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'nacl', 10);
+        renderChem();
+        setStatus('先记下这杯 40 mL 水里溶了 10 g 食盐的 ω（20%），再往烧杯里加水稀释，看 ω 怎么变');
+      },
+      warns:[
+        { m:'稀释时<b>溶质质量不变</b>，变的是溶液质量（加水）——所以 ω 一定变小', w:()=>false },
+        { m:'算出 ω 变小就以为"溶质变少了"是错的：溶质还是那些，只是被更多水"摊薄"了', w:()=>false }
+      ],
+      steps:[
+        { t:'40 mL 水 + 10 g 食盐，全部溶解', c:()=>anyV(v=>(v.solutes.nacl||0) > 9 && (v.solids.nacl||0) < 0.1) },
+        { t:'读出此时 ω = 10 ÷ 50 × 100% = 20%', c:()=>anyV(v=>omegaOf(v) > 18) },
+        { t:'再加 20 mL 水（溶液变成 70 g）', c:()=>anyV(v=>(v.vol||0) > 55 && (v.solutes.nacl||0) > 9) },
+        { t:'再读 ω：约 14.3%，可见溶质没变、ω 变小了', c:()=>anyV(v=>(v.vol||0) > 55 && omegaOf(v) < 16) }
+      ]},
+    { name:'蒸发浓缩：水分蒸走，ω 越来越大直到析出晶体', tag:'九年级下 · 溶质质量分数',
+      desc:'蒸发皿里 20 mL 水溶了 5 g 食盐，ω = 20%。加热让水不断蒸发：溶质一点没少、溶剂越来越少，所以 ω 一路升高；水快蒸干时溶液达到饱和，继续蒸发食盐就以晶体析出——这就是蒸发结晶，也是"浓缩"的含义。',
+      build(){
+        const d = addItem('dish'); d.x = 250;
+        addReagent(d, 'h2o'); addReagent(d, 'h2o'); addReagent(d, 'h2o'); addReagent(d, 'h2o');   /* 蒸皿一次 5 mL，4 次 20 mL */
+        addReagent(d, 'nacl', 5);
+        lampPlace(d.id);
+        renderChem();
+        setStatus('蒸发皿里是 20 mL 水和 5 g 食盐（ω 20%），用酒精灯加热蒸发，盯着 ω 和液面一起变');
+      },
+      warns:[
+        { m:'蒸发时<b>溶质不挥发</b>，跑掉的只有水：所以 ω 只会变大，不会变小', w:()=>false },
+        { m:'快蒸干时要<b>用玻璃棒不断搅拌</b>并减小火力，防止局部过热造成液滴飞溅', w:()=>false }
+      ],
+      steps:[
+        { t:'蒸发皿中加入 20 mL 水与 5 g 食盐，全部溶解', c:()=>anyV(v=>v.kind==='dish' && (v.vol||0) > 4 && (v.solutes.nacl||0) > 4) },
+        { t:'读出初始 ω = 5 ÷ 25 × 100% = 20%', c:()=>anyV(v=>v.kind==='dish' && omegaOf(v) > 18) },
+        { t:'用酒精灯加热，水分蒸发、溶液变浓', c:()=>anyV(v=>v.kind==='dish' && !!v.heating && (v.vol||0) < 17) },
+        { t:'ω 明显升高（水少了、溶质没少）', c:()=>anyV(v=>v.kind==='dish' && omegaOf(v) > 30) },
+        { t:'水快蒸干时食盐以白色晶体析出', c:()=>anyV(v=>v.kind==='dish' && ((v.solids.nacl||0) > 0.5 || (v.vol||0) < 2)) }
       ]}
   ],
   phy: [

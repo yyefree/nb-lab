@@ -138,6 +138,23 @@ function dissolve(v) {
   return n;
 }
 
+/* 溶质质量分数 ω(%)：已溶解的溶质质量 ÷ 溶液质量（水按 1 mL ≈ 1 g，气体与指示剂不计入）
+   注意：底部没溶完的固体（v.solids）不算溶液的一部分，这正是学生最容易算错的地方 */
+function omegaOf(v) {
+  if (!v || !v.solutes) return 0;
+  const water = Math.max(0, v.vol || 0);
+  let m = 0;
+  Object.keys(v.solutes).forEach(k => {
+    const sp = SP[k];
+    /* 水是溶剂（vol 里已经算过）、气体和指示剂不算溶质、沸石是助剂 */
+    if (!sp || sp.gas || sp.ind || k === 'h2o' || k === 'chips') return;
+    const a = v.solutes[k] || 0;
+    if (a > 0.001) m += a;
+  });
+  const tot = water + m;
+  return tot > 0.05 ? +(m / tot * 100).toFixed(1) : 0;
+}
+
 /* —— 燃烧匙：把勺里的固体直接放在空气中点燃（对比纯氧里的现象） —— */
 const AIR_BURN = {
   sulfur: { tint: 'violet', burn: 8,
@@ -1136,4 +1153,4 @@ function waterGasTest(v, kind) {
 }
 
 export { C, DROP_V, addItem, addReagent, amount, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };
+  layerSummary, liquidStyle, liquidStyleRaw, newVessel, omegaOf, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };

@@ -1221,6 +1221,7 @@ function renderInspector() {
         : (rd.eye === 'up' ? '仰视：读数偏小 ' + Math.abs(rd.err) + ' mL' : '俯视：读数偏大 ' + rd.err + ' mL')}</span></div>`;
     })() : ''}
     ${v.vol > 0.5 && v.kind !== 'fsep' && v.kind !== 'uwater' ? `<div class="kv"><span class="k">溶液浓度</span><span class="v">${(v.conc || 1).toFixed(1)} mol/L</span></div>` : ''}
+    ${v.vol > 0.5 && v.kind !== 'fsep' && v.kind !== 'uwater' && omegaOf(v) > 0 ? `<div class="kv"><span class="k">ω</span><span class="v">${omegaOf(v)}%（溶质/溶液）</span></div>` : ''}
     ${v.kind === 'cflask' ? (() => {
       const c = flaskConc(v);
       return `<div class="kv"><span class="k">刻度线</span><span class="v">100 mL（瓶颈上唯一一条）</span></div>
