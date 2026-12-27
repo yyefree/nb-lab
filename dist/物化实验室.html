@@ -1005,7 +1005,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-111706</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-113713</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1165,6 +1165,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
         <button class="btn block" id="phy-preset-temp">灯丝电阻随温度变化</button>
         <button class="btn block" id="phy-preset-spdt">双掷开关切换支路</button>
         <button class="btn block" id="phy-preset-cell">电池组串联</button>
+      <button class="btn block" id="phy-preset-heat2">两挡加热（短路换挡）</button>
         </div>
       </aside>
     </section>
@@ -1232,6 +1233,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
       <button data-tab="sol">溶解性表</button>
       <button data-tab="curve">溶解度曲线</button>
       <button data-tab="frac">质量分数</button>
+      <button data-tab="gear">电路计算</button>
       <button data-tab="el">元素周期表</button>
       <button data-tab="rule">取用规则</button>
     </div>
@@ -8508,6 +8510,36 @@ function preset(kind, silent) {
     wire(vm, 0, bl, 0); wire(vm, 1, bl, 1);
     setStatus2('小灯泡的伏安特性：滑片先置最大端再闭合，逐次减小阻值取 5 组 U、I，看灯丝电阻是不是定值', silent);
     P.sel = bl.id;
+  } else if (kind === 'heat2') {
+    /* 两挡加热（电热毯/电饭锅原理）：S1 主开关，R1(10 Ω) 与 R2(20 Ω) 串联；
+       S2 并联在 R2 两端，闭合即把 R2 短路 → 总电阻 30 Ω 变 10 Ω，功率翻三倍 */
+    const bat = mk('battery', 30, 70, { voltage: 6, r: 0.1 });
+    const s1 = mk('switch', 168, 76, { closed: false });
+    const am = mk('ammeter', 300, 70, { range: 0.6 });
+    const r1 = mk('resistor', 430, 62, { r: 10 });
+    const r2 = mk('resistor', 580, 62, { r: 20 });
+    const s2 = mk('switch', 505, 300, { closed: false });
+    const vm = mk('voltmeter', 400, 316, { range: 15 });
+    wire(bat, 1, s1, 0); wire(s1, 1, am, 0); wire(am, 1, r1, 0);
+    wire(r1, 1, r2, 0); wire(r2, 1, bat, 0);
+    /* S2 与 R2 并联：闭合后 R2 被短路，电流全走开关 */
+    wire(s2, 0, r2, 0); wire(s2, 1, r2, 1);
+    /* 电压表接 15 V 接线柱（下标 2），高温挡 5.9 V 才不会超量程 */
+    wire(vm, 2, r1, 0); wire(vm, 1, r1, 1);
+    setStatus2('两挡加热：先只闭合 S1（低温挡，R₁+R₂=30 Ω），再闭合 S2 把 R₂ 短路（高温挡，只剩 10 Ω）——电压不变，电阻变小，功率变大', silent);
+    P.sel = s2.id;
+  } else if (kind === 'par2') {
+    /* 并联分流：6 V 电源，干路一只 3 A 电流表，R1(10 Ω) 支路串一只 3 A 电流表，R2(20 Ω) 另一支路 */
+    const bat = mk('battery', 30, 74, { voltage: 6, r: 0.1 });
+    const s1 = mk('switch', 168, 80, { closed: false });
+    const a0 = mk('ammeter', 292, 68, { range: 3 });
+    const a1 = mk('ammeter', 424, 156, { range: 3 });
+    const r1 = mk('resistor', 552, 150, { r: 10 });
+    const r2 = mk('resistor', 552, 36, { r: 20 });
+    wire(bat, 1, s1, 0); wire(s1, 1, a0, 2); wire(a0, 1, r2, 0); wire(r2, 1, bat, 0);
+    wire(a0, 1, a1, 2); wire(a1, 1, r1, 0); wire(r1, 1, bat, 0);
+    setStatus2('并联分流：干路电流表读总电流，下方电流表只读 10 Ω 那条支路。两条支路电压相同，电流按电阻反比分配', silent);
+    P.sel = a0.id;
   } else if (kind === 'spdt') {
     /* 双掷开关切换两条支路：3V 电源 + 双掷开关，两掷分别接 10 Ω 与 20 Ω */
     const bat = mk('battery', 40, 90, { voltage: 3, r: 0 });
@@ -8559,8 +8591,9 @@ function preset(kind, silent) {
 }
 
 function setStatus2(txt, silent) {
-  $('#phy-status').textContent = txt;
-  if (!silent) toast(txt);
+  /* 模板步骤/提示里带 <b> 强调，状态栏按内联 HTML 渲染；toast 保持纯文本 */
+  $('#phy-status').innerHTML = txt;
+  if (!silent) toast(txt.replace(/<[^>]+>/g, ''));
 }
 
 function bindPhyStage() {
@@ -10170,6 +10203,7 @@ function buildPhyUI() {
   $('#phy-preset-hfe').addEventListener('click', () => preset('hfe'));
 $('#phy-preset-temp').addEventListener('click', () => preset('temp'));
 $('#phy-preset-spdt').addEventListener('click', () => preset('spdt'));
+$('#phy-preset-heat2').addEventListener('click', () => preset('heat2'));
 $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
   $('#phy-mode').addEventListener('click', () => {
     P.mode = P.mode === 'sym' ? 'real' : 'sym';
@@ -10844,8 +10878,117 @@ function mfWire(host) {
 }
 
 
+/* ---- src/phy/gear.js ---- */
+/* phy/gear.js — 串并联等效电阻 / 功率分配 / 两挡加热 计算器
+   纯数学 + 字符串输出，不引用 ui/core，避免循环依赖；ui/ref.js 用它出「电路计算」标签页。
+   刻意复用 panels.css 里 .mf-* 的那一套输入/输出样式，保持和「质量分数」面板一致的观感。 */
+
+const GEAR = { open: false, a: { r1: 10, r2: 20, u: 6 }, g: { r1: 10, r2: 20, u: 6 } };
+
+const gearToN = x => { const n = +x; return isFinite(n) ? n : 0; };
+const gearR2 = x => (Math.round(x * 100) / 100).toFixed(2);
+const gearR1 = x => (Math.round(x * 10) / 10).toFixed(1);
+
+/* ① 串联：R = R1 + R2，各元件电流相同、电压按电阻分配 */
+function gearSer(R1, R2, U) {
+  const a = Math.max(0.01, gearToN(R1)), b = Math.max(0.01, gearToN(R2)), u = Math.max(0, gearToN(U));
+  const R = a + b, I = u / R;
+  return { R, I, U1: I * a, U2: I * b, P1: I * I * a, P2: I * I * b, P: u * I };
+}
+
+/* ② 并联：1/R = 1/R1 + 1/R2，各支路电压相同、电流按电阻反比分配 */
+function gearPar(R1, R2, U) {
+  const a = Math.max(0.01, gearToN(R1)), b = Math.max(0.01, gearToN(R2)), u = Math.max(0, gearToN(U));
+  const R = (a * b) / (a + b), I1 = u / a, I2 = u / b;
+  return { R, I1, I2, I: I1 + I2, P1: u * I1, P2: u * I2, P: u * (I1 + I2) };
+}
+
+/* ③ 两挡加热：低温挡 = R1 与 R2 串联；高温挡 = 用开关把 R2 短路，只剩 R1 */
+function gearTwo(R1, R2, U) {
+  const a = Math.max(0.01, gearToN(R1)), b = Math.max(0.01, gearToN(R2)), u = Math.max(0, gearToN(U));
+  const lo = gearSer(a, b, u), hi = { R: a, I: u / a, P: u * u / a };
+  return { lo, hi, ratio: lo.P > 0 ? hi.P / lo.P : 0 };
+}
+
+function gearHTML() {
+  const s = gearSer(GEAR.a.r1, GEAR.a.r2, GEAR.a.u);
+  const p = gearPar(GEAR.a.r1, GEAR.a.r2, GEAR.a.u);
+  const g = gearTwo(GEAR.g.r1, GEAR.g.r2, GEAR.g.u);
+  return `<div class="mf-wrap">
+    <div class="mf-head">串并联的等效电阻与功率分配<span class="mf-cur">R = U / I，P = U·I = I²R</span></div>
+
+    <div class="mf-box">
+      <div class="mf-title">① 同一组 R₁、R₂，串联和并联的差别</div>
+      <div class="mf-row">
+        <label>R₁ <input id="gear-r1" type="number" min="0.1" step="1" value="${GEAR.a.r1}"> Ω</label>
+        <label>R₂ <input id="gear-r2" type="number" min="0.1" step="1" value="${GEAR.a.r2}"> Ω</label>
+        <label>电源电压 <input id="gear-u" type="number" min="0" step="0.5" value="${GEAR.a.u}"> V</label>
+      </div>
+      <div class="mf-out" id="gear-out1">
+        <span>串联 R = <b class="mf-big">${gearR2(s.R)} Ω</b> · I = ${gearR2(s.I)} A · U₁/U₂ = ${gearR2(s.U1)}/${gearR2(s.U2)} V</span>
+        <span>并联 R = <b class="mf-big">${gearR2(p.R)} Ω</b> · I₁/I₂ = ${gearR2(p.I1)}/${gearR2(p.I2)} A · 干路 ${gearR2(p.I)} A</span>
+        <span>总功率：串联 <b>${gearR2(s.P)} W</b> · 并联 <b>${gearR2(p.P)} W</b>（并联更大，因为等效电阻更小）</span>
+      </div>
+      <div class="mf-note">串得越多总电阻越大（R = R₁ + R₂），并得越多总电阻越小（比任一支路都小）。同一电源下，<b>电阻小的接法总功率大</b>。</div>
+    </div>
+
+    <div class="mf-box">
+      <div class="mf-title">② 两挡加热：一个开关把 R₂ 短路，就换挡了</div>
+      <div class="mf-row">
+        <label>R₁ <input id="gear-g-r1" type="number" min="0.1" step="1" value="${GEAR.g.r1}"> Ω</label>
+        <label>R₂ <input id="gear-g-r2" type="number" min="0.1" step="1" value="${GEAR.g.r2}"> Ω</label>
+        <label>电压 <input id="gear-g-u" type="number" min="0" step="0.5" value="${GEAR.g.u}"> V</label>
+      </div>
+      <div class="mf-out" id="gear-out2">
+        <span>低温挡（S 断开，R₁+R₂ = ${gearR2(g.lo.R)} Ω）：I = ${gearR2(g.lo.I)} A，P = <b>${gearR2(g.lo.P)} W</b></span>
+        <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(GEAR.g.r1)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
+        <span>高温挡功率是低温挡的 <b>${gearR2(g.ratio)} 倍</b></span>
+      </div>
+      <div class="mf-note">电热毯、电饭锅、电吹风的"挡位"几乎都是这个套路：<b>用开关改变接入电路的电阻个数</b>，电压不变、电阻变小 → 电流变大 → 功率变大（P = U²/R）。</div>
+    </div>
+  </div>`;
+}
+
+/** 只刷新读数，不重建（输入时不丢焦点） */
+function gearPaint(host) {
+  const box = host || document.getElementById('kb-body');
+  if (!box) return;
+  const s = gearSer(GEAR.a.r1, GEAR.a.r2, GEAR.a.u);
+  const p = gearPar(GEAR.a.r1, GEAR.a.r2, GEAR.a.u);
+  const o1 = box.querySelector('#gear-out1');
+  if (o1) o1.innerHTML = `<span>串联 R = <b class="mf-big">${gearR2(s.R)} Ω</b> · I = ${gearR2(s.I)} A · U₁/U₂ = ${gearR2(s.U1)}/${gearR2(s.U2)} V</span>
+    <span>并联 R = <b class="mf-big">${gearR2(p.R)} Ω</b> · I₁/I₂ = ${gearR2(p.I1)}/${gearR2(p.I2)} A · 干路 ${gearR2(p.I)} A</span>
+    <span>总功率：串联 <b>${gearR2(s.P)} W</b> · 并联 <b>${gearR2(p.P)} W</b>（并联更大，因为等效电阻更小）</span>`;
+  const g = gearTwo(GEAR.g.r1, GEAR.g.r2, GEAR.g.u);
+  const o2 = box.querySelector('#gear-out2');
+  if (o2) o2.innerHTML = `<span>低温挡（S 断开，R₁+R₂ = ${gearR2(g.lo.R)} Ω）：I = ${gearR2(g.lo.I)} A，P = <b>${gearR2(g.lo.P)} W</b></span>
+    <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(GEAR.g.r1)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
+    <span>高温挡功率是低温挡的 <b>${gearR2(g.ratio)} 倍</b></span>`;
+}
+
+/** 面板渲染完后的接线 */
+function gearWire(host) {
+  const box = host || document.getElementById('kb-body');
+  if (!box) return;
+  GEAR.open = true;
+  const bind = (sel, obj, key) => {
+    const el = box.querySelector(sel);
+    if (!el) return;
+    el.addEventListener('input', () => { obj[key] = gearToN(el.value); gearPaint(box); });
+  };
+  bind('#gear-r1', GEAR.a, 'r1');
+  bind('#gear-r2', GEAR.a, 'r2');
+  bind('#gear-u', GEAR.a, 'u');
+  bind('#gear-g-r1', GEAR.g, 'r1');
+  bind('#gear-g-r2', GEAR.g, 'r2');
+  bind('#gear-g-u', GEAR.g, 'u');
+  gearPaint(box);
+}
+
+
 /* ---- src/ui/ref.js ---- */
 /* ui/ref.js — 实验资料面板（原子质量/溶解性/元素周期表/规则/溶解度曲线） */
+
 
 
 
@@ -10898,7 +11041,9 @@ const KB_HTML = {
   /* 溶解度曲线：拖动温度看三条曲线的读数（KNO₃ 陡升 / NaCl 缓升 / Ca(OH)₂ 下降） */
   curve(){ return suHTML(); },
   /* 质量分数：配制与稀释两个计算器，输入即出 ω */
-  frac(){ return mfHTML(); }
+  frac(){ return mfHTML(); },
+  /* 电路计算：串并联等效电阻、功率分配、两挡加热 */
+  gear(){ return gearHTML(); }
 };
 function chunk(arr, n){
   const out = [];
@@ -10912,11 +11057,13 @@ function kbShow(tab){
   /* 溶解度曲线的滑块 / 快捷温度要接线，并记下"打开过"供教材实验判分 */
   if (tab === 'curve') suWire($('#kb-body'));
   if (tab === 'frac') mfWire($('#kb-body'));
+  if (tab === 'gear') gearWire($('#kb-body'));
 }
 
 
 /* ---- src/exp/catalog.js ---- */
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
+
 
 
 
@@ -12996,6 +13143,47 @@ const EXPS = {
         { t:'盯 2 秒：灯丝热起来，电阻变大，电流表读数<b>往下掉</b>、灯泡反而略暗一点', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)>15); } },
         { t:'记录这时的一组 U、I，看 R=U/I 已经升到 <b>11 Ω 以上</b>——同样是这只灯泡，电阻变了', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; const row=DT.rows[DT.rows.length-1]; return !!(row&&br&&(row.U/row.I)>11); } },
         { t:'断开开关让灯丝冷却，温升回到 2 ℃ 以内：下次通电瞬间电流又回到小值——灯丝电阻回到 10 Ω', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const b=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&!sw.props.closed&&b&&(b.props.heatT||0)<2&&DT.rows.length>=1); } }
+      ]},
+    { name:'两挡加热：一个开关把 30 Ω 变成 10 Ω', tag:'九年级 · 电功率',
+      desc:'电热毯、电饭锅、电吹风都有"高温挡 / 低温挡"，但电源电压一直是 220 V 不变的——那挡位是怎么换的？<br>答案在<b>接入电路的电阻个数</b>：把 R₁、R₂ <b>串联</b>起来，总电阻 30 Ω，电流小、发热少，是低温挡；用一个开关把 R₂ <b>短路</b>掉，电路里只剩 10 Ω，电流变大、发热变多，就是高温挡。<br>本实验的电源只有 6 V，但道理完全一样：<b>P = U²/R</b>，电压不变时，电阻减到 1/3，功率就涨到 3 倍。',
+      build(){
+        preset('heat2', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('6 V 电源 + R₁ 10 Ω + R₂ 20 Ω。S₂ 并联在 R₂ 两端，一闭合就把 R₂ 短路。先只闭合 S₁ 看低温挡', true);
+      },
+      warns:[
+        { m:'先测一遍低温挡再换挡，否则不知道两个挡位到底差多少（先记一组数据再合 S₂）', w:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[1]&&ss[1].props.closed&&DT.rows.length===0); } }
+      ],
+      steps:[
+        { t:'先确认 <b>S₁、S₂ 都断开</b>，看清 R₁ 和 R₂ 是串联的，S₂ 只跨在 R₂ 两端', c:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[0]&&!ss[0].props.closed&&ss[1]&&!ss[1].props.closed); } },
+        { t:'只闭合 <b>S₁</b>：干路电流约 <b>0.20 A</b>，这就是低温挡（R₁+R₂ = 30 Ω）', c:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[0]&&ss[0].props.closed&&ss[1]&&!ss[1].props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.1&&Math.abs(P.res.battI)<0.3); } },
+        { t:'电压表量的是 R₁ 两端：读出约 <b>2.0 V</b>，和电流一起记一组，算 R₁=U/I ≈ 10 Ω', c:()=>{ const row=DT.rows[0]; return !!(row&&row.U/row.I>8.5&&row.U/row.I<11.5); } },
+        { t:'再闭合 <b>S₂</b>：R₂ 被短路，电流表跳到约 <b>0.59 A</b>，电压表升到约 5.9 V——换成高温挡了（只剩 10 Ω）', c:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[1]&&ss[1].props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.5); } },
+        { t:'算总功率：低温挡 P = 6 V × 0.20 A ≈ <b>1.2 W</b>，高温挡 P = 6 V × 0.59 A ≈ <b>3.6 W</b>，正好 3 倍', c:()=>DT.rows.length>=2&&P.res&&Math.abs(P.res.battI)>0.5 },
+        { t:'打开「资料 → <b>电路计算</b>」②栏核对：R₁ 10 Ω、R₂ 20 Ω、6 V → 低温 1.20 W、高温 3.60 W、<b>3.00 倍</b>', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')); } }
+      ]},
+    { name:'并联分流：干路电流等于两条支路之和', tag:'九年级 · 欧姆定律',
+      desc:'并联电路里有两条（或多条）支路，<b>干路电流是所有支路电流之和</b>，而每条支路的电流由它自己的电阻决定：10 Ω 那条走 0.60 A，20 Ω 那条只走 0.30 A。<br>本实验里两只电流表分工不同：上面那只串在<b>干路</b>读总电流，下面那只只串在 10 Ω 支路上。看懂"表接在哪"，比记住公式更重要。',
+      build(){
+        preset('par2', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('6 V 电源，R₁ 10 Ω 与 R₂ 20 Ω 并联。上面是干路电流表，下面这只只读 10 Ω 支路', true);
+      },
+      warns:[
+        { m:'并联支路电压相同（都是电源电压），别把干路电流当成某条支路的电流', w:()=>false }
+      ],
+      steps:[
+        { t:'闭合开关，读<b>干路</b>电流表：约 <b>0.90 A</b>', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.75); } },
+        { t:'读下方电流表（只接在 10 Ω 支路里）：约 <b>0.60 A</b>', c:()=>{ const r1=P.parts.find(p=>p.type==='resistor'&&p.props.r===10); const br=P.res&&P.res.branch&&r1&&P.res.branch[r1.id]; return !!(br&&Math.abs(br.I)>0.5&&Math.abs(br.I)<0.7); } },
+        { t:'两支路相减：20 Ω 那条走 <b>0.30 A</b>——电流按电阻<b>反比</b>分配（0.60 : 0.30 = 20 : 10）', c:()=>{ const rs=P.parts.filter(p=>p.type==='resistor'); const b1=P.res&&P.res.branch&&P.res.branch[rs[0].id]; const b2=P.res&&P.res.branch&&P.res.branch[rs[1].id]; if(!b1||!b2) return false; const lo=Math.min(Math.abs(b1.I),Math.abs(b2.I)); return lo>0.2&&lo<0.4; } },
+        { t:'打开「资料 → <b>电路计算</b>」①栏：10 Ω / 20 Ω / 6 V → 并联 <b>6.67 Ω</b>、干路 <b>0.90 A</b>、总功率 5.40 W，与读数对上', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')); } },
+        { t:'对比串联：同样两只电阻串起来是 30 Ω，干路只有 0.20 A、总功率 1.20 W——并联的总电阻比<b>任一支路都小</b>', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')&&P.res&&Math.abs(P.res.battI)>0.75); } }
       ]}
   ]
 };
@@ -13070,7 +13258,7 @@ function expTick(){
     logIt('ok', '<b>' + EXP.def.name + '</b> 实验步骤全部完成，得分 <b>' + got + '</b> 分', '');
     toast('实验完成！得分 ' + got + ' 分' + (got >= 100 ? ' ★' : (got > 0 ? '' : '（错误操作扣分已结清）')));
   } else {
-    toast('步骤完成：' + st.t);
+    toast('步骤完成：' + String(st.t).replace(/<[^>]+>/g, ''));
   }
 }
 function expStart(view, i){
@@ -13660,6 +13848,9 @@ const QB = [
 { id: 'p78', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'judge', q: '用伏安法测小灯泡的电阻时，把多组 U、I 算出的阻值求平均值，就能得到灯丝的准确电阻。', a: false, exp: '小灯泡的灯丝电阻随温度变化很大：电压越高、灯越亮、灯丝越热、电阻越大。各组数据对应的是不同的电阻，"求平均"没有物理意义。正确做法是逐点求 R 并说明"这是某电压下的电阻"，或画 I–U 图线分析其弯曲趋势。' },
 { id: 'p79', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'choice', q: '把小灯泡的 U–I 数据画成图线，得到的是一条<b>向电流轴弯曲的曲线</b>（不是过原点的直线），原因是', opts: ['灯丝温度随电压升高而升高，钨丝电阻变大', '电压表的分流作用使电流读数偏大', '灯泡里的电流不遵守欧姆定律', '电源有内阻，输出电压被拉低'], a: 0, exp: '灯丝是钨丝，电阻温度系数明显：U 增大 → 灯变亮 → 灯丝温度升高 → R 变大 → I 增长变慢，图线向下弯。欧姆定律对金属导体仍然成立（同一温度下 U/I 是常数），只是灯泡的 R 本身随温度在变。' },
 { id: 'p80', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'calc', q: '某次测小灯泡：电压表示数 2.40 V、电流表示数 0.20 A。此时灯丝的电阻是多少？', a: 12, tol: 0.3, unit: 'Ω', exp: 'R = U/I = 2.40 V ÷ 0.20 A = 12 Ω。注意这个 12 Ω 只对应"灯丝处于这个温度"时的电阻；换一个电压再测，得到的 R 会不一样。' },
+{ id: 'p81', sub: 'phy', grade: '初中', ch: '电功率', type: 'choice', q: '两挡加热器由 R₁、R₂ 串联组成，低温挡总电阻 30 Ω，用一个开关把 R₂ 短路后成为高温挡。电源电压不变，则高温挡的功率是低温挡的', opts: ['3 倍', '1/3 倍', '1.5 倍', '一样大'], a: 0, exp: '电压不变，P = U²/R。电阻从 30 Ω 减到 10 Ω（变成 1/3），功率变成 3 倍。挡位切换的本质就是改变接入电路的电阻。' },
+{ id: 'p82', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'calc', q: '并联电路中 R₁ = 10 Ω、R₂ = 20 Ω，电源电压 6 V。干路电流是多少？', a: 0.9, tol: 0.05, unit: 'A', exp: '并联等效电阻 R = R₁R₂/(R₁+R₂) = 200/30 ≈ 6.67 Ω，干路电流 I = U/R = 6 ÷ 6.67 ≈ 0.90 A；也可以直接相加支路电流 0.60 A + 0.30 A = 0.90 A。' },
+{ id: 'p83', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'judge', q: '把两个电阻并联后，总电阻比其中任何一个电阻都小。', a: true, exp: '并联相当于把导体"加粗"，横截面积变大、总电阻变小，1/R = 1/R₁ + 1/R₂，所以 R 一定小于任一支路电阻。串联则相反，R = R₁ + R₂ 一定大于其中任一个。' },
   { id: 'c35', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'calc', q: '20 ℃ 时氯化钠的溶解度为 36 g。20 ℃ 时向 40 g 水中加入 14 g 氯化钠，充分搅拌后还能再溶解多少克？', a: 0.4, tol: 0.05, unit: 'g', exp: '40 g 水最多溶 36×40/100 = 14.4 g，已溶 14 g，所以还能再溶 0.4 g，此时溶液还没饱和。' },
   { id: 'c36', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'judge', q: '饱和溶液一定是浓溶液，不饱和溶液一定是稀溶液。', a: false, exp: '饱和只表示"在该温度下不能再溶"，与浓稀无关。例如饱和石灰水 ω 只有约 0.16%，仍是很稀的溶液；而 60 ℃ 的不饱和硝酸钾溶液可能已经很浓。' },
   { id: 'c37', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '20 ℃ 时把 5 g 氯化钠放入 20 g 水中，充分搅拌后全部溶解。所得溶液的溶质质量分数是多少？', a: 20, tol: 0.2, unit: '%', exp: '20 ℃ 时 20 g 水最多溶 7.2 g，5 g 全部溶解，溶液 25 g，ω = 5/25 × 100% = 20%。' },
@@ -16608,7 +16799,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-111706',
+  version: 'v20261227-113713',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

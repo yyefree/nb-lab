@@ -243,6 +243,36 @@ function preset(kind, silent) {
     wire(vm, 0, bl, 0); wire(vm, 1, bl, 1);
     setStatus2('小灯泡的伏安特性：滑片先置最大端再闭合，逐次减小阻值取 5 组 U、I，看灯丝电阻是不是定值', silent);
     P.sel = bl.id;
+  } else if (kind === 'heat2') {
+    /* 两挡加热（电热毯/电饭锅原理）：S1 主开关，R1(10 Ω) 与 R2(20 Ω) 串联；
+       S2 并联在 R2 两端，闭合即把 R2 短路 → 总电阻 30 Ω 变 10 Ω，功率翻三倍 */
+    const bat = mk('battery', 30, 70, { voltage: 6, r: 0.1 });
+    const s1 = mk('switch', 168, 76, { closed: false });
+    const am = mk('ammeter', 300, 70, { range: 0.6 });
+    const r1 = mk('resistor', 430, 62, { r: 10 });
+    const r2 = mk('resistor', 580, 62, { r: 20 });
+    const s2 = mk('switch', 505, 300, { closed: false });
+    const vm = mk('voltmeter', 400, 316, { range: 15 });
+    wire(bat, 1, s1, 0); wire(s1, 1, am, 0); wire(am, 1, r1, 0);
+    wire(r1, 1, r2, 0); wire(r2, 1, bat, 0);
+    /* S2 与 R2 并联：闭合后 R2 被短路，电流全走开关 */
+    wire(s2, 0, r2, 0); wire(s2, 1, r2, 1);
+    /* 电压表接 15 V 接线柱（下标 2），高温挡 5.9 V 才不会超量程 */
+    wire(vm, 2, r1, 0); wire(vm, 1, r1, 1);
+    setStatus2('两挡加热：先只闭合 S1（低温挡，R₁+R₂=30 Ω），再闭合 S2 把 R₂ 短路（高温挡，只剩 10 Ω）——电压不变，电阻变小，功率变大', silent);
+    P.sel = s2.id;
+  } else if (kind === 'par2') {
+    /* 并联分流：6 V 电源，干路一只 3 A 电流表，R1(10 Ω) 支路串一只 3 A 电流表，R2(20 Ω) 另一支路 */
+    const bat = mk('battery', 30, 74, { voltage: 6, r: 0.1 });
+    const s1 = mk('switch', 168, 80, { closed: false });
+    const a0 = mk('ammeter', 292, 68, { range: 3 });
+    const a1 = mk('ammeter', 424, 156, { range: 3 });
+    const r1 = mk('resistor', 552, 150, { r: 10 });
+    const r2 = mk('resistor', 552, 36, { r: 20 });
+    wire(bat, 1, s1, 0); wire(s1, 1, a0, 2); wire(a0, 1, r2, 0); wire(r2, 1, bat, 0);
+    wire(a0, 1, a1, 2); wire(a1, 1, r1, 0); wire(r1, 1, bat, 0);
+    setStatus2('并联分流：干路电流表读总电流，下方电流表只读 10 Ω 那条支路。两条支路电压相同，电流按电阻反比分配', silent);
+    P.sel = a0.id;
   } else if (kind === 'spdt') {
     /* 双掷开关切换两条支路：3V 电源 + 双掷开关，两掷分别接 10 Ω 与 20 Ω */
     const bat = mk('battery', 40, 90, { voltage: 3, r: 0 });
@@ -294,8 +324,9 @@ function preset(kind, silent) {
 }
 
 function setStatus2(txt, silent) {
-  $('#phy-status').textContent = txt;
-  if (!silent) toast(txt);
+  /* 模板步骤/提示里带 <b> 强调，状态栏按内联 HTML 渲染；toast 保持纯文本 */
+  $('#phy-status').innerHTML = txt;
+  if (!silent) toast(txt.replace(/<[^>]+>/g, ''));
 }
 
 function bindPhyStage() {
@@ -1905,6 +1936,7 @@ function buildPhyUI() {
   $('#phy-preset-hfe').addEventListener('click', () => preset('hfe'));
 $('#phy-preset-temp').addEventListener('click', () => preset('temp'));
 $('#phy-preset-spdt').addEventListener('click', () => preset('spdt'));
+$('#phy-preset-heat2').addEventListener('click', () => preset('heat2'));
 $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
   $('#phy-mode').addEventListener('click', () => {
     P.mode = P.mode === 'sym' ? 'real' : 'sym';

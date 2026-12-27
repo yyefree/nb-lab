@@ -10,6 +10,7 @@ import { $ } from '../core/util.js';
 import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
 import { SU } from '../chem/solub.js';
 import { MF } from '../chem/massfrac.js';
+import { GEAR } from '../phy/gear.js';
 import { kbShow } from '../ui/ref.js';
 
 const EXP = { def: null, step: 0, score: 0, view: 'chem', timer: null, drawerView: 'chem', warned: {} };
@@ -2079,6 +2080,47 @@ const EXPS = {
         { t:'盯 2 秒：灯丝热起来，电阻变大，电流表读数<b>往下掉</b>、灯泡反而略暗一点', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)>15); } },
         { t:'记录这时的一组 U、I，看 R=U/I 已经升到 <b>11 Ω 以上</b>——同样是这只灯泡，电阻变了', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; const row=DT.rows[DT.rows.length-1]; return !!(row&&br&&(row.U/row.I)>11); } },
         { t:'断开开关让灯丝冷却，温升回到 2 ℃ 以内：下次通电瞬间电流又回到小值——灯丝电阻回到 10 Ω', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const b=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&!sw.props.closed&&b&&(b.props.heatT||0)<2&&DT.rows.length>=1); } }
+      ]},
+    { name:'两挡加热：一个开关把 30 Ω 变成 10 Ω', tag:'九年级 · 电功率',
+      desc:'电热毯、电饭锅、电吹风都有"高温挡 / 低温挡"，但电源电压一直是 220 V 不变的——那挡位是怎么换的？<br>答案在<b>接入电路的电阻个数</b>：把 R₁、R₂ <b>串联</b>起来，总电阻 30 Ω，电流小、发热少，是低温挡；用一个开关把 R₂ <b>短路</b>掉，电路里只剩 10 Ω，电流变大、发热变多，就是高温挡。<br>本实验的电源只有 6 V，但道理完全一样：<b>P = U²/R</b>，电压不变时，电阻减到 1/3，功率就涨到 3 倍。',
+      build(){
+        preset('heat2', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('6 V 电源 + R₁ 10 Ω + R₂ 20 Ω。S₂ 并联在 R₂ 两端，一闭合就把 R₂ 短路。先只闭合 S₁ 看低温挡', true);
+      },
+      warns:[
+        { m:'先测一遍低温挡再换挡，否则不知道两个挡位到底差多少（先记一组数据再合 S₂）', w:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[1]&&ss[1].props.closed&&DT.rows.length===0); } }
+      ],
+      steps:[
+        { t:'先确认 <b>S₁、S₂ 都断开</b>，看清 R₁ 和 R₂ 是串联的，S₂ 只跨在 R₂ 两端', c:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[0]&&!ss[0].props.closed&&ss[1]&&!ss[1].props.closed); } },
+        { t:'只闭合 <b>S₁</b>：干路电流约 <b>0.20 A</b>，这就是低温挡（R₁+R₂ = 30 Ω）', c:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[0]&&ss[0].props.closed&&ss[1]&&!ss[1].props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.1&&Math.abs(P.res.battI)<0.3); } },
+        { t:'电压表量的是 R₁ 两端：读出约 <b>2.0 V</b>，和电流一起记一组，算 R₁=U/I ≈ 10 Ω', c:()=>{ const row=DT.rows[0]; return !!(row&&row.U/row.I>8.5&&row.U/row.I<11.5); } },
+        { t:'再闭合 <b>S₂</b>：R₂ 被短路，电流表跳到约 <b>0.59 A</b>，电压表升到约 5.9 V——换成高温挡了（只剩 10 Ω）', c:()=>{ const ss=P.parts.filter(p=>p.type==='switch'); return !!(ss[1]&&ss[1].props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.5); } },
+        { t:'算总功率：低温挡 P = 6 V × 0.20 A ≈ <b>1.2 W</b>，高温挡 P = 6 V × 0.59 A ≈ <b>3.6 W</b>，正好 3 倍', c:()=>DT.rows.length>=2&&P.res&&Math.abs(P.res.battI)>0.5 },
+        { t:'打开「资料 → <b>电路计算</b>」②栏核对：R₁ 10 Ω、R₂ 20 Ω、6 V → 低温 1.20 W、高温 3.60 W、<b>3.00 倍</b>', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')); } }
+      ]},
+    { name:'并联分流：干路电流等于两条支路之和', tag:'九年级 · 欧姆定律',
+      desc:'并联电路里有两条（或多条）支路，<b>干路电流是所有支路电流之和</b>，而每条支路的电流由它自己的电阻决定：10 Ω 那条走 0.60 A，20 Ω 那条只走 0.30 A。<br>本实验里两只电流表分工不同：上面那只串在<b>干路</b>读总电流，下面那只只串在 10 Ω 支路上。看懂"表接在哪"，比记住公式更重要。',
+      build(){
+        preset('par2', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('6 V 电源，R₁ 10 Ω 与 R₂ 20 Ω 并联。上面是干路电流表，下面这只只读 10 Ω 支路', true);
+      },
+      warns:[
+        { m:'并联支路电压相同（都是电源电压），别把干路电流当成某条支路的电流', w:()=>false }
+      ],
+      steps:[
+        { t:'闭合开关，读<b>干路</b>电流表：约 <b>0.90 A</b>', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.75); } },
+        { t:'读下方电流表（只接在 10 Ω 支路里）：约 <b>0.60 A</b>', c:()=>{ const r1=P.parts.find(p=>p.type==='resistor'&&p.props.r===10); const br=P.res&&P.res.branch&&r1&&P.res.branch[r1.id]; return !!(br&&Math.abs(br.I)>0.5&&Math.abs(br.I)<0.7); } },
+        { t:'两支路相减：20 Ω 那条走 <b>0.30 A</b>——电流按电阻<b>反比</b>分配（0.60 : 0.30 = 20 : 10）', c:()=>{ const rs=P.parts.filter(p=>p.type==='resistor'); const b1=P.res&&P.res.branch&&P.res.branch[rs[0].id]; const b2=P.res&&P.res.branch&&P.res.branch[rs[1].id]; if(!b1||!b2) return false; const lo=Math.min(Math.abs(b1.I),Math.abs(b2.I)); return lo>0.2&&lo<0.4; } },
+        { t:'打开「资料 → <b>电路计算</b>」①栏：10 Ω / 20 Ω / 6 V → 并联 <b>6.67 Ω</b>、干路 <b>0.90 A</b>、总功率 5.40 W，与读数对上', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')); } },
+        { t:'对比串联：同样两只电阻串起来是 30 Ω，干路只有 0.20 A、总功率 1.20 W——并联的总电阻比<b>任一支路都小</b>', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')&&P.res&&Math.abs(P.res.battI)>0.75); } }
       ]}
   ]
 };

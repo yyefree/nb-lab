@@ -3,6 +3,7 @@ import { C } from '../chem/engine.js';
 import { P } from '../phy/core.js';
 import { SU, suHTML, suWire } from '../chem/solub.js';
 import { MF, mfHTML, mfWire } from '../chem/massfrac.js';
+import { gearHTML, gearWire } from '../phy/gear.js';
 import { $ } from '../core/util.js';
 
 /* 实验资料面板 */
@@ -52,7 +53,9 @@ const KB_HTML = {
   /* 溶解度曲线：拖动温度看三条曲线的读数（KNO₃ 陡升 / NaCl 缓升 / Ca(OH)₂ 下降） */
   curve(){ return suHTML(); },
   /* 质量分数：配制与稀释两个计算器，输入即出 ω */
-  frac(){ return mfHTML(); }
+  frac(){ return mfHTML(); },
+  /* 电路计算：串并联等效电阻、功率分配、两挡加热 */
+  gear(){ return gearHTML(); }
 };
 function chunk(arr, n){
   const out = [];
@@ -66,6 +69,7 @@ function kbShow(tab){
   /* 溶解度曲线的滑块 / 快捷温度要接线，并记下"打开过"供教材实验判分 */
   if (tab === 'curve') suWire($('#kb-body'));
   if (tab === 'frac') mfWire($('#kb-body'));
+  if (tab === 'gear') gearWire($('#kb-body'));
 }
 
 export { AR_LIST, EL_LIST, KB_HTML, MF, SOL_ROWS, SU, chunk, kbShow };

@@ -155,7 +155,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-111706',
+  version: 'v20261227-113713',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
