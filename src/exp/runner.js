@@ -6,6 +6,7 @@ import { $, CLOCK, docTitleSet, toast } from '../core/util.js';
 import { EXP, EXPS } from './catalog.js';
 import { DT } from '../phy/core.js';
 import { dtRender } from '../phy/ui.js';
+import { mechClearRows } from '../mech/core.js';
 
 /* 当前显示分：步骤得分减去错误操作扣分（每次扣 10 分，最低 0 分） */
 function expShown() {
@@ -17,10 +18,14 @@ function goView(v){
   if (t) t.click();
 }
 function renderSteps(){
-  const box = $(EXP.view === 'chem' ? '#chem-steps' : '#phy-steps');
+  const ids = { chem: '#chem-steps', phy: '#phy-steps', mech: '#mech-steps' };
+  const box = $(ids[EXP.view] || '#chem-steps');
   if (!box) return;
-  const other = $(EXP.view === 'chem' ? '#phy-steps' : '#chem-steps');
-  if (other) { other.classList.remove('on'); other.innerHTML = ''; }
+  ['#chem-steps', '#phy-steps', '#mech-steps'].forEach(id => {
+    if (id === ids[EXP.view]) return;
+    const other = $(id);
+    if (other) { other.classList.remove('on'); other.innerHTML = ''; }
+  });
   if (!EXP.def) { box.classList.remove('on'); box.innerHTML = ''; return; }
   const d = EXP.def, n = d.steps.length, cur = d.steps[EXP.step];
   box.classList.add('on');
@@ -77,8 +82,10 @@ function expStart(view, i){
   if (view === 'chem') {
     C.items = []; C.log = []; C.series = []; C.sel = null; C.pick = null; C.pour = null; C.t0 = Date.now();
     renderLog(); refreshPickUI();
-  } else {
+  } else if (view === 'phy') {
     DT.rows = []; try { dtRender(); } catch (e) {}
+  } else if (view === 'mech') {
+    try { mechClearRows(); } catch (e) {}
   }
   EXP.def = d; EXP.view = view; EXP.step = 0; EXP.score = 0; EXP.pen = 0; EXP.warned = {};
   goView(view);
@@ -95,7 +102,8 @@ function expStart(view, i){
 /* 实验库抽屉 */
 function openDrawer(view){
   EXP.drawerView = view;
-  $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步' : '实验库 · 初中物理电学';
+  $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步'
+    : view === 'mech' ? '实验库 · 初中物理力学' : '实验库 · 初中物理电学';
   const list = EXPS[view], groups = [];
   list.forEach((e, i) => {
     let g = groups.find(x => x.tag === e.tag);

@@ -1,0 +1,409 @@
+/* mech/core.js — 力学实验台（v5.84 第一批）
+   与电学「自由接线」不同，力学用「参数化实验装置」：右侧调参数（质量、摩擦因数、浸入体积…），
+   画布按模型实时重绘装置与力的矢量，读数由公式给出，操作按钮推进实验动作（调零/挂码/浸入/拉动…）。
+   本批覆盖 5 个模型：弹簧测力计（胡克定律）、杠杆平衡、滑轮组、浮力（阿基米德）、摩擦力。 */
+
+export const G0 = 10;                        /* 取 g = 10 N/kg，跟教材一致 */
+export const M = {
+  model: 'hook',                             /* hook | lever | pulley | buoy | friction */
+  p: {},                                     /* 参数（各模型自己的键） */
+  act: {},                                   /* 已完成的动作标记 */
+  rows: [],                                  /* 数据记录 */
+  t: 0
+};
+
+/* ---------------- 模型定义：参数 schema + 动作 ---------------- */
+export const MECH = {
+  hook: {
+    name: '弹簧测力计', tag: '八年级下 · 力',
+    desc: '用弹簧测力计测重力：给测力计调零，挂上砝码，读出拉力大小，验证 F = mg 与胡克定律。',
+    params: [
+      { k: 'm', label: '砝码质量', unit: 'kg', min: 0.1, max: 2, step: 0.1, def: 0.5 },
+      { k: 'stiff', label: '弹簧劲度 k', unit: 'N/m', min: 20, max: 100, step: 5, def: 50 }
+    ],
+    ops: [
+      { id: 'zero', label: '调零' },
+      { id: 'hang', label: '挂上砝码' },
+      { id: 'rec', label: '记录读数', rec: true }
+    ]
+  },
+  lever: {
+    name: '杠杆平衡', tag: '八年级下 · 简单机械',
+    desc: '在杠杆两边挂钩码，改变力臂，找出杠杆平衡条件 F₁L₁ = F₂L₂。',
+    params: [
+      { k: 'n1', label: '左侧钩码', unit: '个', min: 1, max: 5, step: 1, def: 2 },
+      { k: 'l1', label: '左力臂', unit: '格', min: 1, max: 8, step: 1, def: 3 },
+      { k: 'n2', label: '右侧钩码', unit: '个', min: 1, max: 6, step: 1, def: 3 },
+      { k: 'l2', label: '右力臂', unit: '格', min: 1, max: 8, step: 1, def: 2 }
+    ],
+    ops: [
+      { id: 'place', label: '挂上两侧钩码' },
+      { id: 'judge', label: '判断是否平衡' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  pulley: {
+    name: '滑轮组', tag: '八年级下 · 简单机械',
+    desc: '同一重物用 1 / 2 / 3 段绳承担，比较拉力大小：F = G / n（理想滑轮组）。',
+    params: [
+      { k: 'm', label: '重物质量', unit: 'kg', min: 0.2, max: 3, step: 0.2, def: 1 },
+      { k: 'n', label: '承重绳段数', unit: '段', min: 1, max: 3, step: 1, def: 2 }
+    ],
+    ops: [
+      { id: 'rig', label: '绕好绳' },
+      { id: 'lift', label: '缓慢提升' },
+      { id: 'rec', label: '记录拉力', rec: true }
+    ]
+  },
+  buoy: {
+    name: '浮力', tag: '八年级下 · 浮力',
+    desc: '用弹簧测力计挂着物体慢慢浸入水中，示数变小；F浮 = G − F示 = ρ液 g V排。',
+    params: [
+      { k: 'm', label: '物体质量', unit: 'kg', min: 0.1, max: 1, step: 0.1, def: 0.3 },
+      { k: 'vol', label: '物体体积', unit: 'cm³', min: 50, max: 500, step: 50, def: 200 },
+      { k: 'rho', label: '液体密度', unit: 'g/cm³', min: 0.8, max: 1.4, step: 0.1, def: 1 },
+      { k: 'sub', label: '浸入体积比例', unit: '%', min: 0, max: 100, step: 10, def: 0 }
+    ],
+    ops: [
+      { id: 'hang', label: '悬挂物体' },
+      { id: 'in', label: '浸入液体' },
+      { id: 'deep', label: '再浸深一点' },
+      { id: 'rec', label: '记录读数', rec: true }
+    ]
+  },
+  friction: {
+    name: '摩擦力', tag: '八年级下 · 运动和力',
+    desc: '用弹簧测力计水平匀速拉动木块，示数等于滑动摩擦力；改变压力或接触面粗糙程度再比较。',
+    params: [
+      { k: 'm', label: '木块质量', unit: 'kg', min: 0.2, max: 2, step: 0.1, def: 0.5 },
+      { k: 'mu', label: '动摩擦因数 μ', unit: '', min: 0.1, max: 0.8, step: 0.05, def: 0.3 },
+      { k: 'F', label: '拉力', unit: 'N', min: 0, max: 10, step: 0.2, def: 0 }
+    ],
+    ops: [
+      { id: 'place', label: '放上木块' },
+      { id: 'pull', label: '水平匀速拉动' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  }
+};
+
+/* ---------------- 参数与状态 ---------------- */
+export function mechDefaults(model) {
+  const spec = MECH[model] || MECH.hook;
+  const p = {};
+  spec.params.forEach(o => { p[o.k] = o.def; });
+  return p;
+}
+export function mechSet(model, patch) {
+  if (!MECH[model]) return false;
+  M.model = model;
+  M.p = Object.assign(mechDefaults(model), patch || {});
+  M.act = {};
+  RENDER(); return true;
+}
+export function mechParam(k, v) {
+  if (!(k in M.p)) return;
+  const spec = Object.values(MECH).find(s => s.params.some(o => o.k === k));
+  const o = spec && spec.params.find(x => x.k === k);
+  let val = Number(v);
+  if (o) val = Math.min(o.max, Math.max(o.min, val));
+  M.p[k] = val;
+  RENDER();
+}
+export function mechAct(id) {
+  const spec = MECH[M.model];
+  const op = spec.ops.find(o => o.id === id);
+  if (!op) return null;
+  if (op.rec) return mechRecord();
+  M.act[id] = (M.act[id] || 0) + 1;
+  /* 动作之间的联动：浸入必须已悬挂；再浸深必须在液体内 */
+  if (id === 'in' && !M.act.hang) { M.act.hang = 1; }
+  if (id === 'deep' && !M.act.in) { M.act.in = 1; M.act.hang = 1; }
+  if (id === 'pull' && !M.act.place) { M.act.place = 1; }
+  if (id === 'lift' && !M.act.rig) { M.act.rig = 1; }
+  if (id === 'judge' && !M.act.place) { M.act.place = 1; }
+  RENDER();
+  return true;
+}
+export function mechReset(model) { mechSet(model || M.model, {}); M.rows = []; }
+
+/* ---------------- 物理计算与读数 ---------------- */
+const r2 = v => Math.round(v * 100) / 100;
+export function mechCalc() {
+  const p = M.p, a = M.act, m = M.model;
+  if (m === 'hook') {
+    const G = (p.m || 0) * G0;
+    const x = (G / (p.stiff || 50)) * 100;                 /* cm */
+    const zero = a.zero ? 0 : 0.2;                          /* 没调零，示数偏大 0.2N */
+    return { G: r2(G), ext: r2(x), shown: a.hang ? r2(G + zero) : 0, zeroErr: !a.zero };
+  }
+  if (m === 'lever') {
+    const F1 = (p.n1 || 0) * 0.5, F2 = (p.n2 || 0) * 0.5;
+    const t1 = F1 * (p.l1 || 0), t2 = F2 * (p.l2 || 0);
+    return { F1: r2(F1), F2: r2(F2), t1: r2(t1), t2: r2(t2), bal: Math.abs(t1 - t2) < 1e-6 };
+  }
+  if (m === 'pulley') {
+    const G = (p.m || 0) * G0, n = p.n || 1;
+    return { G: r2(G), n, F: r2(G / n), s: 1 };
+  }
+  if (m === 'buoy') {
+    const G = (p.m || 0) * G0;
+    const vol = (p.vol || 0) / 1e6;                         /* cm³ → m³ */
+    const ratio = a.deep ? 1 : (a.in ? Math.min(1, (p.sub || 0) / 100 || 0.5) : 0);
+    const sub = vol * ratio;
+    const Ff = (p.rho || 1) * 1000 * G0 * sub;              /* ρ g V排，ρ 用 kg/m³ */
+    return { G: r2(G), subRatio: Math.round(ratio * 100), Ff: r2(Ff), shown: r2(a.hang ? Math.max(0, G - Ff) : 0) };
+  }
+  if (m === 'friction') {
+    const N = (p.m || 0) * G0, f = (p.mu || 0) * N;
+    const F = p.F || 0;
+    const moving = F >= f - 1e-9 && F > 0;
+    return { N: r2(N), f: r2(f), F: r2(F), moving, shown: a.pull ? r2(Math.min(F, f)) : 0 };
+  }
+  return {};
+}
+
+/* 读数卡（右侧显示） */
+export function mechReadout() {
+  const c = mechCalc(), m = M.model;
+  if (m === 'hook') return [
+    { label: '砝码重力 G', v: c.G, u: 'N' },
+    { label: '弹簧伸长 x', v: c.ext, u: 'cm' },
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+  ];
+  if (m === 'lever') return [
+    { label: '左 F₁L₁', v: c.t1, u: 'N·格' },
+    { label: '右 F₂L₂', v: c.t2, u: 'N·格' },
+    { label: c.bal ? '平衡' : '不平衡', v: c.bal ? '✓' : '✗', u: '', hi: true }
+  ];
+  if (m === 'pulley') return [
+    { label: '物重 G', v: c.G, u: 'N' },
+    { label: '绳段数 n', v: c.n, u: '段' },
+    { label: '拉力 F = G/n', v: c.F, u: 'N', hi: true }
+  ];
+  if (m === 'buoy') return [
+    { label: '物重 G', v: c.G, u: 'N' },
+    { label: '浮力 F浮', v: c.Ff, u: 'N' },
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+  ];
+  return [
+    { label: '压力 N', v: c.N, u: 'N' },
+    { label: '滑动摩擦 f', v: c.f, u: 'N' },
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+  ];
+}
+
+/* ---------------- 数据记录 ---------------- */
+export function mechRecord() {
+  const c = mechCalc(), m = M.model;
+  const row = { model: m, name: MECH[m].name, t: Date.now() };
+  if (m === 'hook') Object.assign(row, { m: M.p.m, G: c.G, x: c.ext, F: c.shown });
+  else if (m === 'lever') Object.assign(row, { n1: M.p.n1, l1: M.p.l1, n2: M.p.n2, l2: M.p.l2, t1: c.t1, t2: c.t2, bal: c.bal });
+  else if (m === 'pulley') Object.assign(row, { m: M.p.m, n: c.n, G: c.G, F: c.F });
+  else if (m === 'buoy') Object.assign(row, { m: M.p.m, rho: M.p.rho, sub: c.subRatio, G: c.G, Ff: c.Ff, F: c.shown });
+  else Object.assign(row, { m: M.p.m, mu: M.p.mu, N: c.N, f: c.f, F: c.shown });
+  M.rows.push(row);
+  if (M.rows.length > 30) M.rows.shift();
+  RENDER();
+  return row;
+}
+export function mechClearRows() { M.rows = []; RENDER(); }
+export function mechCSV() {
+  const rows = M.rows;
+  if (!rows.length) return '';
+  const head = ['序号', '实验', '参数摘要', '读数'];
+  const lines = rows.map((r, i) => {
+    let ps = '', rs = '';
+    if (r.model === 'hook') { ps = 'm=' + r.m + 'kg'; rs = 'G=' + r.G + 'N,x=' + r.x + 'cm,示数=' + r.F + 'N'; }
+    else if (r.model === 'lever') { ps = r.n1 + '个×' + r.l1 + '格 / ' + r.n2 + '个×' + r.l2 + '格'; rs = 'F1L1=' + r.t1 + ',F2L2=' + r.t2 + ',' + (r.bal ? '平衡' : '不平衡'); }
+    else if (r.model === 'pulley') { ps = 'm=' + r.m + 'kg,n=' + r.n; rs = 'G=' + r.G + 'N,F=' + r.F + 'N'; }
+    else if (r.model === 'buoy') { ps = 'm=' + r.m + 'kg,ρ=' + r.rho + ',V排=' + r.sub + '%'; rs = 'G=' + r.G + ',F浮=' + r.Ff + ',示数=' + r.F; }
+    else { ps = 'm=' + r.m + 'kg,μ=' + r.mu; rs = 'N=' + r.N + 'N,f=' + r.f + 'N,示数=' + r.F + 'N'; }
+    return [i + 1, r.name, ps, rs];
+  });
+  return [head].concat(lines).map(a => a.join(',')).join('\n');
+}
+
+/* ---------------- 画布渲染 ---------------- */
+let RENDER = () => { };
+export function mechSetRenderer(fn) { RENDER = fn || (() => { }); }
+
+const NS = s => String(s == null ? '' : s);
+const ARROW = (x1, y1, x2, y2, color, w) => {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const hx = x2 - ux * 10, hy = y2 - uy * 10;
+  return `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="${color}" stroke-width="${w || 2.5}" stroke-linecap="round"/>` +
+    `<polygon points="${x2},${y2} ${x2 - ux * 12 - uy * 5},${y2 - uy * 12 + ux * 5} ${x2 - ux * 12 + uy * 5},${y2 - uy * 12 - ux * 5}" fill="${color}"/>`;
+};
+
+/* 弹簧测力计本体（x,y 为顶端中心） */
+function scaleBody(x, y, reading, maxN, label) {
+  const h = 150, w = 34;
+  const t = Math.max(0, Math.min(1, reading / (maxN || 5)));
+  const ny = y + 26 + t * (h - 46);
+  return `<g class="m-scale">
+    <rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="9" fill="#f7fbff" stroke="#4a6b8a" stroke-width="1.6"/>
+    <rect x="${x - w / 2 + 4}" y="${y + 20}" width="${w - 8}" height="${h - 44}" rx="5" fill="#eaf2fb" stroke="#c6d8ea"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<line x1="${x - 6}" y1="${y + 32 + i * (h - 68) / 5}" x2="${x + 10}" y2="${y + 32 + i * (h - 68) / 5}" stroke="#94aec7" stroke-width="1"/>`).join('')}
+    <line x1="${x - 14}" y1="${ny}" x2="${x + 14}" y2="${ny}" stroke="#e05555" stroke-width="2.4"/>
+    <circle cx="${x}" cy="${y + 12}" r="4" fill="#4a6b8a"/>
+    <text x="${x - 24}" y="${y + 98}" text-anchor="end" font-size="11" fill="#5c7288">${NS(label || '弹簧测力计')} ${reading.toFixed(2)} N</text>
+  </g>`;
+}
+
+function hookScene(c) {
+  const x = 300, y = 96;
+  let s = scaleBody(x, y, c.shown, 5, '示数');
+  s += `<line x1="${x}" y1="${y - 26}" x2="${x}" y2="${y}" stroke="#8aa6bf" stroke-width="2"/>`;
+  s += `<rect x="${x - 60}" y="${y - 34}" width="120" height="8" rx="4" fill="#c9d8e6"/>`;
+  if (M.act.hang) {
+    const wy = y + 150 + 22;
+    s += `<line x1="${x}" y1="${y + 150}" x2="${x}" y2="${wy}" stroke="#8aa6bf" stroke-width="1.6"/>`;
+    s += `<rect x="${x - 22}" y="${wy}" width="44" height="34" rx="4" fill="#b8c6d4" stroke="#6d8296"/>`;
+    s += `<text x="${x}" y="${wy + 22}" text-anchor="middle" font-size="11" fill="#3c4d5e">${M.p.m} kg</text>`;
+    s += ARROW(x + 62, wy + 12, x + 62, wy + 12 + Math.min(90, c.G * 14), '#2f6fed');
+    s += `<text x="${x + 68}" y="${wy + 26}" font-size="11" fill="#2f6fed">G = ${c.G} N</text>`;
+  } else {
+    s += `<text x="${x}" y="${y + 190}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「挂上砝码」</text>`;
+  }
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">弹簧劲度 k = ${M.p.stiff} N/m · 伸长 x = F/k</text>`;
+  return s;
+}
+
+function leverScene(c) {
+  const cx = 310, cy = 210, unit = 26;                      /* 1 格 = 26px */
+  const tilt = Math.max(-14, Math.min(14, (c.t2 - c.t1) * 3));   /* 右重则右侧下沉 */
+  const ang = tilt * Math.PI / 180;
+  const L = 8 * unit;
+  const lx = cx - L, rx = cx + L;
+  const yL = cy + Math.sin(ang) * L * -1 * 0 + (tilt > 0 ? -Math.sin(ang) * L : -Math.sin(ang) * L);
+  const yR = cy + Math.sin(ang) * L;
+  let s = `<polygon points="${cx},${cy + 6} ${cx - 22},${cy + 96} ${cx + 22},${cy + 96}" fill="#cfdae6" stroke="#8fa4b8"/>`;
+  s += `<line x1="${lx}" y1="${yL}" x2="${rx}" y2="${yR}" stroke="#8b6f4e" stroke-width="7" stroke-linecap="round"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="7" fill="#6d8296"/>`;
+  /* 刻度 */
+  for (let i = -8; i <= 8; i++) {
+    if (!i) continue;
+    const px = cx + i * unit, py = cy + Math.sin(ang) * (i * unit);
+    s += `<line x1="${px}" y1="${py - 6}" x2="${px}" y2="${py + 6}" stroke="#a98c68" stroke-width="1"/>`;
+  }
+  /* 钩码 */
+  const hang = (n, l, side) => {
+    if (!n || !M.act.place) return '';
+    let out = '';
+    const bx = cx + side * l * unit, by = cy + Math.sin(ang) * (side * l * unit);
+    for (let i = 0; i < n; i++) {
+      out += `<rect x="${bx - 11}" y="${by + 8 + i * 20}" width="22" height="17" rx="3" fill="#a9b8c7" stroke="#6d8296"/>`;
+    }
+    return out;
+  };
+  s += hang(M.p.n1, M.p.l1, -1) + hang(M.p.n2, M.p.l2, 1);
+  s += `<text x="${cx}" y="${cy + 122}" text-anchor="middle" font-size="12" fill="${c.bal ? '#1f9d55' : '#c47f00'}">` +
+    (M.act.place ? (c.bal ? '杠杆平衡 ✓  F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉')) : '点右侧「挂上两侧钩码」') + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">每个钩码 0.5 N · 1 格 = ${unit}px（示意图）</text>`;
+  return s;
+}
+
+function pulleyScene(c) {
+  const cx = 310, top = 92;
+  const n = c.n;
+  let s = `<rect x="${cx - 96}" y="${top - 14}" width="192" height="10" rx="4" fill="#c9d8e6"/>`;
+  if (n === 1) {
+    /* 定滑轮：绳一端挂重物，另一端人手拉，F = G */
+    s += `<circle cx="${cx}" cy="${top + 34}" r="22" fill="#eaf2fb" stroke="#4a6b8a" stroke-width="2"/>`;
+    s += `<line x1="${cx}" y1="${top + 12}" x2="${cx}" y2="${top}" stroke="#8aa6bf" stroke-width="2"/>`;
+    s += `<path d="M${cx - 22},${top + 34} V${top + 190}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += `<rect x="${cx - 34}" y="${top + 190}" width="24" height="30" rx="3" fill="#b8c6d4" stroke="#6d8296"/>`;
+    s += `<path d="M${cx + 22},${top + 34} V${top + 150}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += `<text x="${cx + 30}" y="${top + 160}" font-size="12" fill="#2f6fed">F = ${c.F} N</text>`;
+  } else {
+    /* 动滑轮 / 滑轮组：n 段绳承重 */
+    s += `<circle cx="${cx}" cy="${top + 26}" r="18" fill="#eaf2fb" stroke="#4a6b8a" stroke-width="2"/>`;
+    const my = top + 118;
+    s += `<circle cx="${cx}" cy="${my}" r="24" fill="#eaf2fb" stroke="#4a6b8a" stroke-width="2"/>`;
+    for (let i = 0; i < n; i++) {
+      const off = n === 2 ? (i === 0 ? -20 : 20) : (i - 1) * 20;
+      s += `<line x1="${cx + off}" y1="${top + 44}" x2="${cx + off}" y2="${my - 22}" stroke="#8b6f4e" stroke-width="2"/>`;
+    }
+    s += `<line x1="${cx}" y1="${my + 24}" x2="${cx}" y2="${my + 56}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += `<rect x="${cx - 26}" y="${my + 56}" width="52" height="38" rx="4" fill="#b8c6d4" stroke="#6d8296"/>`;
+    s += `<text x="${cx}" y="${my + 80}" text-anchor="middle" font-size="11" fill="#3c4d5e">${M.p.m} kg</text>`;
+    s += ARROW(cx + 80, my + 74, cx + 80, my + 74 + Math.min(90, c.G * 10), '#2f6fed');
+    s += `<text x="${cx + 86}" y="${my + 88}" font-size="11" fill="#2f6fed">G = ${c.G} N</text>`;
+    s += ARROW(cx + 118, my - 50, cx + 118, my - 50 - Math.min(90, c.F * 10 + 10), '#c47f00');
+    s += `<text x="${cx + 124}" y="${my - 38}" font-size="11" fill="#c47f00">F = ${c.F} N</text>`;
+  }
+  s += `<text x="${cx}" y="${top + 250}" text-anchor="middle" font-size="12" fill="#566a86">${n} 段绳承重 · F = G / n = ${c.F} N</text>`;
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">理想滑轮组（不计滑轮重与摩擦）</text>`;
+  return s;
+}
+
+function buoyScene(c) {
+  const cx = 300, sx = 300, sy = 60;
+  const beakerX = 190, beakerY = 262, beakerW = 220, beakerH = 168;
+  const ratio = c.subRatio / 100;
+  const blockW = 74, blockH = 64;
+  let s = scaleBody(sx, sy, c.shown, 5, '示数');
+  s += `<rect x="${sx - 58}" y="${sy - 30}" width="116" height="8" rx="4" fill="#c9d8e6"/>`;
+  /* 烧杯与液面 */
+  const liqH = beakerH * 0.62;
+  const surfY = beakerY + beakerH - liqH;
+  s += `<rect x="${beakerX}" y="${beakerY}" width="${beakerW}" height="${beakerH}" rx="6" fill="#f4fbff" stroke="#7fa8c9" stroke-width="2"/>`;
+  s += `<rect x="${beakerX + 3}" y="${surfY}" width="${beakerW - 6}" height="${liqH - 3}" fill="#bfe3f7" opacity=".85"/>`;
+  s += `<line x1="${beakerX + 3}" y1="${surfY}" x2="${beakerX + beakerW - 3}" y2="${surfY}" stroke="#6fb0d8" stroke-width="2"/>`;
+  s += `<text x="${beakerX + 8}" y="${beakerY + 20}" text-anchor="start" font-size="11" fill="#4d7f9e">ρ = ${M.p.rho} g/cm³</text>`;
+  /* 物体：浸入比例决定它沉下去多少（画在液体之后，避免被烧杯底覆盖） */
+  if (M.act.hang) {
+    const by2 = surfY - blockH * ratio + (ratio > 0 ? 0 : -8);
+    s += `<line x1="${sx}" y1="${sy + 150}" x2="${sx}" y2="${by2}" stroke="#8aa6bf" stroke-width="1.4"/>`;
+    s += `<rect x="${sx - blockW / 2}" y="${by2}" width="${blockW}" height="${blockH}" rx="4" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.6" opacity=".96"/>`;
+    if (ratio > 0) {
+      /* 液面以下的部分加一层水色，直观看出浸入多少 */
+      const cut = Math.min(blockH, blockH * ratio);
+      s += `<rect x="${sx - blockW / 2}" y="${by2 + blockH - cut}" width="${blockW}" height="${cut}" rx="3" fill="#8cc9e8" opacity=".45"/>`;
+    }
+    s += `<text x="${sx}" y="${by2 + blockH / 2 + 4}" text-anchor="middle" font-size="11" fill="#5b4630">${M.p.vol} cm³</text>`;
+  }
+  if (ratio > 0) {
+    s += ARROW(sx + 62, surfY + 26, sx + 62, surfY + 26 - Math.min(70, c.Ff * 16 + 10), '#1f9d55');
+    s += `<text x="${sx + 68}" y="${surfY + 22}" font-size="11" fill="#1f9d55">F浮 = ${c.Ff} N</text>`;
+  }
+  s += `<text x="${cx}" y="${beakerY + beakerH + 26}" text-anchor="middle" font-size="12" fill="#566a86">` +
+    (M.act.in ? ('浸入 ' + c.subRatio + '% · 示数 = G − F浮 = ' + c.shown + ' N') : '点右侧「浸入液体」') + '</text>';
+  return s;
+}
+
+function frictionScene(c) {
+  const by = 380;                                           /* 地面 y */
+  const bx = 150, bw = 132, bh = 62;
+  let s = `<line x1="60" y1="${by}" x2="560" y2="${by}" stroke="#8aa6bf" stroke-width="3"/>`;
+  for (let x = 70; x < 560; x += 22) s += `<line x1="${x}" y1="${by}" x2="${x - 10}" y2="${by + 10}" stroke="#c9d8e6" stroke-width="1.4"/>`;
+  if (M.act.place) {
+    s += `<rect x="${bx}" y="${by - bh}" width="${bw}" height="${bh}" rx="5" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.6"/>`;
+    s += `<text x="${bx + bw / 2}" y="${by - bh / 2 + 4}" text-anchor="middle" font-size="11" fill="#5b4630">${M.p.m} kg</text>`;
+    /* 弹簧测力计水平拉 */
+    s += `<rect x="${bx + bw + 12}" y="${by - bh - 6}" width="26" height="120" rx="8" fill="#f7fbff" stroke="#4a6b8a"/>`;
+    s += `<line x1="${bx + bw}" y1="${by - bh / 2}" x2="${bx + bw + 12}" y2="${by - bh / 2}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += ARROW(bx + bw / 2, by + 26, bx + bw / 2 + Math.min(150, c.F * 14), by + 26, '#2f6fed');
+    s += `<text x="${bx + bw / 2 + 4}" y="${by + 44}" font-size="11" fill="#2f6fed">F = ${c.F} N</text>`;
+    s += ARROW(bx + bw / 2, by + 62, bx + bw / 2 - Math.min(120, c.f * 14), by + 62, '#e05555');
+    s += `<text x="${bx + bw / 2 - 8}" y="${by + 80}" text-anchor="end" font-size="11" fill="#e05555">f = ${c.f} N</text>`;
+    s += `<text x="${bx}" y="${by - bh - 14}" font-size="11" fill="#7b8ba4">N = mg = ${c.N} N（μ = ${M.p.mu}）</text>`;
+  } else {
+    s += `<text x="310" y="${by - 40}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「放上木块」</text>`;
+  }
+  s += `<text x="310" y="${by + 118}" text-anchor="middle" font-size="12" fill="${c.moving ? '#1f9d55' : '#c47f00'}">` +
+    (M.act.pull ? (c.F >= c.f ? '匀速拉动：F = f = ' + c.f + ' N' : '拉不动：F ' + c.F + ' N < f ' + c.f + ' N') : '点右侧「水平匀速拉动」') + '</text>';
+  return s;
+}
+
+export function mechSVG() {
+  const c = mechCalc();
+  const scene = M.model === 'hook' ? hookScene(c)
+    : M.model === 'lever' ? leverScene(c)
+      : M.model === 'pulley' ? pulleyScene(c)
+        : M.model === 'buoy' ? buoyScene(c)
+          : frictionScene(c);
+  return `<rect x="0" y="0" width="620" height="520" fill="none"/>` + scene;
+}

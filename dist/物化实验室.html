@@ -1187,6 +1187,73 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   .qs-pill { font-size: 11px; }
 }
 
+/* styles/mech.css */
+/* mech.css — v5.84 力学实验台（参数滑杆 / 操作按钮 / 读数卡 / 数据记录） */
+
+#view-mech { display: grid; }
+#mech-svg { background: radial-gradient(120% 120% at 50% 0%, #f8fbff, #eef4fb 70%); }
+
+#mech-lib .lib-body { padding: 0 12px 16px; }
+.mch-p { margin-bottom: 6px; }
+.mch-p label {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 11.5px; color: #9fb0c4; margin-bottom: 5px;
+}
+.mch-p label b { color: #cfe0f2; font-size: 12.5px; font-weight: 600; }
+.mch-p input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: transparent; cursor: pointer;
+}
+.mch-p input[type=range]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px; background: #52657c; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.mch-p input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: #3f8cff; border: 2px solid #dbe9ff; margin-top: -6px;
+  box-shadow: 0 0 0 3px rgba(63, 140, 255, .18);
+}
+.mch-p input[type=range]::-moz-range-track { height: 6px; border-radius: 999px; background: #52657c; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.mch-p input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #3f8cff; border: 2px solid #dbe9ff; }
+
+.mch-op {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 42px; margin-bottom: 6px; font-size: 12.5px;
+}
+.mch-op.done { background: rgba(47, 179, 107, .16); border-color: rgba(47, 179, 107, .5); color: #b9f3d3; }
+
+.mch-read {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 7px 10px; margin-bottom: 6px; border-radius: 8px;
+  background: #232b34; border: 1px solid #313841; font-size: 12px; color: #9fb0c4;
+}
+.mch-read b { color: #e8f1fb; font-size: 13.5px; }
+.mch-read b i { font-style: normal; font-size: 11px; color: #8fa6bd; }
+.mch-read.hi { background: rgba(63, 140, 255, .14); border-color: rgba(63, 140, 255, .45); }
+.mch-read.hi b { color: #bcd7ff; }
+
+/* 数据记录面板 */
+#mch-dtable { display: none; }
+#mch-dtable.on { display: flex; }
+#mch-dtable .dtable-body { max-height: 240px; overflow: auto; }
+.dt-empty { font-size: 11.5px; color: #7b8ba4; padding: 8px 2px; }
+.dt-t { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.dt-t th, .dt-t td { border-bottom: 1px solid #edf1f7; padding: 5px 6px; text-align: left; color: #3c4d5e; }
+.dt-t th { background: #f3f7fd; color: #5b6c86; font-weight: 600; }
+
+/* 画布里的文字统一走 SVG 自带样式，这里只兜底字体 */
+#mech-svg text { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+
+@media (max-width: 560px) {
+  .mch-p label { font-size: 12px; }
+  .mch-op { min-height: 44px; }
+  /* 触控：滑杆的可点区域放大，拇指也加大 */
+  .mch-p input[type=range] { height: 40px; }
+  .mch-p input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
+  .mch-p input[type=range]::-moz-range-thumb { width: 20px; height: 20px; }
+  .mch-p label b { font-size: 13px; }
+  /* 手机：画布顶部的示意说明会被状态条压住，参数面板里已有同样信息 */
+  #mech-svg .mch-cap { display: none; }
+}
+
 /* styles/touch.css */
 /* touch.css — 手机 / 平板 触控适配（v5.82）
    目标：一根手指能点准、能拖顺、不被地址栏和刘海挤掉布局。
@@ -1264,7 +1331,9 @@ input[type=range]{height:34px}
   .brand-txt{display:none !important}
   .tabs{order:2;margin-left:0;padding:3px}
   .tab{padding:8px 12px;min-height:40px}
-  #open-console{order:3;margin-left:auto;min-height:40px;padding:8px 11px}
+  #open-console{order:3;flex:0 0 44px;margin-left:auto;min-height:40px;width:44px;padding:8px 0;justify-content:center;font-size:15px}
+  .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
+  #open-console i{display:inline}   /* base.css 在 ≤1660px 隐藏了 .tbtn i，这里单独放出来 */
   .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
     scrollbar-width:none;gap:5px;padding-bottom:1px}
   .top-actions::-webkit-scrollbar{display:none}
@@ -1365,14 +1434,15 @@ input[type=range]{height:34px}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-143832</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-152239</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
       <button class="tab" data-view="phy"><span>⚡</span>物理电学</button>
+      <button class="tab" data-view="mech"><span>⚖️</span>力学实验</button>
     </nav>
     <div class="doc-title" id="doc-title" title="双击可修改实验名称">未命名实验</div>
-    <button class="tbtn console-entry" id="open-console"><i>▤</i>文件控制台</button>
+    <button class="tbtn console-entry" id="open-console"><i>🗂</i><span class="oc-tx">文件控制台</span></button>
     <div class="top-actions">
       <div class="grp on" data-grp="chem">
         <button class="tbtn" id="chem-exps"><i>▦</i>实验库</button>
@@ -1404,6 +1474,14 @@ input[type=range]{height:34px}
         <button class="tbtn" id="phy-pause"><i>⏸</i>暂停</button>
         <button class="tbtn" id="phy-present"><i>▷</i>演示</button>
         <button class="tbtn" id="phy-clear"><i>✕</i>清空</button>
+      </div>
+      <div class="grp" data-grp="mech">
+        <button class="tbtn" id="mech-exps"><i>▦</i>实验库</button>
+        <button class="tbtn" id="mech-reset"><i>⟲</i>重置</button>
+        <button class="tbtn" id="mech-table"><i>▦</i>数据记录</button>
+        <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="mech-quest"><i>🏅</i>闯关</button>
+        <button class="tbtn" id="mech-report"><i>📄</i>报告</button>
       </div>
     </div>
   </header>
@@ -1533,6 +1611,43 @@ input[type=range]{height:34px}
         </div>
       </aside>
     </section>
+
+    <section class="view" id="view-mech">
+      <div class="canvas-wrap">
+        <div class="stage" id="mech-stage">
+          <svg id="mech-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="cursor-tip" id="mech-tip"></div>
+          <div class="stage-tipbar" id="mech-status">右侧调参数、点「操作」推进实验</div>
+          <div class="steps" id="mech-steps"></div>
+          <div class="stage-status">
+            <span class="env-info" id="mech-env">g = 10 N/kg</span>
+          </div>
+          <div class="dtable-wrap" id="mch-dtable">
+            <div class="dtable-head">数据记录 <button class="x" id="mch-dt-close">✕</button></div>
+            <div class="dtable-body" id="mch-dt-body"></div>
+            <div class="dtable-foot">
+              <button class="btn sm primary" id="mch-dt-record">记录当前读数</button>
+              <button class="btn sm" id="mch-dt-clear">清空</button>
+              <button class="btn sm" id="mch-dt-export">导出 CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="library" id="mech-lib">
+        <div class="lib-top">
+          <input class="lib-search" id="mech-search" placeholder="搜索力学实验">
+        </div>
+        <div class="lib-cats" id="mech-cats"></div>
+        <div class="lib-body">
+          <div class="lib-sec">参 数</div>
+          <div id="mech-params"></div>
+          <div class="lib-sec">操 作</div>
+          <div id="mech-ops"></div>
+          <div class="lib-sec">读 数</div>
+          <div id="mech-reads"></div>
+        </div>
+      </aside>
+    </section>
   </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -1604,6 +1719,7 @@ input[type=range]{height:34px}
       <div class="cf-tabs" id="qs-tabs">
         <button class="on" data-qs="chem">化学</button>
         <button data-qs="phy">物理电学</button>
+        <button data-qs="mech">物理力学</button>
       </div>
       <div class="cf-filters" id="qs-stat"></div>
     </div>
@@ -10672,6 +10788,562 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
 
 
 
+/* ---- src/mech/core.js ---- */
+/* mech/core.js — 力学实验台（v5.84 第一批）
+   与电学「自由接线」不同，力学用「参数化实验装置」：右侧调参数（质量、摩擦因数、浸入体积…），
+   画布按模型实时重绘装置与力的矢量，读数由公式给出，操作按钮推进实验动作（调零/挂码/浸入/拉动…）。
+   本批覆盖 5 个模型：弹簧测力计（胡克定律）、杠杆平衡、滑轮组、浮力（阿基米德）、摩擦力。 */
+
+const G0 = 10;                        /* 取 g = 10 N/kg，跟教材一致 */
+const M = {
+  model: 'hook',                             /* hook | lever | pulley | buoy | friction */
+  p: {},                                     /* 参数（各模型自己的键） */
+  act: {},                                   /* 已完成的动作标记 */
+  rows: [],                                  /* 数据记录 */
+  t: 0
+};
+
+/* ---------------- 模型定义：参数 schema + 动作 ---------------- */
+const MECH = {
+  hook: {
+    name: '弹簧测力计', tag: '八年级下 · 力',
+    desc: '用弹簧测力计测重力：给测力计调零，挂上砝码，读出拉力大小，验证 F = mg 与胡克定律。',
+    params: [
+      { k: 'm', label: '砝码质量', unit: 'kg', min: 0.1, max: 2, step: 0.1, def: 0.5 },
+      { k: 'stiff', label: '弹簧劲度 k', unit: 'N/m', min: 20, max: 100, step: 5, def: 50 }
+    ],
+    ops: [
+      { id: 'zero', label: '调零' },
+      { id: 'hang', label: '挂上砝码' },
+      { id: 'rec', label: '记录读数', rec: true }
+    ]
+  },
+  lever: {
+    name: '杠杆平衡', tag: '八年级下 · 简单机械',
+    desc: '在杠杆两边挂钩码，改变力臂，找出杠杆平衡条件 F₁L₁ = F₂L₂。',
+    params: [
+      { k: 'n1', label: '左侧钩码', unit: '个', min: 1, max: 5, step: 1, def: 2 },
+      { k: 'l1', label: '左力臂', unit: '格', min: 1, max: 8, step: 1, def: 3 },
+      { k: 'n2', label: '右侧钩码', unit: '个', min: 1, max: 6, step: 1, def: 3 },
+      { k: 'l2', label: '右力臂', unit: '格', min: 1, max: 8, step: 1, def: 2 }
+    ],
+    ops: [
+      { id: 'place', label: '挂上两侧钩码' },
+      { id: 'judge', label: '判断是否平衡' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  pulley: {
+    name: '滑轮组', tag: '八年级下 · 简单机械',
+    desc: '同一重物用 1 / 2 / 3 段绳承担，比较拉力大小：F = G / n（理想滑轮组）。',
+    params: [
+      { k: 'm', label: '重物质量', unit: 'kg', min: 0.2, max: 3, step: 0.2, def: 1 },
+      { k: 'n', label: '承重绳段数', unit: '段', min: 1, max: 3, step: 1, def: 2 }
+    ],
+    ops: [
+      { id: 'rig', label: '绕好绳' },
+      { id: 'lift', label: '缓慢提升' },
+      { id: 'rec', label: '记录拉力', rec: true }
+    ]
+  },
+  buoy: {
+    name: '浮力', tag: '八年级下 · 浮力',
+    desc: '用弹簧测力计挂着物体慢慢浸入水中，示数变小；F浮 = G − F示 = ρ液 g V排。',
+    params: [
+      { k: 'm', label: '物体质量', unit: 'kg', min: 0.1, max: 1, step: 0.1, def: 0.3 },
+      { k: 'vol', label: '物体体积', unit: 'cm³', min: 50, max: 500, step: 50, def: 200 },
+      { k: 'rho', label: '液体密度', unit: 'g/cm³', min: 0.8, max: 1.4, step: 0.1, def: 1 },
+      { k: 'sub', label: '浸入体积比例', unit: '%', min: 0, max: 100, step: 10, def: 0 }
+    ],
+    ops: [
+      { id: 'hang', label: '悬挂物体' },
+      { id: 'in', label: '浸入液体' },
+      { id: 'deep', label: '再浸深一点' },
+      { id: 'rec', label: '记录读数', rec: true }
+    ]
+  },
+  friction: {
+    name: '摩擦力', tag: '八年级下 · 运动和力',
+    desc: '用弹簧测力计水平匀速拉动木块，示数等于滑动摩擦力；改变压力或接触面粗糙程度再比较。',
+    params: [
+      { k: 'm', label: '木块质量', unit: 'kg', min: 0.2, max: 2, step: 0.1, def: 0.5 },
+      { k: 'mu', label: '动摩擦因数 μ', unit: '', min: 0.1, max: 0.8, step: 0.05, def: 0.3 },
+      { k: 'F', label: '拉力', unit: 'N', min: 0, max: 10, step: 0.2, def: 0 }
+    ],
+    ops: [
+      { id: 'place', label: '放上木块' },
+      { id: 'pull', label: '水平匀速拉动' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  }
+};
+
+/* ---------------- 参数与状态 ---------------- */
+function mechDefaults(model) {
+  const spec = MECH[model] || MECH.hook;
+  const p = {};
+  spec.params.forEach(o => { p[o.k] = o.def; });
+  return p;
+}
+function mechSet(model, patch) {
+  if (!MECH[model]) return false;
+  M.model = model;
+  M.p = Object.assign(mechDefaults(model), patch || {});
+  M.act = {};
+  RENDER(); return true;
+}
+function mechParam(k, v) {
+  if (!(k in M.p)) return;
+  const spec = Object.values(MECH).find(s => s.params.some(o => o.k === k));
+  const o = spec && spec.params.find(x => x.k === k);
+  let val = Number(v);
+  if (o) val = Math.min(o.max, Math.max(o.min, val));
+  M.p[k] = val;
+  RENDER();
+}
+function mechAct(id) {
+  const spec = MECH[M.model];
+  const op = spec.ops.find(o => o.id === id);
+  if (!op) return null;
+  if (op.rec) return mechRecord();
+  M.act[id] = (M.act[id] || 0) + 1;
+  /* 动作之间的联动：浸入必须已悬挂；再浸深必须在液体内 */
+  if (id === 'in' && !M.act.hang) { M.act.hang = 1; }
+  if (id === 'deep' && !M.act.in) { M.act.in = 1; M.act.hang = 1; }
+  if (id === 'pull' && !M.act.place) { M.act.place = 1; }
+  if (id === 'lift' && !M.act.rig) { M.act.rig = 1; }
+  if (id === 'judge' && !M.act.place) { M.act.place = 1; }
+  RENDER();
+  return true;
+}
+function mechReset(model) { mechSet(model || M.model, {}); M.rows = []; }
+
+/* ---------------- 物理计算与读数 ---------------- */
+const r2 = v => Math.round(v * 100) / 100;
+function mechCalc() {
+  const p = M.p, a = M.act, m = M.model;
+  if (m === 'hook') {
+    const G = (p.m || 0) * G0;
+    const x = (G / (p.stiff || 50)) * 100;                 /* cm */
+    const zero = a.zero ? 0 : 0.2;                          /* 没调零，示数偏大 0.2N */
+    return { G: r2(G), ext: r2(x), shown: a.hang ? r2(G + zero) : 0, zeroErr: !a.zero };
+  }
+  if (m === 'lever') {
+    const F1 = (p.n1 || 0) * 0.5, F2 = (p.n2 || 0) * 0.5;
+    const t1 = F1 * (p.l1 || 0), t2 = F2 * (p.l2 || 0);
+    return { F1: r2(F1), F2: r2(F2), t1: r2(t1), t2: r2(t2), bal: Math.abs(t1 - t2) < 1e-6 };
+  }
+  if (m === 'pulley') {
+    const G = (p.m || 0) * G0, n = p.n || 1;
+    return { G: r2(G), n, F: r2(G / n), s: 1 };
+  }
+  if (m === 'buoy') {
+    const G = (p.m || 0) * G0;
+    const vol = (p.vol || 0) / 1e6;                         /* cm³ → m³ */
+    const ratio = a.deep ? 1 : (a.in ? Math.min(1, (p.sub || 0) / 100 || 0.5) : 0);
+    const sub = vol * ratio;
+    const Ff = (p.rho || 1) * 1000 * G0 * sub;              /* ρ g V排，ρ 用 kg/m³ */
+    return { G: r2(G), subRatio: Math.round(ratio * 100), Ff: r2(Ff), shown: r2(a.hang ? Math.max(0, G - Ff) : 0) };
+  }
+  if (m === 'friction') {
+    const N = (p.m || 0) * G0, f = (p.mu || 0) * N;
+    const F = p.F || 0;
+    const moving = F >= f - 1e-9 && F > 0;
+    return { N: r2(N), f: r2(f), F: r2(F), moving, shown: a.pull ? r2(Math.min(F, f)) : 0 };
+  }
+  return {};
+}
+
+/* 读数卡（右侧显示） */
+function mechReadout() {
+  const c = mechCalc(), m = M.model;
+  if (m === 'hook') return [
+    { label: '砝码重力 G', v: c.G, u: 'N' },
+    { label: '弹簧伸长 x', v: c.ext, u: 'cm' },
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+  ];
+  if (m === 'lever') return [
+    { label: '左 F₁L₁', v: c.t1, u: 'N·格' },
+    { label: '右 F₂L₂', v: c.t2, u: 'N·格' },
+    { label: c.bal ? '平衡' : '不平衡', v: c.bal ? '✓' : '✗', u: '', hi: true }
+  ];
+  if (m === 'pulley') return [
+    { label: '物重 G', v: c.G, u: 'N' },
+    { label: '绳段数 n', v: c.n, u: '段' },
+    { label: '拉力 F = G/n', v: c.F, u: 'N', hi: true }
+  ];
+  if (m === 'buoy') return [
+    { label: '物重 G', v: c.G, u: 'N' },
+    { label: '浮力 F浮', v: c.Ff, u: 'N' },
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+  ];
+  return [
+    { label: '压力 N', v: c.N, u: 'N' },
+    { label: '滑动摩擦 f', v: c.f, u: 'N' },
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+  ];
+}
+
+/* ---------------- 数据记录 ---------------- */
+function mechRecord() {
+  const c = mechCalc(), m = M.model;
+  const row = { model: m, name: MECH[m].name, t: Date.now() };
+  if (m === 'hook') Object.assign(row, { m: M.p.m, G: c.G, x: c.ext, F: c.shown });
+  else if (m === 'lever') Object.assign(row, { n1: M.p.n1, l1: M.p.l1, n2: M.p.n2, l2: M.p.l2, t1: c.t1, t2: c.t2, bal: c.bal });
+  else if (m === 'pulley') Object.assign(row, { m: M.p.m, n: c.n, G: c.G, F: c.F });
+  else if (m === 'buoy') Object.assign(row, { m: M.p.m, rho: M.p.rho, sub: c.subRatio, G: c.G, Ff: c.Ff, F: c.shown });
+  else Object.assign(row, { m: M.p.m, mu: M.p.mu, N: c.N, f: c.f, F: c.shown });
+  M.rows.push(row);
+  if (M.rows.length > 30) M.rows.shift();
+  RENDER();
+  return row;
+}
+function mechClearRows() { M.rows = []; RENDER(); }
+function mechCSV() {
+  const rows = M.rows;
+  if (!rows.length) return '';
+  const head = ['序号', '实验', '参数摘要', '读数'];
+  const lines = rows.map((r, i) => {
+    let ps = '', rs = '';
+    if (r.model === 'hook') { ps = 'm=' + r.m + 'kg'; rs = 'G=' + r.G + 'N,x=' + r.x + 'cm,示数=' + r.F + 'N'; }
+    else if (r.model === 'lever') { ps = r.n1 + '个×' + r.l1 + '格 / ' + r.n2 + '个×' + r.l2 + '格'; rs = 'F1L1=' + r.t1 + ',F2L2=' + r.t2 + ',' + (r.bal ? '平衡' : '不平衡'); }
+    else if (r.model === 'pulley') { ps = 'm=' + r.m + 'kg,n=' + r.n; rs = 'G=' + r.G + 'N,F=' + r.F + 'N'; }
+    else if (r.model === 'buoy') { ps = 'm=' + r.m + 'kg,ρ=' + r.rho + ',V排=' + r.sub + '%'; rs = 'G=' + r.G + ',F浮=' + r.Ff + ',示数=' + r.F; }
+    else { ps = 'm=' + r.m + 'kg,μ=' + r.mu; rs = 'N=' + r.N + 'N,f=' + r.f + 'N,示数=' + r.F + 'N'; }
+    return [i + 1, r.name, ps, rs];
+  });
+  return [head].concat(lines).map(a => a.join(',')).join('\n');
+}
+
+/* ---------------- 画布渲染 ---------------- */
+let RENDER = () => { };
+function mechSetRenderer(fn) { RENDER = fn || (() => { }); }
+
+const NS = s => String(s == null ? '' : s);
+const ARROW = (x1, y1, x2, y2, color, w) => {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const hx = x2 - ux * 10, hy = y2 - uy * 10;
+  return `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="${color}" stroke-width="${w || 2.5}" stroke-linecap="round"/>` +
+    `<polygon points="${x2},${y2} ${x2 - ux * 12 - uy * 5},${y2 - uy * 12 + ux * 5} ${x2 - ux * 12 + uy * 5},${y2 - uy * 12 - ux * 5}" fill="${color}"/>`;
+};
+
+/* 弹簧测力计本体（x,y 为顶端中心） */
+function scaleBody(x, y, reading, maxN, label) {
+  const h = 150, w = 34;
+  const t = Math.max(0, Math.min(1, reading / (maxN || 5)));
+  const ny = y + 26 + t * (h - 46);
+  return `<g class="m-scale">
+    <rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="9" fill="#f7fbff" stroke="#4a6b8a" stroke-width="1.6"/>
+    <rect x="${x - w / 2 + 4}" y="${y + 20}" width="${w - 8}" height="${h - 44}" rx="5" fill="#eaf2fb" stroke="#c6d8ea"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<line x1="${x - 6}" y1="${y + 32 + i * (h - 68) / 5}" x2="${x + 10}" y2="${y + 32 + i * (h - 68) / 5}" stroke="#94aec7" stroke-width="1"/>`).join('')}
+    <line x1="${x - 14}" y1="${ny}" x2="${x + 14}" y2="${ny}" stroke="#e05555" stroke-width="2.4"/>
+    <circle cx="${x}" cy="${y + 12}" r="4" fill="#4a6b8a"/>
+    <text x="${x - 24}" y="${y + 98}" text-anchor="end" font-size="11" fill="#5c7288">${NS(label || '弹簧测力计')} ${reading.toFixed(2)} N</text>
+  </g>`;
+}
+
+function hookScene(c) {
+  const x = 300, y = 96;
+  let s = scaleBody(x, y, c.shown, 5, '示数');
+  s += `<line x1="${x}" y1="${y - 26}" x2="${x}" y2="${y}" stroke="#8aa6bf" stroke-width="2"/>`;
+  s += `<rect x="${x - 60}" y="${y - 34}" width="120" height="8" rx="4" fill="#c9d8e6"/>`;
+  if (M.act.hang) {
+    const wy = y + 150 + 22;
+    s += `<line x1="${x}" y1="${y + 150}" x2="${x}" y2="${wy}" stroke="#8aa6bf" stroke-width="1.6"/>`;
+    s += `<rect x="${x - 22}" y="${wy}" width="44" height="34" rx="4" fill="#b8c6d4" stroke="#6d8296"/>`;
+    s += `<text x="${x}" y="${wy + 22}" text-anchor="middle" font-size="11" fill="#3c4d5e">${M.p.m} kg</text>`;
+    s += ARROW(x + 62, wy + 12, x + 62, wy + 12 + Math.min(90, c.G * 14), '#2f6fed');
+    s += `<text x="${x + 68}" y="${wy + 26}" font-size="11" fill="#2f6fed">G = ${c.G} N</text>`;
+  } else {
+    s += `<text x="${x}" y="${y + 190}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「挂上砝码」</text>`;
+  }
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">弹簧劲度 k = ${M.p.stiff} N/m · 伸长 x = F/k</text>`;
+  return s;
+}
+
+function leverScene(c) {
+  const cx = 310, cy = 210, unit = 26;                      /* 1 格 = 26px */
+  const tilt = Math.max(-14, Math.min(14, (c.t2 - c.t1) * 3));   /* 右重则右侧下沉 */
+  const ang = tilt * Math.PI / 180;
+  const L = 8 * unit;
+  const lx = cx - L, rx = cx + L;
+  const yL = cy + Math.sin(ang) * L * -1 * 0 + (tilt > 0 ? -Math.sin(ang) * L : -Math.sin(ang) * L);
+  const yR = cy + Math.sin(ang) * L;
+  let s = `<polygon points="${cx},${cy + 6} ${cx - 22},${cy + 96} ${cx + 22},${cy + 96}" fill="#cfdae6" stroke="#8fa4b8"/>`;
+  s += `<line x1="${lx}" y1="${yL}" x2="${rx}" y2="${yR}" stroke="#8b6f4e" stroke-width="7" stroke-linecap="round"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="7" fill="#6d8296"/>`;
+  /* 刻度 */
+  for (let i = -8; i <= 8; i++) {
+    if (!i) continue;
+    const px = cx + i * unit, py = cy + Math.sin(ang) * (i * unit);
+    s += `<line x1="${px}" y1="${py - 6}" x2="${px}" y2="${py + 6}" stroke="#a98c68" stroke-width="1"/>`;
+  }
+  /* 钩码 */
+  const hang = (n, l, side) => {
+    if (!n || !M.act.place) return '';
+    let out = '';
+    const bx = cx + side * l * unit, by = cy + Math.sin(ang) * (side * l * unit);
+    for (let i = 0; i < n; i++) {
+      out += `<rect x="${bx - 11}" y="${by + 8 + i * 20}" width="22" height="17" rx="3" fill="#a9b8c7" stroke="#6d8296"/>`;
+    }
+    return out;
+  };
+  s += hang(M.p.n1, M.p.l1, -1) + hang(M.p.n2, M.p.l2, 1);
+  s += `<text x="${cx}" y="${cy + 122}" text-anchor="middle" font-size="12" fill="${c.bal ? '#1f9d55' : '#c47f00'}">` +
+    (M.act.place ? (c.bal ? '杠杆平衡 ✓  F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉')) : '点右侧「挂上两侧钩码」') + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">每个钩码 0.5 N · 1 格 = ${unit}px（示意图）</text>`;
+  return s;
+}
+
+function pulleyScene(c) {
+  const cx = 310, top = 92;
+  const n = c.n;
+  let s = `<rect x="${cx - 96}" y="${top - 14}" width="192" height="10" rx="4" fill="#c9d8e6"/>`;
+  if (n === 1) {
+    /* 定滑轮：绳一端挂重物，另一端人手拉，F = G */
+    s += `<circle cx="${cx}" cy="${top + 34}" r="22" fill="#eaf2fb" stroke="#4a6b8a" stroke-width="2"/>`;
+    s += `<line x1="${cx}" y1="${top + 12}" x2="${cx}" y2="${top}" stroke="#8aa6bf" stroke-width="2"/>`;
+    s += `<path d="M${cx - 22},${top + 34} V${top + 190}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += `<rect x="${cx - 34}" y="${top + 190}" width="24" height="30" rx="3" fill="#b8c6d4" stroke="#6d8296"/>`;
+    s += `<path d="M${cx + 22},${top + 34} V${top + 150}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += `<text x="${cx + 30}" y="${top + 160}" font-size="12" fill="#2f6fed">F = ${c.F} N</text>`;
+  } else {
+    /* 动滑轮 / 滑轮组：n 段绳承重 */
+    s += `<circle cx="${cx}" cy="${top + 26}" r="18" fill="#eaf2fb" stroke="#4a6b8a" stroke-width="2"/>`;
+    const my = top + 118;
+    s += `<circle cx="${cx}" cy="${my}" r="24" fill="#eaf2fb" stroke="#4a6b8a" stroke-width="2"/>`;
+    for (let i = 0; i < n; i++) {
+      const off = n === 2 ? (i === 0 ? -20 : 20) : (i - 1) * 20;
+      s += `<line x1="${cx + off}" y1="${top + 44}" x2="${cx + off}" y2="${my - 22}" stroke="#8b6f4e" stroke-width="2"/>`;
+    }
+    s += `<line x1="${cx}" y1="${my + 24}" x2="${cx}" y2="${my + 56}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += `<rect x="${cx - 26}" y="${my + 56}" width="52" height="38" rx="4" fill="#b8c6d4" stroke="#6d8296"/>`;
+    s += `<text x="${cx}" y="${my + 80}" text-anchor="middle" font-size="11" fill="#3c4d5e">${M.p.m} kg</text>`;
+    s += ARROW(cx + 80, my + 74, cx + 80, my + 74 + Math.min(90, c.G * 10), '#2f6fed');
+    s += `<text x="${cx + 86}" y="${my + 88}" font-size="11" fill="#2f6fed">G = ${c.G} N</text>`;
+    s += ARROW(cx + 118, my - 50, cx + 118, my - 50 - Math.min(90, c.F * 10 + 10), '#c47f00');
+    s += `<text x="${cx + 124}" y="${my - 38}" font-size="11" fill="#c47f00">F = ${c.F} N</text>`;
+  }
+  s += `<text x="${cx}" y="${top + 250}" text-anchor="middle" font-size="12" fill="#566a86">${n} 段绳承重 · F = G / n = ${c.F} N</text>`;
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">理想滑轮组（不计滑轮重与摩擦）</text>`;
+  return s;
+}
+
+function buoyScene(c) {
+  const cx = 300, sx = 300, sy = 60;
+  const beakerX = 190, beakerY = 262, beakerW = 220, beakerH = 168;
+  const ratio = c.subRatio / 100;
+  const blockW = 74, blockH = 64;
+  let s = scaleBody(sx, sy, c.shown, 5, '示数');
+  s += `<rect x="${sx - 58}" y="${sy - 30}" width="116" height="8" rx="4" fill="#c9d8e6"/>`;
+  /* 烧杯与液面 */
+  const liqH = beakerH * 0.62;
+  const surfY = beakerY + beakerH - liqH;
+  s += `<rect x="${beakerX}" y="${beakerY}" width="${beakerW}" height="${beakerH}" rx="6" fill="#f4fbff" stroke="#7fa8c9" stroke-width="2"/>`;
+  s += `<rect x="${beakerX + 3}" y="${surfY}" width="${beakerW - 6}" height="${liqH - 3}" fill="#bfe3f7" opacity=".85"/>`;
+  s += `<line x1="${beakerX + 3}" y1="${surfY}" x2="${beakerX + beakerW - 3}" y2="${surfY}" stroke="#6fb0d8" stroke-width="2"/>`;
+  s += `<text x="${beakerX + 8}" y="${beakerY + 20}" text-anchor="start" font-size="11" fill="#4d7f9e">ρ = ${M.p.rho} g/cm³</text>`;
+  /* 物体：浸入比例决定它沉下去多少（画在液体之后，避免被烧杯底覆盖） */
+  if (M.act.hang) {
+    const by2 = surfY - blockH * ratio + (ratio > 0 ? 0 : -8);
+    s += `<line x1="${sx}" y1="${sy + 150}" x2="${sx}" y2="${by2}" stroke="#8aa6bf" stroke-width="1.4"/>`;
+    s += `<rect x="${sx - blockW / 2}" y="${by2}" width="${blockW}" height="${blockH}" rx="4" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.6" opacity=".96"/>`;
+    if (ratio > 0) {
+      /* 液面以下的部分加一层水色，直观看出浸入多少 */
+      const cut = Math.min(blockH, blockH * ratio);
+      s += `<rect x="${sx - blockW / 2}" y="${by2 + blockH - cut}" width="${blockW}" height="${cut}" rx="3" fill="#8cc9e8" opacity=".45"/>`;
+    }
+    s += `<text x="${sx}" y="${by2 + blockH / 2 + 4}" text-anchor="middle" font-size="11" fill="#5b4630">${M.p.vol} cm³</text>`;
+  }
+  if (ratio > 0) {
+    s += ARROW(sx + 62, surfY + 26, sx + 62, surfY + 26 - Math.min(70, c.Ff * 16 + 10), '#1f9d55');
+    s += `<text x="${sx + 68}" y="${surfY + 22}" font-size="11" fill="#1f9d55">F浮 = ${c.Ff} N</text>`;
+  }
+  s += `<text x="${cx}" y="${beakerY + beakerH + 26}" text-anchor="middle" font-size="12" fill="#566a86">` +
+    (M.act.in ? ('浸入 ' + c.subRatio + '% · 示数 = G − F浮 = ' + c.shown + ' N') : '点右侧「浸入液体」') + '</text>';
+  return s;
+}
+
+function frictionScene(c) {
+  const by = 380;                                           /* 地面 y */
+  const bx = 150, bw = 132, bh = 62;
+  let s = `<line x1="60" y1="${by}" x2="560" y2="${by}" stroke="#8aa6bf" stroke-width="3"/>`;
+  for (let x = 70; x < 560; x += 22) s += `<line x1="${x}" y1="${by}" x2="${x - 10}" y2="${by + 10}" stroke="#c9d8e6" stroke-width="1.4"/>`;
+  if (M.act.place) {
+    s += `<rect x="${bx}" y="${by - bh}" width="${bw}" height="${bh}" rx="5" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.6"/>`;
+    s += `<text x="${bx + bw / 2}" y="${by - bh / 2 + 4}" text-anchor="middle" font-size="11" fill="#5b4630">${M.p.m} kg</text>`;
+    /* 弹簧测力计水平拉 */
+    s += `<rect x="${bx + bw + 12}" y="${by - bh - 6}" width="26" height="120" rx="8" fill="#f7fbff" stroke="#4a6b8a"/>`;
+    s += `<line x1="${bx + bw}" y1="${by - bh / 2}" x2="${bx + bw + 12}" y2="${by - bh / 2}" stroke="#8b6f4e" stroke-width="2"/>`;
+    s += ARROW(bx + bw / 2, by + 26, bx + bw / 2 + Math.min(150, c.F * 14), by + 26, '#2f6fed');
+    s += `<text x="${bx + bw / 2 + 4}" y="${by + 44}" font-size="11" fill="#2f6fed">F = ${c.F} N</text>`;
+    s += ARROW(bx + bw / 2, by + 62, bx + bw / 2 - Math.min(120, c.f * 14), by + 62, '#e05555');
+    s += `<text x="${bx + bw / 2 - 8}" y="${by + 80}" text-anchor="end" font-size="11" fill="#e05555">f = ${c.f} N</text>`;
+    s += `<text x="${bx}" y="${by - bh - 14}" font-size="11" fill="#7b8ba4">N = mg = ${c.N} N（μ = ${M.p.mu}）</text>`;
+  } else {
+    s += `<text x="310" y="${by - 40}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「放上木块」</text>`;
+  }
+  s += `<text x="310" y="${by + 118}" text-anchor="middle" font-size="12" fill="${c.moving ? '#1f9d55' : '#c47f00'}">` +
+    (M.act.pull ? (c.F >= c.f ? '匀速拉动：F = f = ' + c.f + ' N' : '拉不动：F ' + c.F + ' N < f ' + c.f + ' N') : '点右侧「水平匀速拉动」') + '</text>';
+  return s;
+}
+
+function mechSVG() {
+  const c = mechCalc();
+  const scene = M.model === 'hook' ? hookScene(c)
+    : M.model === 'lever' ? leverScene(c)
+      : M.model === 'pulley' ? pulleyScene(c)
+        : M.model === 'buoy' ? buoyScene(c)
+          : frictionScene(c);
+  return `<rect x="0" y="0" width="620" height="520" fill="none"/>` + scene;
+}
+
+/* ---- src/mech/ui.js ---- */
+/* mech/ui.js — 力学实验台的界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
+
+
+let CUR = 'hook';
+
+function mechRender() {
+  const svg = $('#mech-svg');
+  if (svg) svg.innerHTML = mechSVG();
+  mechRenderReads();
+  mechRenderOps();
+  mechRenderParams();
+  mechRenderTable();
+  mechStatus();
+}
+function mechStatus(txt) {
+  const el = $('#mech-status');
+  if (!el) return;
+  if (txt) { el.innerHTML = txt; return; }
+  const c = mechCalc();
+  const n = (MECH[M.model] || {}).name || '';
+  let extra = '';
+  if (M.model === 'lever') extra = c.bal && M.act.place ? ' · 平衡' : (M.act.place ? ' · 不平衡' : '');
+  if (M.model === 'friction') extra = M.act.pull ? (c.F >= c.f ? ' · 匀速' : ' · 静止') : '';
+  if (M.model === 'buoy' && M.act.hang) extra = ' · 示数 ' + c.shown + ' N';
+  el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
+}
+function mechRenderReads() {
+  const box = $('#mech-reads');
+  if (!box) return;
+  box.innerHTML = mechReadout().map(r =>
+    '<div class="mch-read' + (r.hi ? ' hi' : '') + '"><span>' + r.label + '</span><b>' + r.v + (r.u ? ' <i>' + r.u + '</i>' : '') + '</b></div>').join('');
+}
+function mechRenderParams() {
+  const box = $('#mech-params');
+  if (!box) return;
+  const spec = MECH[M.model];
+  box.innerHTML = spec.params.map(o =>
+    '<div class="mch-p"><label>' + o.label + '<b id="mch-v-' + o.k + '">' + M.p[o.k] + (o.unit ? ' ' + o.unit : '') + '</b></label>' +
+    '<input type="range" data-mk="' + o.k + '" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + M.p[o.k] + '"></div>').join('');
+  Array.prototype.forEach.call(box.querySelectorAll('input[data-mk]'), el => {
+    el.addEventListener('input', () => {
+      const k = el.dataset.mk, spec2 = spec.params.find(x => x.k === k);
+      mechParam(k, el.value);
+      const lab = $('#mch-v-' + k);
+      if (lab) lab.textContent = M.p[k] + (spec2.unit ? ' ' + spec2.unit : '');
+    });
+  });
+}
+function mechRenderOps() {
+  const box = $('#mech-ops');
+  if (!box) return;
+  const spec = MECH[M.model];
+  box.innerHTML = spec.ops.map(o => {
+    const done = !o.rec && M.act[o.id];
+    return '<button class="btn block mch-op' + (done ? ' done' : '') + '" data-mop="' + o.id + '">' +
+      (done ? '✓ ' : '') + o.label + '</button>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('[data-mop]'), el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.mop;
+      const r = mechAct(id);
+      if (id === 'rec' && r) toast('已记录：' + (r.name || '') + ' 一组数据');
+      else if (id === 'judge') {
+        const c = mechCalc();
+        toast(c.bal ? '杠杆平衡：F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉'));
+      } else if (id === 'pull') {
+        const c = mechCalc();
+        toast(c.F >= c.f ? '匀速运动，测力计示数 = 摩擦力 ' + c.f + ' N' : '没拉动：拉力小于最大静摩擦');
+      } else if (id === 'in') toast('物体浸入液体，测力计示数变小');
+      else if (id === 'deep') toast('完全浸没：浮力达到最大，示数不再变小');
+      mechRender();
+    });
+  });
+}
+function mechRenderTable() {
+  const body = $('#mch-dt-body');
+  if (!body) return;
+  if (!M.rows.length) {
+    body.innerHTML = '<div class="dt-empty">还没有数据。做完操作后点「记录」。</div>';
+    return;
+  }
+  body.innerHTML = '<table class="dt-t"><thead><tr><th>#</th><th>实验</th><th>读数</th></tr></thead><tbody>' +
+    M.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + r.name + '</td><td>' + rowText(r) + '</td></tr>').join('') +
+    '</tbody></table>';
+}
+function rowText(r) {
+  if (r.model === 'hook') return 'G=' + r.G + 'N · x=' + r.x + 'cm · 示数 ' + r.F + 'N';
+  if (r.model === 'lever') return r.n1 + '个×' + r.l1 + ' vs ' + r.n2 + '个×' + r.l2 + ' · ' + (r.bal ? '平衡' : '不平衡');
+  if (r.model === 'pulley') return 'G=' + r.G + 'N · n=' + r.n + ' · F=' + r.F + 'N';
+  if (r.model === 'buoy') return 'G=' + r.G + 'N · V排=' + r.sub + '% · F浮=' + r.Ff + 'N · 示数 ' + r.F + 'N';
+  return 'N=' + r.N + 'N · f=' + r.f + 'N · 示数 ' + r.F + 'N';
+}
+
+/* 模型切换（顶部分类按钮 + 实验库入口都走这里） */
+function mechPick(model, patch) {
+  if (!MECH[model]) return;
+  CUR = model;
+  mechSet(model, patch);
+  Array.prototype.forEach.call(document.querySelectorAll('#mech-cats .lib-cat'), b =>
+    b.classList.toggle('on', b.dataset.mmodel === model));
+  mechRender();
+}
+function mechCurrent() { return CUR; }
+
+function buildMechUI() {
+  const cats = $('#mech-cats');
+  if (cats) {
+    cats.innerHTML = Object.keys(MECH).map(k =>
+      '<button class="lib-cat' + (k === CUR ? ' on' : '') + '" data-mmodel="' + k + '">' + MECH[k].name + '</button>').join('');
+    Array.prototype.forEach.call(cats.querySelectorAll('[data-mmodel]'), b =>
+      b.addEventListener('click', () => mechPick(b.dataset.mmodel)));
+  }
+  mechSetRenderer(mechRender);
+  mechSet(CUR, {});
+  /* 搜索：按模型名/关键词过滤分类按钮（空串恢复全部） */
+  const srch = $('#mech-search');
+  if (srch) srch.addEventListener('input', () => {
+    const q = String(srch.value || '').trim();
+    Array.prototype.forEach.call(document.querySelectorAll('#mech-cats .lib-cat'), b => {
+      const t = (b.textContent + ' ' + (b.dataset.mmodel || '')).toLowerCase();
+      b.style.display = (!q || t.indexOf(q.toLowerCase()) > -1) ? '' : 'none';
+    });
+  });
+  /* 数据记录面板 */
+  const close = $('#mch-dt-close');
+  if (close) close.addEventListener('click', () => $('#mch-dtable').classList.remove('on'));
+  const rec = $('#mch-dt-record');
+  if (rec) rec.addEventListener('click', () => { const r = mechAct('rec'); if (r) toast('已记录一组数据'); });
+  const clr = $('#mch-dt-clear');
+  if (clr) clr.addEventListener('click', () => { mechClearRows(); toast('数据已清空'); });
+  const exp = $('#mch-dt-export');
+  if (exp) exp.addEventListener('click', () => {
+    const csv = mechCSV();
+    if (!csv) { toast('还没有数据可导出'); return; }
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '力学数据-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast('数据已导出 CSV');
+  });
+}
+
 /* ---- src/chem/kinetics.js ---- */
 /* chem/kinetics.js — 反应速率与化学平衡引擎（浓度 / 温度驱动，逐帧积分） */
 
@@ -11467,6 +12139,8 @@ function kbShow(tab){
 
 /* ---- src/exp/catalog.js ---- */
 /* exp/catalog.js — 教材同步实验目录与判定条件 */
+
+
 
 
 
@@ -13589,6 +14263,102 @@ const EXPS = {
         { t:'打开「资料 → <b>电路计算</b>」①栏：10 Ω / 20 Ω / 6 V → 并联 <b>6.67 Ω</b>、干路 <b>0.90 A</b>、总功率 5.40 W，与读数对上', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')); } },
         { t:'对比串联：同样两只电阻串起来是 30 Ω，干路只有 0.20 A、总功率 1.20 W——并联的总电阻比<b>任一支路都小</b>', c:()=>{ const b=document.querySelector('#kb-tabs button[data-tab="gear"]'); return !!(GEAR.open&&b&&b.classList.contains('on')&&P.res&&Math.abs(P.res.battI)>0.75); } }
       ]}
+  ],
+  mech: [
+    {
+      name: '用弹簧测力计测重力', tag: '八年级下 · 力', desc: '给测力计调零，挂上 0.5 kg 砝码，读出拉力并和 G = mg 对照。',
+      build() { mechPick('hook', { m: 0.5, stiff: 50 }); mechRender(); },
+      warns: [{ m: '测力计没调零就读数，示数比真实重力大 0.2 N', w: () => !M.act.zero && !!M.act.hang }],
+      steps: [
+        { t: '先<b>调零</b>：不挂任何东西时把指针调到 0 刻度（右侧「调零」）', c: () => !!M.act.zero },
+        { t: '挂上砝码（0.5 kg），弹簧被拉长，指针下移', c: () => !!M.act.hang },
+        { t: '读出示数：G = mg = 0.5 × 10 = <b>5.00 N</b>，与示数一致', c: () => { const c = mechCalc(); return !!M.act.hang && c.shown > 4.9 && c.shown < 5.1; } },
+        { t: '记录一组数据（右侧「记录读数」）', c: () => M.rows.length > 0 }
+      ]
+    },
+    {
+      name: '弹簧伸长与拉力的关系', tag: '八年级下 · 力', desc: '同一根弹簧，挂不同质量的砝码，看伸长量与拉力是否成正比（胡克定律）。',
+      build() { mechPick('hook', { m: 0.3, stiff: 50 }); mechRender(); },
+      warns: [{ m: '弹簧伸长超过了量程，实际测力计会损坏——换小一点的砝码', w: () => { const c = mechCalc(); return c.G > 5; } }],
+      steps: [
+        { t: '调零，先挂 <b>0.3 kg</b> 砝码，记下伸长量（G = 3 N）', c: () => { const c = mechCalc(); return !!M.act.hang && c.G > 2.9 && c.G < 3.1; } },
+        { t: '把质量调到 <b>0.6 kg</b>（拉力加倍），看伸长量是否也加倍', c: () => { const c = mechCalc(); return !!M.act.hang && c.G > 5.9 && c.G < 6.1 && c.ext > 10; } },
+        { t: '再调到 <b>0.9 kg</b>：x 与 F 成<b>正比</b>（x = F / k），推一下 0.9 kg 时 x 应约 18 cm', c: () => { const c = mechCalc(); return c.G > 8.9 && c.G < 9.1 && Math.abs(c.ext - 18) < 0.6; } },
+        { t: '记录至少两组数据，比较 F / x 是否为同一常数', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '杠杆平衡条件：F₁L₁ = F₂L₂', tag: '八年级下 · 简单机械', desc: '左边 2 个钩码挂在第 3 格，右边 3 个钩码该挂第几格才平衡？',
+      build() { mechPick('lever', { n1: 2, l1: 3, n2: 3, l2: 2 }); mechRender(); },
+      warns: [{ m: '钩码挂得离支点太远，杠杆翻过去了——力臂要量到支点', w: () => (M.p.l1 > 6 || M.p.l2 > 6) && !!M.act.place }],
+      steps: [
+        { t: '把两侧钩码挂上去（右侧「挂上两侧钩码」）', c: () => !!M.act.place },
+        { t: '点「判断是否平衡」：左 2×3 = 6、右 3×2 = 6，<b>F₁L₁ = F₂L₂</b> 平衡', c: () => !!M.act.judge && mechCalc().bal },
+        { t: '把右臂改成 <b>第 6 格</b>（l₂ = 6）：要让 3 个钩码仍平衡，左边力臂该多大？——试出 1 个钩码挂第 2 格或 2 个挂第 1 格以外，验证 6 = 6', c: () => { const c = mechCalc(); return !!M.act.judge && c.bal && (M.p.l2 === 6 || M.p.l1 === 6); } },
+        { t: '记录数据', c: () => M.rows.length > 0 }
+      ]
+    },
+    {
+      name: '定滑轮不省力但改变方向', tag: '八年级下 · 简单机械', desc: '1 段绳承重：拉力等于物重，但手可以把绳往下拉而把重物提上去。',
+      build() { mechPick('pulley', { m: 1, n: 1 }); mechRender(); },
+      steps: [
+        { t: '绕好绳（右侧「绕好绳」）：这是<b>定滑轮</b>，只有 1 段绳承重', c: () => !!M.act.rig && M.p.n === 1 },
+        { t: '缓慢提升重物 1 kg：拉力 F = G = <b>10 N</b>，一点没省', c: () => !!M.act.lift && Math.abs(mechCalc().F - 10) < 0.1 },
+        { t: '记录拉力', c: () => M.rows.length > 0 }
+      ]
+    },
+    {
+      name: '动滑轮省一半力', tag: '八年级下 · 简单机械', desc: '把承重绳段数改成 2，同一重物的拉力减半，但绳端要多拉一倍距离。',
+      build() { mechPick('pulley', { m: 1, n: 2 }); mechRender(); },
+      steps: [
+        { t: '把绳段数调到 <b>2</b>（动滑轮），重物 1 kg', c: () => M.p.n === 2 },
+        { t: '提升：F = G / 2 = <b>5 N</b>，省一半力', c: () => !!M.act.lift && Math.abs(mechCalc().F - 5) < 0.1 },
+        { t: '再加一段绳（n = 3）看拉力：F = 10/3 ≈ <b>3.33 N</b>，省力更多但绳要拉更长', c: () => M.p.n === 3 && !!M.act.lift },
+        { t: '记录两组拉力做对比', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '称重法测浮力', tag: '八年级下 · 浮力', desc: '测力计挂 0.3 kg 物体，先读空气中的示数，再浸入水中读数变小，两者之差就是浮力。',
+      build() { mechPick('buoy', { m: 0.3, vol: 200, rho: 1, sub: 50 }); mechRender(); },
+      warns: [{ m: '物体还没挂上测力计就浸入液体，示数会是 0——先悬挂再浸入', w: () => !!M.act.in && !M.act.hang }],
+      steps: [
+        { t: '悬挂物体（右侧「悬挂物体」）：空气中示数 = G = <b>3 N</b>', c: () => !!M.act.hang && Math.abs(mechCalc().shown - 3) < 0.05 },
+        { t: '记录空气中断示数', c: () => M.rows.length >= 1 },
+        { t: '浸入液体（一半体积）：示数变小，说明受到竖直向上的浮力', c: () => !!M.act.in },
+        { t: '再浸深一点（完全浸没）：F浮 = ρgV排 = 2 N，示数 = 3 − 2 = <b>1 N</b>', c: () => !!M.act.deep && Math.abs(mechCalc().shown - 1) < 0.05 },
+        { t: '记录浸没时的示数：F浮 = G − F示 = 2 N', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '浮力与液体密度有关', tag: '八年级下 · 浮力', desc: '同一物体完全浸没，把液体密度从 1.0 调到 1.4 g/cm³，看浮力和示数怎么变。',
+      build() { mechPick('buoy', { m: 0.4, vol: 200, rho: 1, sub: 100 }); mechRender(); },
+      steps: [
+        { t: '悬挂 0.4 kg 物体并完全浸入水中（ρ = 1.0），记下示数', c: () => !!M.act.deep && M.p.rho === 1 && mechCalc().shown > 1.9 && mechCalc().shown < 2.1 },
+        { t: '把液体密度改成 <b>1.4 g/cm³</b>（浓盐水）：F浮 变大到 2.8 N', c: () => M.p.rho === 1.4 && !!M.act.deep && Math.abs(mechCalc().Ff - 2.8) < 0.05 },
+        { t: '看示数：从 2 N 降到 <b>1.2 N</b>——同一物体，液体密度越大浮力越大', c: () => { const c = mechCalc(); return M.p.rho === 1.4 && Math.abs(c.shown - 1.2) < 0.05; } },
+        { t: '记录两组数据对比', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '摩擦力与压力有关', tag: '八年级下 · 运动和力', desc: '水平匀速拉动木块，测力计示数就是滑动摩擦力；把质量加大，摩擦力跟着变大。',
+      build() { mechPick('friction', { m: 0.5, mu: 0.3, F: 2 }); mechRender(); },
+      warns: [{ m: '拉力小于摩擦力，木块根本没动——读数不等于滑动摩擦力', w: () => !!M.act.pull && mechCalc().F < mechCalc().f }],
+      steps: [
+        { t: '放上 0.5 kg 木块，μ = 0.3：f = μN = 0.3 × 5 = <b>1.5 N</b>', c: () => !!M.act.place && Math.abs(mechCalc().f - 1.5) < 0.02 },
+        { t: '把拉力调到 <b>1.6 N</b> 并水平匀速拉动：示数 ≈ 摩擦力', c: () => !!M.act.pull && M.p.F >= 1.6 && mechCalc().moving },
+        { t: '把质量加到 <b>1.0 kg</b>：压力翻倍，f 变成 <b>3.0 N</b>', c: () => M.p.m >= 1 && Math.abs(mechCalc().f - 3) < 0.02 },
+        { t: '记录两组数据，说明"压力越大摩擦力越大"', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '摩擦力与接触面粗糙程度', tag: '八年级下 · 运动和力', desc: '压力不变，把动摩擦因数从 0.3 调到 0.6（换成粗糙表面），摩擦力翻倍。',
+      build() { mechPick('friction', { m: 0.5, mu: 0.3, F: 2 }); mechRender(); },
+      steps: [
+        { t: '放上木块并匀速拉动（μ = 0.3），记下 f = <b>1.5 N</b>', c: () => !!M.act.pull && M.p.mu < 0.35 && Math.abs(mechCalc().f - 1.5) < 0.02 },
+        { t: '把 μ 调到 <b>0.6</b>（更粗糙）：f = 0.6 × 5 = <b>3 N</b>', c: () => M.p.mu >= 0.55 && Math.abs(mechCalc().f - 3) < 0.02 },
+        { t: '记录两组数据：压力不变时，接触面越粗糙摩擦力越大', c: () => M.rows.length >= 2 }
+      ]
+    }
   ]
 };
 
@@ -13596,6 +14366,7 @@ const EXPS = {
 
 /* ---- src/exp/runner.js ---- */
 /* exp/runner.js — 实验引导运行器（步骤判定/评分/抽屉） */
+
 
 
 
@@ -13613,10 +14384,14 @@ function goView(v){
   if (t) t.click();
 }
 function renderSteps(){
-  const box = $(EXP.view === 'chem' ? '#chem-steps' : '#phy-steps');
+  const ids = { chem: '#chem-steps', phy: '#phy-steps', mech: '#mech-steps' };
+  const box = $(ids[EXP.view] || '#chem-steps');
   if (!box) return;
-  const other = $(EXP.view === 'chem' ? '#phy-steps' : '#chem-steps');
-  if (other) { other.classList.remove('on'); other.innerHTML = ''; }
+  ['#chem-steps', '#phy-steps', '#mech-steps'].forEach(id => {
+    if (id === ids[EXP.view]) return;
+    const other = $(id);
+    if (other) { other.classList.remove('on'); other.innerHTML = ''; }
+  });
   if (!EXP.def) { box.classList.remove('on'); box.innerHTML = ''; return; }
   const d = EXP.def, n = d.steps.length, cur = d.steps[EXP.step];
   box.classList.add('on');
@@ -13673,8 +14448,10 @@ function expStart(view, i){
   if (view === 'chem') {
     C.items = []; C.log = []; C.series = []; C.sel = null; C.pick = null; C.pour = null; C.t0 = Date.now();
     renderLog(); refreshPickUI();
-  } else {
+  } else if (view === 'phy') {
     DT.rows = []; try { dtRender(); } catch (e) {}
+  } else if (view === 'mech') {
+    try { mechClearRows(); } catch (e) {}
   }
   EXP.def = d; EXP.view = view; EXP.step = 0; EXP.score = 0; EXP.pen = 0; EXP.warned = {};
   goView(view);
@@ -13691,7 +14468,8 @@ function expStart(view, i){
 /* 实验库抽屉 */
 function openDrawer(view){
   EXP.drawerView = view;
-  $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步' : '实验库 · 初中物理电学';
+  $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步'
+    : view === 'mech' ? '实验库 · 初中物理力学' : '实验库 · 初中物理电学';
   const list = EXPS[view], groups = [];
   list.forEach((e, i) => {
     let g = groups.find(x => x.tag === e.tag);
@@ -14399,7 +15177,21 @@ const QB = [
   { id: 'p71', sub: 'phy', grade: '初中', ch: '伏安法', type: 'exp', q: '伏安法测电阻时，滑动变阻器有什么作用？应该怎样接入电路？', keys: [['保护', '限流'], ['改变', '调节', '多次测量', '改变电压', '改变电流'], ['一上一下', '上下', '串联']], need: 3, exp: '作用：保护电路、改变待测电阻两端电压以便多次测量求平均；接法：串联在电路中，必须“一上一下”接两个接线柱，闭合开关前把阻值调到最大。' },
   { id: 'p72', sub: 'phy', grade: '初中', ch: '串联电路', type: 'exp', q: '探究串联电路中电流的规律，写出你的测量方案与结论。', keys: [['电流表', '安培表'], ['串联', '接入'], ['各处', '处处', '相等'], ['不同规格', '多次', '换']], need: 3, exp: '把电流表分别串联在电路的不同位置（电源正极与灯泡之间、两灯之间、电源负极与灯泡之间），换用不同规格灯泡多次测量，结论是串联电路中电流处处相等。' },
   { id: 'p73', sub: 'phy', grade: '初中', ch: '电阻', type: 'exp', q: '要研究影响导体电阻大小的因素，应怎样设计实验？', keys: [['控制变量'], ['长度'], ['横截面积', '粗细'], ['材料']], need: 3, exp: '用控制变量法：同材料同粗细改变长度、同材料同长度改变横截面积、同粗细同长度换材料，分别比较电流（或电阻）大小，结论是 R 与长度成正比、与横截面积成反比，并与材料、温度有关。' },
-  { id: 'p74', sub: 'phy', grade: '初中', ch: '额定功率', type: 'exp', q: '怎样测量小灯泡的额定功率？写出主要步骤与计算公式。', keys: [['额定电压', '2.5'], ['电流表', '读'], ['P=UI', 'UI', '相乘', '乘积']], need: 3, exp: '按电路图连接（滑动变阻器一上一下、电流表串联、电压表并联在灯两端），调节滑片使电压表示数等于额定电压，读出此时电流表的示数 I，用 P = UI 算出额定功率。' }
+  { id: 'p74', sub: 'phy', grade: '初中', ch: '额定功率', type: 'exp', q: '怎样测量小灯泡的额定功率？写出主要步骤与计算公式。', keys: [['额定电压', '2.5'], ['电流表', '读'], ['P=UI', 'UI', '相乘', '乘积']], need: 3, exp: '按电路图连接（滑动变阻器一上一下、电流表串联、电压表并联在灯两端），调节滑片使电压表示数等于额定电压，读出此时电流表的示数 I，用 P = UI 算出额定功率。' },
+
+  /* ---------- v5.84 新增：力学（12 题，配合力学实验台与力学闯关） ---------- */
+  { id: 'm1', sub: 'mech', grade: '初中', ch: '力与重力', type: 'choice', q: '力的三要素是指', opts: ['大小、方向、作用点', '大小、方向、速度', '质量、方向、作用点', '大小、时间、作用点'], a: 0, exp: '力的大小、方向、作用点都会影响力的作用效果，合称力的三要素。' },
+  { id: 'm2', sub: 'mech', grade: '初中', ch: '力与重力', type: 'judge', q: '质量 1 kg 的物体受到的重力约为 10 N。', a: true, exp: 'G = mg，取 g = 10 N/kg，1 kg 的物体重力约 10 N（精确值 9.8 N）。' },
+  { id: 'm3', sub: 'mech', grade: '初中', ch: '弹力与弹簧测力计', type: 'choice', q: '弹簧测力计的工作原理是', opts: ['弹簧的伸长量与所受拉力成正比', '弹簧的长度与拉力成正比', '弹簧的质量与拉力成正比', '弹簧的粗细与拉力成正比'], a: 0, exp: '在弹性限度内，弹簧的伸长量 Δx 与所受拉力 F 成正比（胡克定律），所以刻度是均匀的。注意是“伸长量”不是“总长度”。' },
+  { id: 'm4', sub: 'mech', grade: '初中', ch: '弹力与弹簧测力计', type: 'judge', q: '使用弹簧测力计前要先检查指针是否指零，并注意不能超过量程。', a: true, exp: '不调零会使读数偏大或偏小；超过量程会损坏弹簧，导致测力计失准。' },
+  { id: 'm5', sub: 'mech', grade: '初中', ch: '杠杆', type: 'choice', q: '杠杆平衡的条件是', opts: ['F₁L₁ = F₂L₂', 'F₁ = F₂', 'L₁ = L₂', 'F₁/L₁ = F₂/L₂'], a: 0, exp: '动力×动力臂 = 阻力×阻力臂，即 F₁L₁ = F₂L₂；力臂是支点到力的作用线的距离，不是到作用点的距离。' },
+  { id: 'm6', sub: 'mech', grade: '初中', ch: '杠杆', type: 'judge', q: '动力臂大于阻力臂的杠杆是省力杠杆，但要多移动距离。', a: true, exp: '省力杠杆 F₁ < F₂，根据功的原理不省功，动力作用点移动的距离更大，如撬棒、开瓶器。' },
+  { id: 'm7', sub: 'mech', grade: '初中', ch: '滑轮', type: 'choice', q: '定滑轮的主要作用是', opts: ['改变力的方向，但不省力', '省一半力', '既省力又改变方向', '省距离'], a: 0, exp: '定滑轮实质是等臂杠杆，拉力等于物重（不计摩擦），只能改变力的方向，方便把重物提上去。' },
+  { id: 'm8', sub: 'mech', grade: '初中', ch: '滑轮', type: 'choice', q: '用动滑轮提升重物（不计滑轮重和摩擦），拉力约为物重的', opts: ['1/2', '1/3', '1 倍', '2 倍'], a: 0, exp: '动滑轮由 2 段绳承担物重，F = G/2；但绳端移动距离是物体上升高度的 2 倍。' },
+  { id: 'm9', sub: 'mech', grade: '初中', ch: '浮力', type: 'choice', q: '阿基米德原理表明，浸在液体中的物体受到的浮力等于', opts: ['它排开的液体所受的重力', '它自身的重力', '它排开液体的体积', '液体的总重力'], a: 0, exp: 'F浮 = G排 = ρ液 g V排；浮力大小只与液体密度和排开液体体积有关，与物体本身密度、浸没深度无关。' },
+  { id: 'm10', sub: 'mech', grade: '初中', ch: '浮力', type: 'judge', q: '物体完全浸没后继续下沉，它受到的浮力会不断变大。', a: false, exp: '完全浸没后 V排 不再变化，浮力保持不变；下沉是因为重力大于浮力，不是浮力在变小。' },
+  { id: 'm11', sub: 'mech', grade: '初中', ch: '摩擦力', type: 'choice', q: '用弹簧测力计水平匀速拉动木块时，测力计示数等于', opts: ['木块受到的滑动摩擦力', '木块的重力', '木块对地面的压力', '木块的惯性'], a: 0, exp: '匀速直线运动时木块受力平衡，水平方向拉力与滑动摩擦力大小相等、方向相反，所以示数就等于摩擦力。' },
+  { id: 'm12', sub: 'mech', grade: '初中', ch: '摩擦力', type: 'judge', q: '滑动摩擦力的大小与接触面积的大小有关。', a: false, exp: '滑动摩擦力只与压力大小和接触面的粗糙程度有关，与接触面积无关（这是控制变量法常考的易错点）。' }
 ];
 
 /* ---------- 配平题并入题库（v5.70）：balance.js 的 24 道方程式配平，按系数向量判分 ---------- */
@@ -15374,8 +16166,7 @@ const QUESTS = {
   ],
   phy: [
     {
-      id: 'p1', name: '电流和电路', icon: '🔌',
-      desc: '串、并联的电流规律，再加上双掷开关的实际接法。',
+      id: 'p1', name: '电流和电路', icon: '🔌',      desc: '串、并联的电流规律，再加上双掷开关的实际接法。',
       exps: ['串联电路电流规律', '并联电路电流规律', '用双掷开关控制两条支路'],
       quiz: ['电流', '串联电路', '并联电路', '电荷'], tip: '串联处处相等、并联干路等于各支路之和——先看数据表再下结论。'
     },
@@ -15402,6 +16193,29 @@ const QUESTS = {
       desc: '电磁铁的磁性强弱，以及电动机的转向与转速。',
       exps: ['电磁铁的磁性强弱', '电动机的转速与反转'],
       quiz: ['电磁铁', '电动机', '磁场'], tip: '改变电流方向或对调磁极，电动机反转；改变电流大小只改转速。'
+    }
+  ],
+  mech: [
+    {
+      id: 'm1', name: '力与重力', icon: '⚖️',
+      desc: '先调零再测重，再看弹簧伸长与拉力成正比。',
+      exps: ['用弹簧测力计测重力', '弹簧伸长与拉力的关系'],
+      quiz: ['力与重力', '弹力与弹簧测力计'],
+      tip: '示数等于重力要满足两个条件：测力计调过零、物体静止悬挂。不调零读数会偏大 0.2 N。'
+    },
+    {
+      id: 'm2', name: '简单机械', icon: '🪝',
+      desc: '杠杆看力臂，定滑轮改方向，动滑轮省一半力。',
+      exps: ['杠杆平衡条件：F₁L₁ = F₂L₂', '定滑轮不省力但改变方向', '动滑轮省一半力'],
+      quiz: ['杠杆', '滑轮'],
+      tip: '杠杆算的是“力×力臂”，力臂是支点到力的作用线的距离；滑轮看有几段绳承重。'
+    },
+    {
+      id: 'm3', name: '浮力与摩擦力', icon: '💧',
+      desc: '称重法测浮力、液体密度对浮力的影响，以及摩擦力与压力、粗糙程度的关系。',
+      exps: ['称重法测浮力', '浮力与液体密度有关', '摩擦力与压力有关', '摩擦力与接触面粗糙程度'],
+      quiz: ['浮力', '摩擦力'],
+      tip: '称重法：F浮 = G − F示。摩擦力必须在“匀速直线”拉动时读数才等于摩擦力。'
     }
   ]
 };
@@ -15565,7 +16379,7 @@ function qsRender() {
   const body = $('#qs-body');
   if (!body) return;
   body.innerHTML = '<div class="qs-wrap">' +
-    '<div class="qs-hero"><div class="qs-hero-t"><b>' + (sub === 'chem' ? '化学' : '物理电学') + '知识路径</b>' +
+    '<div class="qs-hero"><div class="qs-hero-t"><b>' + (SUB_CN[sub] || '化学') + '知识路径</b>' +
       '<span>做完全部实验 + 练习全对 = 通关，通关才解锁下一关</span></div>' +
       '<div class="qs-hero-bar"><i style="width:' + Math.round((pg.cleared / pg.total) * 100) + '%"></i></div></div>' +
     list.map((q, i) => qsCardHTML(sub, q, i)).join('') +
@@ -15574,11 +16388,13 @@ function qsRender() {
   qsSync();
 }
 
-/* 顶栏按钮上的通关数（两个学科都刷新，切视图时不至于数字过期） */
+const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学' };
+
+/* 顶栏按钮上的通关数（各学科都刷新，切视图时不至于数字过期） */
 function qsSync() {
-  ['chem', 'phy'].forEach(sub => {
+  Object.keys(QUESTS || {}).forEach(sub => {
     const pg = qsProgress(sub);
-    const btn = document.getElementById(sub === 'chem' ? 'chem-quest' : 'phy-quest');
+    const btn = document.getElementById(sub + '-quest');
     if (!btn) return;
     btn.innerHTML = '<i>🏅</i>闯关 ' + pg.cleared + '/' + pg.total;
   });
@@ -15709,6 +16525,7 @@ function initQuest() {
 
 
 
+
 const RP = { view: 'chem', html: '' };
 
 /* 物理元件类型 → 中文名（与 phy/core.js 的 PART 表同名） */
@@ -15757,12 +16574,26 @@ function rpData() {
     return cn + (sp ? '（' + sp + '）' : '');
   });
   const rows = (DT.rows || []).map(r => ({ U: r.U, I: r.I, P: r.P }));
+  /* 力学：器材 = 当前装置与参数，数据 = M.rows（含参数摘要与读数摘要） */
+  const md = MECH[M.model] || null;
+  const mechItems = md ? [(md.name || M.model) + '（' + (md.tag || '力学') + '）'].concat(
+    (md.params || []).map(p => p.label + ' ' + fmt(M.p[p.k], p.step && p.step < 1 ? 2 : 0) + (p.unit ? ' ' + p.unit : ''))
+  ) : [];
+  const mechRows = (M.rows || []).slice(-30).map((r, i) => {
+    let ps = '', rs = '';
+    if (r.model === 'hook') { ps = 'm = ' + r.m + ' kg'; rs = 'G = ' + fmt(r.G) + ' N，x = ' + fmt(r.x) + ' cm，示数 = ' + fmt(r.F) + ' N'; }
+    else if (r.model === 'lever') { ps = r.n1 + ' 个 × ' + r.l1 + ' 格 ／ ' + r.n2 + ' 个 × ' + r.l2 + ' 格'; rs = 'F₁L₁ = ' + fmt(r.t1) + '，F₂L₂ = ' + fmt(r.t2) + '，' + (r.bal ? '平衡' : '不平衡'); }
+    else if (r.model === 'pulley') { ps = 'm = ' + r.m + ' kg，n = ' + r.n + ' 段'; rs = 'G = ' + fmt(r.G) + ' N，F = ' + fmt(r.F) + ' N'; }
+    else if (r.model === 'buoy') { ps = 'm = ' + r.m + ' kg，ρ = ' + r.rho + ' g/cm³，浸入 ' + r.sub + '%'; rs = 'G = ' + fmt(r.G) + ' N，F浮 = ' + fmt(r.Ff) + ' N，示数 = ' + fmt(r.F) + ' N'; }
+    else { ps = 'm = ' + r.m + ' kg，μ = ' + r.mu; rs = 'N = ' + fmt(r.N) + ' N，f = ' + fmt(r.f) + ' N，示数 = ' + fmt(r.F) + ' N'; }
+    return { i: i + 1, name: r.name, ps, rs };
+  });
   const res = P.res || {};
   const log = (C.log || []).slice(-24).map(x => ({ t: x.t, txt: noTag(x.txt), eq: noTag(x.eq || '') }));
   const now = new Date();
   const stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') +
     ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  return { def, view, name, tag: def ? def.tag : '自由探究', steps, step, done: steps.length ? step >= steps.length : false, score, chemItems, phyItems, rows, res, log, stamp };
+  return { def, view, name, tag: def ? def.tag : '自由探究', steps, step, done: steps.length ? step >= steps.length : false, score, chemItems, phyItems, mechItems, mechRows, rows, res, log, stamp };
 }
 
 /* 自动生成结论句 */
@@ -15771,7 +16602,14 @@ function autoConclusion(d) {
   if (d.done) out.push('本实验全部 ' + d.steps.length + ' 个步骤已完成，得分 ' + d.score + ' 分' + (d.score >= 100 ? '（无错误操作）' : '（有错误操作被扣分）') + '。');
   else if (d.steps.length) out.push('本实验完成 ' + d.step + '/' + d.steps.length + ' 步，尚未做完全部步骤，数据仅供参考。');
   else out.push('自由探究模式，未绑定教材实验步骤。');
-  if (d.view === 'phy') {
+  if (d.view === 'mech') {
+    if (d.mechItems.length) out.push('实验装置：' + d.mechItems.join('，') + '。');
+    if (d.mechRows.length) {
+      const last = d.mechRows[d.mechRows.length - 1];
+      out.push('力学数据共记录 ' + d.mechRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
+    } else out.push('还没有力学数据（在右侧点「记录」按钮）。');
+    out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数。');
+  } else if (d.view === 'phy') {
     if (d.rows.length) {
       const last = d.rows[d.rows.length - 1];
       out.push('数据表共记录 ' + d.rows.length + ' 组，末组 U = ' + fmt(last.U) + ' V、I = ' + fmt(last.I, 3) + ' A、P = ' + fmt(last.P) + ' W。');
@@ -15790,8 +16628,14 @@ function bodyHTML(d) {
     '<tr><td>' + (i + 1) + '</td><td>' + rpEsc(noTag(s.t)) + '</td><td class="' + (i < d.step ? 'ok' : (i === d.step ? 'cur' : '')) + '">' +
       (i < d.step ? '已完成' : (i === d.step ? '进行中' : '未开始')) + '</td></tr>').join('')
     : '<tr><td colspan="3">无（自由探究）</td></tr>';
-  const items = d.view === 'chem' ? d.chemItems : d.phyItems;
-  const dataHTML = d.view === 'phy'
+  const items = d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.phyItems;
+  const dataHTML = d.view === 'mech'
+    ? (d.mechRows.length
+      ? '<table class="rp-t"><thead><tr><th>序号</th><th>实验</th><th>参数</th><th>读数</th></tr></thead><tbody>' +
+        d.mechRows.map(r => '<tr><td>' + r.i + '</td><td>' + rpEsc(r.name) + '</td><td>' + rpEsc(r.ps) + '</td><td>' + rpEsc(r.rs) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="rp-mute">还没有力学数据。</p>')
+    : d.view === 'phy'
     ? (d.rows.length
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>电压 U/V</th><th>电流 I/A</th><th>功率 P/W</th></tr></thead><tbody>' +
         d.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + fmt(r.U) + '</td><td>' + fmt(r.I, 3) + '</td><td>' + fmt(r.P) + '</td></tr>').join('') +
@@ -15808,13 +16652,13 @@ function bodyHTML(d) {
 
   return '<div class="rp-doc">' +
     '<div class="rp-hd"><h2>物化实验室 · 实验报告</h2>' +
-      '<div class="rp-sub">' + rpEsc(d.name) + '　|　' + (d.view === 'chem' ? '化学' : '物理电学') + '　|　' + rpEsc(d.tag) + '　|　' + rpEsc(d.stamp) + '</div></div>' +
+      '<div class="rp-sub">' + rpEsc(d.name) + '　|　' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + '　|　' + rpEsc(d.tag) + '　|　' + rpEsc(d.stamp) + '</div></div>' +
     '<h3>一、实验目的</h3><p>' + rpEsc(noTag(d.def ? d.def.desc : '自由探究：自己取用器材，观察并记录现象。')) + '</p>' +
-    '<h3>二、实验器材（' + items.length + ' 件）</h3>' +
+    '<h3>二、' + (d.view === 'mech' ? '实验装置与参数' : '实验器材') + '（' + items.length + ' 项）</h3>' +
       (items.length ? '<p>' + items.map(rpEsc).join('、') + '</p>' : '<p class="rp-mute">台面上还没有器材。</p>') +
     '<h3>三、实验步骤与完成情况（' + d.step + '/' + d.steps.length + '）</h3>' +
       '<table class="rp-t"><thead><tr><th>步骤</th><th>操作要求</th><th>状态</th></tr></thead><tbody>' + stepRows + '</tbody></table>' +
-    '<h3>四、' + (d.view === 'phy' ? '数据记录' : '现象记录') + '</h3>' + dataHTML +
+    '<h3>四、' + (d.view === 'chem' ? '现象记录' : '数据记录') + '</h3>' + dataHTML +
     '<h3>五、结论与反思</h3><ul>' + autoConclusion(d).map(s => '<li>' + rpEsc(s) + '</li>').join('') +
       '<li class="rp-write">（学生填写：本实验说明了什么规律？哪一步最容易出错？）</li></ul>' +
     '<div class="rp-ft">由「物化实验室」自动生成 · 数据来自本机实验台状态 · 可打印存档</div>' +
@@ -15827,7 +16671,7 @@ function rpRender() {
   const body = $('#rp-body');
   if (body) body.innerHTML = RP.html;
   const tag = $('#rp-name');
-  if (tag) tag.textContent = d.name + ' · ' + (d.view === 'chem' ? '化学' : '物理') + (d.steps.length ? ' · ' + d.step + '/' + d.steps.length + ' 步' : '');
+  if (tag) tag.textContent = d.name + ' · ' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + (d.steps.length ? ' · ' + d.step + '/' + d.steps.length + ' 步' : '');
 }
 
 function rpOpen(view) {
@@ -15881,21 +16725,26 @@ function rpMarkdown() {
   const L = [];
   L.push('# 实验报告 · ' + d.name);
   L.push('');
-  L.push('- 学科：' + (d.view === 'chem' ? '化学' : '物理电学') + '　章节：' + d.tag + '　时间：' + d.stamp);
+  L.push('- 学科：' + (d.view === 'chem' ? '化学' : d.view === 'mech' ? '物理力学' : '物理电学') + '　章节：' + d.tag + '　时间：' + d.stamp);
   if (d.steps.length) L.push('- 步骤完成：' + d.step + '/' + d.steps.length + '　得分：' + d.score);
   L.push('');
   L.push('## 一、实验目的');
   L.push(noTag(d.def ? d.def.desc : '自由探究'));
   L.push('');
-  L.push('## 二、实验器材');
-  L.push((d.view === 'chem' ? d.chemItems : d.phyItems).join('、') || '（空）');
+  L.push('## 二、' + (d.view === 'mech' ? '实验装置与参数' : '实验器材'));
+  L.push((d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.phyItems).join('、') || '（空）');
   L.push('');
   L.push('## 三、步骤与完成情况');
   if (d.steps.length) d.steps.forEach((s, i) => L.push((i + 1) + '. ' + noTag(s.t) + '　【' + (i < d.step ? '已完成' : (i === d.step ? '进行中' : '未开始')) + '】'));
   else L.push('（自由探究，无固定步骤）');
   L.push('');
-  L.push('## 四、' + (d.view === 'phy' ? '数据记录' : '现象记录'));
-  if (d.view === 'phy') {
+  L.push('## 四、' + (d.view === 'chem' ? '现象记录' : '数据记录'));
+  if (d.view === 'mech') {
+    if (d.mechRows.length) {
+      L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');
+      d.mechRows.forEach(r => L.push('| ' + r.i + ' | ' + r.name + ' | ' + r.ps + ' | ' + r.rs + ' |'));
+    } else L.push('（还没有力学数据）');
+  } else if (d.view === 'phy') {
     if (d.rows.length) { L.push('| 序号 | U/V | I/A | P/W |'); L.push('| --- | --- | --- | --- |'); d.rows.forEach((r, i) => L.push('| ' + (i + 1) + ' | ' + fmt(r.U) + ' | ' + fmt(r.I, 3) + ' | ' + fmt(r.P) + ' |')); }
     else L.push('（数据表为空）');
   } else {
@@ -17750,6 +18599,8 @@ const P3 = { cam: p3cam, hand: p3hand, stat: p3stat };
 
 
 
+
+
 /* ---------------- 视图切换 ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.tab').forEach(x => x.classList.toggle('active', x === t));
@@ -17757,6 +18608,7 @@ $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
   $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
   if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
+  else if (v === 'mech') { mechRender(); }
   else { renderChem(); renderInspector(); }
 }));
 
@@ -17810,8 +18662,14 @@ $('#chem-help').addEventListener('click', () => { $('#kb-modal').classList.add('
 /* v5.83 知识闯关 / 实验报告入口 */
 $('#chem-quest').addEventListener('click', () => qsOpen('chem'));
 $('#phy-quest').addEventListener('click', () => qsOpen('phy'));
+$('#mech-quest').addEventListener('click', () => qsOpen('mech'));
 $('#chem-report').addEventListener('click', () => rpOpen('chem'));
 $('#phy-report').addEventListener('click', () => rpOpen('phy'));
+$('#mech-report').addEventListener('click', () => rpOpen('mech'));
+/* 力学实验台入口 */
+$('#mech-exps').addEventListener('click', () => openDrawer('mech'));
+$('#mech-reset').addEventListener('click', () => { mechReset(mechCurrent()); toast('力学台已重置'); });
+$('#mech-table').addEventListener('click', () => { const el = $('#mch-dtable'); if (el) el.classList.toggle('on'); });
 $('#kb-close').addEventListener('click', () => $('#kb-modal').classList.remove('on'));
 $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') $('#kb-modal').classList.remove('on'); });
 Array.prototype.forEach.call($('#kb-tabs').children, b =>
@@ -17838,6 +18696,7 @@ renderInspector();
 renderLog();
 buildPhyUI();
 bindPhyStage();
+buildMechUI();
 bindQuiz();
 bindBalance();
 Array.prototype.forEach.call(document.querySelectorAll('[data-open="quiz"]'), b => b.addEventListener('click', () => qzOpen()));
@@ -17899,8 +18758,8 @@ if (window.innerWidth <= 560) {
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-143832',
-  state: { C, P, DT, EXP, TB, CONSOLE },
+  version: 'v20261227-152239',
+  state: { C, P, DT, EXP, TB, CONSOLE, M },
   catalog: EXPS,
   api: {
     addItem, addReagent, balanceReading, benchMass, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, platesOf, galvanicSetup, galvanize, galvanicStop, galvanicEmf, waterEly, waterElyStop, waterGasTest, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
@@ -17915,7 +18774,8 @@ window.NB = {
   QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
   clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,
   BAL, BALQ, balOpen, balClose, balDoCheck, balAnswer, balHint, balNext, balPrev, balJump, balCheck, balFormula, balGcd,
-  QUESTS, QS, qsOpen, qsClose, qsRender, qsProgress, qsState, qsCleared, qsOnDone, qsDraw,
+  QUESTS, QS, qsOpen, qsClose, qsRender, qsProgress, qsState, qsCleared, qsOnDone, qsDraw, openDrawer,
+  M, MECH, mechCalc, mechSet, mechParam, mechRecord, mechClearRows, mechCSV, mechReset, mechRender, mechPick, mechStatus, mechCurrent, mechAct, buildMechUI, EXPS, EXP, expTick,
   RP, rpOpen, rpClose, rpRender, rpExport, rpCopy, rpMarkdown, rpData,
   docTitleGet, docTitleSet,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,

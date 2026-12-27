@@ -64,8 +64,7 @@ export const QUESTS = {
   ],
   phy: [
     {
-      id: 'p1', name: '电流和电路', icon: '🔌',
-      desc: '串、并联的电流规律，再加上双掷开关的实际接法。',
+      id: 'p1', name: '电流和电路', icon: '🔌',      desc: '串、并联的电流规律，再加上双掷开关的实际接法。',
       exps: ['串联电路电流规律', '并联电路电流规律', '用双掷开关控制两条支路'],
       quiz: ['电流', '串联电路', '并联电路', '电荷'], tip: '串联处处相等、并联干路等于各支路之和——先看数据表再下结论。'
     },
@@ -92,6 +91,29 @@ export const QUESTS = {
       desc: '电磁铁的磁性强弱，以及电动机的转向与转速。',
       exps: ['电磁铁的磁性强弱', '电动机的转速与反转'],
       quiz: ['电磁铁', '电动机', '磁场'], tip: '改变电流方向或对调磁极，电动机反转；改变电流大小只改转速。'
+    }
+  ],
+  mech: [
+    {
+      id: 'm1', name: '力与重力', icon: '⚖️',
+      desc: '先调零再测重，再看弹簧伸长与拉力成正比。',
+      exps: ['用弹簧测力计测重力', '弹簧伸长与拉力的关系'],
+      quiz: ['力与重力', '弹力与弹簧测力计'],
+      tip: '示数等于重力要满足两个条件：测力计调过零、物体静止悬挂。不调零读数会偏大 0.2 N。'
+    },
+    {
+      id: 'm2', name: '简单机械', icon: '🪝',
+      desc: '杠杆看力臂，定滑轮改方向，动滑轮省一半力。',
+      exps: ['杠杆平衡条件：F₁L₁ = F₂L₂', '定滑轮不省力但改变方向', '动滑轮省一半力'],
+      quiz: ['杠杆', '滑轮'],
+      tip: '杠杆算的是“力×力臂”，力臂是支点到力的作用线的距离；滑轮看有几段绳承重。'
+    },
+    {
+      id: 'm3', name: '浮力与摩擦力', icon: '💧',
+      desc: '称重法测浮力、液体密度对浮力的影响，以及摩擦力与压力、粗糙程度的关系。',
+      exps: ['称重法测浮力', '浮力与液体密度有关', '摩擦力与压力有关', '摩擦力与接触面粗糙程度'],
+      quiz: ['浮力', '摩擦力'],
+      tip: '称重法：F浮 = G − F示。摩擦力必须在“匀速直线”拉动时读数才等于摩擦力。'
     }
   ]
 };
@@ -255,7 +277,7 @@ export function qsRender() {
   const body = $('#qs-body');
   if (!body) return;
   body.innerHTML = '<div class="qs-wrap">' +
-    '<div class="qs-hero"><div class="qs-hero-t"><b>' + (sub === 'chem' ? '化学' : '物理电学') + '知识路径</b>' +
+    '<div class="qs-hero"><div class="qs-hero-t"><b>' + (SUB_CN[sub] || '化学') + '知识路径</b>' +
       '<span>做完全部实验 + 练习全对 = 通关，通关才解锁下一关</span></div>' +
       '<div class="qs-hero-bar"><i style="width:' + Math.round((pg.cleared / pg.total) * 100) + '%"></i></div></div>' +
     list.map((q, i) => qsCardHTML(sub, q, i)).join('') +
@@ -264,11 +286,13 @@ export function qsRender() {
   qsSync();
 }
 
-/* 顶栏按钮上的通关数（两个学科都刷新，切视图时不至于数字过期） */
+const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学' };
+
+/* 顶栏按钮上的通关数（各学科都刷新，切视图时不至于数字过期） */
 function qsSync() {
-  ['chem', 'phy'].forEach(sub => {
+  Object.keys(QUESTS || {}).forEach(sub => {
     const pg = qsProgress(sub);
-    const btn = document.getElementById(sub === 'chem' ? 'chem-quest' : 'phy-quest');
+    const btn = document.getElementById(sub + '-quest');
     if (!btn) return;
     btn.innerHTML = '<i>🏅</i>闯关 ' + pg.cleared + '/' + pg.total;
   });
