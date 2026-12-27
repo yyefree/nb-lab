@@ -1257,6 +1257,91 @@ const EXPS = {
         { t:'加热到约 35 ℃ 以上，再记录一组', c:()=>KIN.runs.length>=2 && KIN.runs.some(r=>r.temp>=33) },
         { t:'继续加热到约 45 ℃ 以上，记录第三组', c:()=>KIN.runs.length>=3 && KIN.runs.some(r=>r.temp>=43) },
         { t:'读出 ln k–1/T 拟合得到的活化能 Ea', c:()=>!!KIN.fitEa }
+      ]},
+    { name:'铁钉与稀盐酸：冒气泡，溶液变浅绿色', tag:'九年级下 · 金属和金属材料',
+      desc:'把铁钉放进稀盐酸里：铁钉表面不断冒气泡（氢气），铁逐渐溶解，无色溶液慢慢变成浅绿色（Fe²⁺ 的颜色）。这就是金属与酸发生置换反应的典型现象。',
+      build(){
+        const t = addItem('tube');
+        t.x = 230;
+        addReagent(t, 'hcl'); addReagent(t, 'hcl'); addReagent(t, 'hcl');
+        addReagent(t, 'fe', 1);
+        renderChem();
+        setStatus('铁钉浸在稀盐酸里：观察铁钉表面气泡与溶液颜色变化');
+      },
+      warns:[
+        { m:'产生的氢气可燃，做这个实验时管口<b>不能靠近火焰</b>，点燃前必须验纯', w:()=>false },
+        { m:'置换反应生成的是 <b>FeCl₂</b>（+2 价，浅绿色），不是黄色的 FeCl₃', w:()=>false }
+      ],
+      steps:[
+        { t:'取一支试管，加入稀盐酸', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'hcl')) },
+        { t:'放入铁钉，铁钉表面开始冒气泡', c:()=>anyV(v=>everHad(v,'fe') && v.gas) },
+        { t:'观察溶液由无色变为浅绿色（FeCl₂）', c:()=>anyV(v=>(v.solutes.fecl2||0) > 0.02) }
+      ]},
+    { name:'碳酸钠与稀盐酸：气体通入石灰水（检验碳酸根）', tag:'九年级下 · 盐 化学肥料',
+      desc:'碳酸钠（纯碱）与稀盐酸反应放出二氧化碳，把气体经导管通入澄清石灰水，石灰水变浑浊 —— 这是检验碳酸盐（CO₃²⁻）的标准方法。',
+      build(){
+        const f = addItem('flask'); f.x = 230;
+        addReagent(f, 'na2co3');
+        addReagent(f, 'hcl');
+        const g = addItem('gasjar'); g.x = 470;
+        addReagent(g, 'caoh2');
+        const st = addItem('stopper'); st.host = f.id;
+        const h = addItem('hose'); h.a = f.id; h.b = g.id;
+        renderChem();
+        setStatus('锥形瓶产气 → 导管 → 石灰水，观察是否变浑浊以判断是否含 CO₃²⁻');
+      },
+      warns:[
+        { m:'不能用稀硫酸：生成的 CaSO₄ 微溶，会盖在大理石表面阻止反应', w:()=>anyV(v=>has(v,'caco3') && has(v,'h2so4')) },
+        { m:'检验 CO₃²⁻ 用「稀盐酸 + 澄清石灰水」，气体必须通入石灰水才看得到现象', w:()=>false }
+      ],
+      steps:[
+        { t:'取锥形瓶，加入碳酸钠', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'na2co3')) },
+        { t:'加入稀盐酸，冒出大量气泡', c:()=>anyV(v=>everHad(v,'hcl') && v.gas) },
+        { t:'塞紧橡皮塞、接上导管，把气体导入石灰水', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) },
+        { t:'石灰水变浑浊，证明原物质含 CO₃²⁻', c:()=>anyV(v=>v.precip && (v.precip.caco3p||0) > 0) }
+      ]},
+    { name:'稀盐酸除铁锈：红棕色溶解，溶液变黄', tag:'九年级下 · 酸和碱',
+      desc:'生锈的铁器（铁锈主要成分 Fe₂O₃）放进稀盐酸里：红棕色铁锈逐渐溶解，溶液变成黄色（Fe³⁺ 的颜色）。工业上酸洗除锈就是这个原理；酸不能过量，否则会继续腐蚀铁本身。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        /* 铁锈 s:0（不是可倒的固体药品），直接写在 solids 里，才能画出红棕色粉末 */
+        b.solids = { fe2o3: 3 };
+        /* 液体一次只倒 20 mL，倒 4 次共 80 mL，画面里才看得出"黄了的溶液" */
+        addReagent(b, 'hcl'); addReagent(b, 'hcl'); addReagent(b, 'hcl'); addReagent(b, 'hcl');
+        renderChem();
+        setStatus('烧杯里是生锈的铁件，倒入稀盐酸，观察铁锈是否溶解、溶液颜色如何变化');
+      },
+      warns:[
+        { m:'酸洗除锈后要立刻取出铁件、洗净残酸，否则铁本身会被继续腐蚀', w:()=>false },
+        { m:'铁锈溶解后溶液变<b>黄色</b>（Fe³⁺）；若看到<b>浅绿色</b>，说明酸已经过量、冲铁本身去了', w:()=>anyV(v=>everHad(v,'fe') && (v.gas||false)) }
+      ],
+      steps:[
+        /* 铁锈 s:0，不走 addReagent（不进 v.order），反应又会把它吃光 —— 所以三步判据都要能"看到残留或产物" */
+        { t:'取烧杯，放入生锈的铁件（红棕色铁锈）', c:()=>anyV(v=>v.kind==='beaker' && (everHad(v,'fe2o3') || (v.solids.fe2o3||0) > 0.05 || (v.solutes.fecl3||0) > 0)) },
+        { t:'倒入稀盐酸，观察到铁锈逐渐溶解', c:()=>anyV(v=>everHad(v,'hcl') && (v.solids.fe2o3||0) < 0.05) },
+        { t:'溶液变成黄色（Fe³⁺），铁锈被除去', c:()=>anyV(v=>(v.solutes.fecl3||0) > 0.02) }
+      ]},
+    { name:'锌粒与稀硫酸：制取氢气', tag:'九年级下 · 金属和金属材料',
+      desc:'锌粒与稀硫酸反应放出氢气：锌粒表面产生气泡并逐渐溶解。实验室常用这套反应制取氢气，收集后必须先验纯再点燃（氢气与空气混合遇火会爆炸）。',
+      build(){
+        const f = addItem('flask'); f.x = 230;
+        addReagent(f, 'zn', 2);
+        addReagent(f, 'h2so4');
+        const st = addItem('stopper'); st.host = f.id;
+        const g = addItem('gasjar'); g.x = 470;
+        const h = addItem('hose'); h.a = f.id; h.b = g.id;
+        renderChem();
+        setStatus('锌粒浸在稀硫酸中产气：气泡从锌粒表面冒出，经导管进入集气瓶');
+      },
+      warns:[
+        { m:'氢气<b>验纯</b>后才能点燃：先收集一小试管、移近火焰，听到轻轻的「噗」声才是纯的', w:()=>false },
+        { m:'用锌而不用的镁：镁反应太快不好控制，铁又太慢', w:()=>false }
+      ],
+      steps:[
+        { t:'取锥形瓶，加入锌粒', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'zn')) },
+        { t:'加入稀硫酸，锌粒表面冒气泡', c:()=>anyV(v=>everHad(v,'h2so4') && v.gas) },
+        { t:'接上橡皮塞与导管，把氢气导入集气瓶收集', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) && anyV(v=>v.kind==='gasjar') },
+        { t:'收集满后验纯，再点燃（淡蓝色火焰）', c:()=>anyV(v=>v.kind==='gasjar' && v.gas && v.gasType==='h2') || anyV(v=>v.burning && v.burnTint==='blue') }
       ]}
   ],
   phy: [

@@ -8,6 +8,8 @@ const SP = {
   caoh2:    { n: '澄清石灰水',   f: 'Ca(OH)₂',  c: null,      g: '液体' },
   cuso4:    { n: '硫酸铜溶液',   f: 'CuSO₄',    c: '#3f8fd0', g: '液体' },
   fecl3:    { n: '氯化铁溶液',   f: 'FeCl₃',    c: '#b98b3e', g: '液体' },
+  /* 氯化亚铁溶液：铁与稀盐酸/稀硫酸置换生成，Fe²⁺ 呈浅绿色（与 Fe³⁺ 的黄色区分开） */
+  fecl2:    { n: '氯化亚铁溶液', f: 'FeCl₂',    c: '#7ab596', hidden: 1, g: '液体' },
   na2co3:   { n: '碳酸钠溶液',   f: 'Na₂CO₃',   c: null,      g: '液体' },
   agno3:    { n: '硝酸银溶液',   f: 'AgNO₃',    c: null,      g: '液体' },
   h2o2:     { n: '过氧化氢溶液', f: 'H₂O₂',     c: null,      g: '液体' },
@@ -93,8 +95,10 @@ const RULES = [
   { a: 'caco3', b: 'hcl',    gas: 1, solid: 1, eq: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑', tx: '固体表面剧烈冒出气泡，大理石逐渐溶解变小' },
   { a: 'zn',    b: 'hcl',    gas: 1, solid: 1, eq: 'Zn + 2HCl → ZnCl₂ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
   { a: 'zn',    b: 'h2so4',  gas: 1, solid: 1, eq: 'Zn + H₂SO₄ → ZnSO₄ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
-  { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
+  { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, mk: 'fecl2', eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
   { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
+  /* 除铁锈：铁锈（Fe₂O₃·xH₂O）与稀盐酸反应，溶液因 Fe³⁺ 变黄 —— 工业上酸洗除锈的依据 */
+  { a: 'fe2o3', b: 'hcl',    solid: 1, mk: 'fecl3', eq: 'Fe₂O₃ + 6HCl → 2FeCl₃ + 3H₂O', tx: '红棕色的铁锈逐渐溶解消失，溶液变成<b>黄色</b>（Fe³⁺ 的颜色）——这就是用稀盐酸除铁锈' },
   /* 木炭还原氧化铜：高温下碳夺走氧化铜里的氧，黑色粉末变红、生成的气体使石灰水变浑浊 */
   { a: 'carbon', b: 'cuo',   need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'cu', eq: 'C + 2CuO —高温→ 2Cu + CO₂↑', tx: '黑色粉末中逐渐出现<b>红色的铜</b>，生成的气体使澄清石灰水变浑浊' },
   { a: 'co',     b: 'fe2o3', need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'fepow', eq: '3CO + Fe₂O₃ —高温→ 2Fe + 3CO₂', tx: '红棕色粉末逐渐变成<b>黑色</b>，生成的气体使澄清石灰水变浑浊——一氧化碳夺走了氧化铁里的氧，表现出<b>还原性</b>' },

@@ -555,7 +555,9 @@ function liquidStyleRaw(v) {
   }
   if (has(v, 'fecl3')) return { fill: '#c08a3a', alpha: .68, note: '黄色溶液' };
   if (has(v, 'cuo') && (has(v, 'hcl') || has(v, 'h2so4'))) return { fill: '#3f9fd0', alpha: .66, note: '蓝绿色溶液' };
-  if (has(v, 'fe') && has(v, 'hcl')) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
+  /* 铁与稀盐酸：酸的量常常在生成 FeCl₂ 时被吃光，所以按"有铁 + 已生成 FeCl₂"判色，不只判 has(hcl) */
+  if (has(v, 'fe') && (has(v, 'hcl') || (v.solutes.fecl2 || 0) > 0.01)) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
+  if ((v.solutes.fecl2 || 0) > 0.01) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
   /* 过滤得到的滤液：不溶物都留在滤纸上，液体清澈 */
   if (v.filtered) return { fill: '#eaf7ff', alpha: .32, note: '无色澄清的滤液（不溶物留在滤纸上）' };
   return { fill: '#cfeafc', alpha: .5, note: '无色溶液' };

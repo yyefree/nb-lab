@@ -965,7 +965,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-095222</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-095827</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1262,6 +1262,8 @@ const SP = {
   caoh2:    { n: '澄清石灰水',   f: 'Ca(OH)₂',  c: null,      g: '液体' },
   cuso4:    { n: '硫酸铜溶液',   f: 'CuSO₄',    c: '#3f8fd0', g: '液体' },
   fecl3:    { n: '氯化铁溶液',   f: 'FeCl₃',    c: '#b98b3e', g: '液体' },
+  /* 氯化亚铁溶液：铁与稀盐酸/稀硫酸置换生成，Fe²⁺ 呈浅绿色（与 Fe³⁺ 的黄色区分开） */
+  fecl2:    { n: '氯化亚铁溶液', f: 'FeCl₂',    c: '#7ab596', hidden: 1, g: '液体' },
   na2co3:   { n: '碳酸钠溶液',   f: 'Na₂CO₃',   c: null,      g: '液体' },
   agno3:    { n: '硝酸银溶液',   f: 'AgNO₃',    c: null,      g: '液体' },
   h2o2:     { n: '过氧化氢溶液', f: 'H₂O₂',     c: null,      g: '液体' },
@@ -1347,8 +1349,10 @@ const RULES = [
   { a: 'caco3', b: 'hcl',    gas: 1, solid: 1, eq: 'CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑', tx: '固体表面剧烈冒出气泡，大理石逐渐溶解变小' },
   { a: 'zn',    b: 'hcl',    gas: 1, solid: 1, eq: 'Zn + 2HCl → ZnCl₂ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
   { a: 'zn',    b: 'h2so4',  gas: 1, solid: 1, eq: 'Zn + H₂SO₄ → ZnSO₄ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
-  { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
+  { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, mk: 'fecl2', eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
   { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
+  /* 除铁锈：铁锈（Fe₂O₃·xH₂O）与稀盐酸反应，溶液因 Fe³⁺ 变黄 —— 工业上酸洗除锈的依据 */
+  { a: 'fe2o3', b: 'hcl',    solid: 1, mk: 'fecl3', eq: 'Fe₂O₃ + 6HCl → 2FeCl₃ + 3H₂O', tx: '红棕色的铁锈逐渐溶解消失，溶液变成<b>黄色</b>（Fe³⁺ 的颜色）——这就是用稀盐酸除铁锈' },
   /* 木炭还原氧化铜：高温下碳夺走氧化铜里的氧，黑色粉末变红、生成的气体使石灰水变浑浊 */
   { a: 'carbon', b: 'cuo',   need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'cu', eq: 'C + 2CuO —高温→ 2Cu + CO₂↑', tx: '黑色粉末中逐渐出现<b>红色的铜</b>，生成的气体使澄清石灰水变浑浊' },
   { a: 'co',     b: 'fe2o3', need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'fepow', eq: '3CO + Fe₂O₃ —高温→ 2Fe + 3CO₂', tx: '红棕色粉末逐渐变成<b>黑色</b>，生成的气体使澄清石灰水变浑浊——一氧化碳夺走了氧化铁里的氧，表现出<b>还原性</b>' },
@@ -4267,7 +4271,9 @@ function liquidStyleRaw(v) {
   }
   if (has(v, 'fecl3')) return { fill: '#c08a3a', alpha: .68, note: '黄色溶液' };
   if (has(v, 'cuo') && (has(v, 'hcl') || has(v, 'h2so4'))) return { fill: '#3f9fd0', alpha: .66, note: '蓝绿色溶液' };
-  if (has(v, 'fe') && has(v, 'hcl')) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
+  /* 铁与稀盐酸：酸的量常常在生成 FeCl₂ 时被吃光，所以按"有铁 + 已生成 FeCl₂"判色，不只判 has(hcl) */
+  if (has(v, 'fe') && (has(v, 'hcl') || (v.solutes.fecl2 || 0) > 0.01)) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
+  if ((v.solutes.fecl2 || 0) > 0.01) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
   /* 过滤得到的滤液：不溶物都留在滤纸上，液体清澈 */
   if (v.filtered) return { fill: '#eaf7ff', alpha: .32, note: '无色澄清的滤液（不溶物留在滤纸上）' };
   return { fill: '#cfeafc', alpha: .5, note: '无色溶液' };
@@ -11574,6 +11580,91 @@ const EXPS = {
         { t:'加热到约 35 ℃ 以上，再记录一组', c:()=>KIN.runs.length>=2 && KIN.runs.some(r=>r.temp>=33) },
         { t:'继续加热到约 45 ℃ 以上，记录第三组', c:()=>KIN.runs.length>=3 && KIN.runs.some(r=>r.temp>=43) },
         { t:'读出 ln k–1/T 拟合得到的活化能 Ea', c:()=>!!KIN.fitEa }
+      ]},
+    { name:'铁钉与稀盐酸：冒气泡，溶液变浅绿色', tag:'九年级下 · 金属和金属材料',
+      desc:'把铁钉放进稀盐酸里：铁钉表面不断冒气泡（氢气），铁逐渐溶解，无色溶液慢慢变成浅绿色（Fe²⁺ 的颜色）。这就是金属与酸发生置换反应的典型现象。',
+      build(){
+        const t = addItem('tube');
+        t.x = 230;
+        addReagent(t, 'hcl'); addReagent(t, 'hcl'); addReagent(t, 'hcl');
+        addReagent(t, 'fe', 1);
+        renderChem();
+        setStatus('铁钉浸在稀盐酸里：观察铁钉表面气泡与溶液颜色变化');
+      },
+      warns:[
+        { m:'产生的氢气可燃，做这个实验时管口<b>不能靠近火焰</b>，点燃前必须验纯', w:()=>false },
+        { m:'置换反应生成的是 <b>FeCl₂</b>（+2 价，浅绿色），不是黄色的 FeCl₃', w:()=>false }
+      ],
+      steps:[
+        { t:'取一支试管，加入稀盐酸', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'hcl')) },
+        { t:'放入铁钉，铁钉表面开始冒气泡', c:()=>anyV(v=>everHad(v,'fe') && v.gas) },
+        { t:'观察溶液由无色变为浅绿色（FeCl₂）', c:()=>anyV(v=>(v.solutes.fecl2||0) > 0.02) }
+      ]},
+    { name:'碳酸钠与稀盐酸：气体通入石灰水（检验碳酸根）', tag:'九年级下 · 盐 化学肥料',
+      desc:'碳酸钠（纯碱）与稀盐酸反应放出二氧化碳，把气体经导管通入澄清石灰水，石灰水变浑浊 —— 这是检验碳酸盐（CO₃²⁻）的标准方法。',
+      build(){
+        const f = addItem('flask'); f.x = 230;
+        addReagent(f, 'na2co3');
+        addReagent(f, 'hcl');
+        const g = addItem('gasjar'); g.x = 470;
+        addReagent(g, 'caoh2');
+        const st = addItem('stopper'); st.host = f.id;
+        const h = addItem('hose'); h.a = f.id; h.b = g.id;
+        renderChem();
+        setStatus('锥形瓶产气 → 导管 → 石灰水，观察是否变浑浊以判断是否含 CO₃²⁻');
+      },
+      warns:[
+        { m:'不能用稀硫酸：生成的 CaSO₄ 微溶，会盖在大理石表面阻止反应', w:()=>anyV(v=>has(v,'caco3') && has(v,'h2so4')) },
+        { m:'检验 CO₃²⁻ 用「稀盐酸 + 澄清石灰水」，气体必须通入石灰水才看得到现象', w:()=>false }
+      ],
+      steps:[
+        { t:'取锥形瓶，加入碳酸钠', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'na2co3')) },
+        { t:'加入稀盐酸，冒出大量气泡', c:()=>anyV(v=>everHad(v,'hcl') && v.gas) },
+        { t:'塞紧橡皮塞、接上导管，把气体导入石灰水', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) },
+        { t:'石灰水变浑浊，证明原物质含 CO₃²⁻', c:()=>anyV(v=>v.precip && (v.precip.caco3p||0) > 0) }
+      ]},
+    { name:'稀盐酸除铁锈：红棕色溶解，溶液变黄', tag:'九年级下 · 酸和碱',
+      desc:'生锈的铁器（铁锈主要成分 Fe₂O₃）放进稀盐酸里：红棕色铁锈逐渐溶解，溶液变成黄色（Fe³⁺ 的颜色）。工业上酸洗除锈就是这个原理；酸不能过量，否则会继续腐蚀铁本身。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        /* 铁锈 s:0（不是可倒的固体药品），直接写在 solids 里，才能画出红棕色粉末 */
+        b.solids = { fe2o3: 3 };
+        /* 液体一次只倒 20 mL，倒 4 次共 80 mL，画面里才看得出"黄了的溶液" */
+        addReagent(b, 'hcl'); addReagent(b, 'hcl'); addReagent(b, 'hcl'); addReagent(b, 'hcl');
+        renderChem();
+        setStatus('烧杯里是生锈的铁件，倒入稀盐酸，观察铁锈是否溶解、溶液颜色如何变化');
+      },
+      warns:[
+        { m:'酸洗除锈后要立刻取出铁件、洗净残酸，否则铁本身会被继续腐蚀', w:()=>false },
+        { m:'铁锈溶解后溶液变<b>黄色</b>（Fe³⁺）；若看到<b>浅绿色</b>，说明酸已经过量、冲铁本身去了', w:()=>anyV(v=>everHad(v,'fe') && (v.gas||false)) }
+      ],
+      steps:[
+        /* 铁锈 s:0，不走 addReagent（不进 v.order），反应又会把它吃光 —— 所以三步判据都要能"看到残留或产物" */
+        { t:'取烧杯，放入生锈的铁件（红棕色铁锈）', c:()=>anyV(v=>v.kind==='beaker' && (everHad(v,'fe2o3') || (v.solids.fe2o3||0) > 0.05 || (v.solutes.fecl3||0) > 0)) },
+        { t:'倒入稀盐酸，观察到铁锈逐渐溶解', c:()=>anyV(v=>everHad(v,'hcl') && (v.solids.fe2o3||0) < 0.05) },
+        { t:'溶液变成黄色（Fe³⁺），铁锈被除去', c:()=>anyV(v=>(v.solutes.fecl3||0) > 0.02) }
+      ]},
+    { name:'锌粒与稀硫酸：制取氢气', tag:'九年级下 · 金属和金属材料',
+      desc:'锌粒与稀硫酸反应放出氢气：锌粒表面产生气泡并逐渐溶解。实验室常用这套反应制取氢气，收集后必须先验纯再点燃（氢气与空气混合遇火会爆炸）。',
+      build(){
+        const f = addItem('flask'); f.x = 230;
+        addReagent(f, 'zn', 2);
+        addReagent(f, 'h2so4');
+        const st = addItem('stopper'); st.host = f.id;
+        const g = addItem('gasjar'); g.x = 470;
+        const h = addItem('hose'); h.a = f.id; h.b = g.id;
+        renderChem();
+        setStatus('锌粒浸在稀硫酸中产气：气泡从锌粒表面冒出，经导管进入集气瓶');
+      },
+      warns:[
+        { m:'氢气<b>验纯</b>后才能点燃：先收集一小试管、移近火焰，听到轻轻的「噗」声才是纯的', w:()=>false },
+        { m:'用锌而不用的镁：镁反应太快不好控制，铁又太慢', w:()=>false }
+      ],
+      steps:[
+        { t:'取锥形瓶，加入锌粒', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'zn')) },
+        { t:'加入稀硫酸，锌粒表面冒气泡', c:()=>anyV(v=>everHad(v,'h2so4') && v.gas) },
+        { t:'接上橡皮塞与导管，把氢气导入集气瓶收集', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) && anyV(v=>v.kind==='gasjar') },
+        { t:'收集满后验纯，再点燃（淡蓝色火焰）', c:()=>anyV(v=>v.kind==='gasjar' && v.gas && v.gasType==='h2') || anyV(v=>v.burning && v.burnTint==='blue') }
       ]}
   ],
   phy: [
@@ -15626,7 +15717,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-095222',
+  version: 'v20261227-095827',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
