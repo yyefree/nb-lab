@@ -58,11 +58,6 @@ if (-not $distHtml) { throw "dist 目录里没有 html，请先跑 node tools/bu
 Copy-Item $distHtml.FullName (Join-Path $assets 'index.html') -Force
 $env:NB_DIST_HTML = $distHtml.FullName
 
-# harmony rawfile sync
-$rawDir = Join-Path $root 'app\harmony\entry\src\main\resources\rawfile'
-New-Item -ItemType Directory -Force -Path $rawDir | Out-Null
-Copy-Item $distHtml.FullName (Join-Path $rawDir 'nblab.html') -Force
-
 # ---- 2. 编译 Java（走 @argfile，绕开 PowerShell 5.1 的原生参数传递坑） ----
 $classes = Join-Path $out 'classes'
 New-Item -ItemType Directory -Force -Path $classes | Out-Null

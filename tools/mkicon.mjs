@@ -1,8 +1,6 @@
 /* 生成应用图标 PNG（无第三方依赖）：蓝底圆角 + 白色 NB
-   输出：
-     app/android/res/mipmap-xxxhdpi/ic_launcher.png
-     app/harmony/AppScope/resources/base/media/app_icon.png
-     app/harmony/entry/src/main/resources/base/media/{icon,startIcon}.png
+   输出：app/android/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png
+   （鸿蒙包已于 2026-12-27 停止产出，不再生成 AppScope / rawfile 图标）
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,10 +108,7 @@ const jobs = [
   ['app/android/res/mipmap-hdpi/ic_launcher.png', 72],
   ['app/android/res/mipmap-xhdpi/ic_launcher.png', 96],
   ['app/android/res/mipmap-xxhdpi/ic_launcher.png', 144],
-  ['app/android/res/mipmap-xxxhdpi/ic_launcher.png', 192],
-  ['app/harmony/AppScope/resources/base/media/app_icon.png', 512],
-  ['app/harmony/entry/src/main/resources/base/media/icon.png', 512],
-  ['app/harmony/entry/src/main/resources/base/media/startIcon.png', 512]
+  ['app/android/res/mipmap-xxxhdpi/ic_launcher.png', 192]
 ];
 
 for (const [rel, size] of jobs) {

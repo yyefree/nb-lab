@@ -1,6 +1,6 @@
-# 物化实验室 · 安装包（Android / HarmonyOS）
+# 物化实验室 · 安装包（Android）
 
-网页本体始终是 `dist/物化实验室.html`（单文件、离线）。`app/` 下只是两种原生外壳，把这份 HTML 装进 WebView / ArkWeb，从而得到桌面图标和系统级全屏。
+网页本体始终是 `dist/物化实验室.html`（单文件、离线）。`app/android/` 只是一个原生外壳，把这份 HTML 装进 WebView，从而得到桌面图标和系统级全屏。鸿蒙包自 2026-12-27 起停止产出。
 
 ```
 app/
@@ -12,9 +12,6 @@ app/
 │   ├─ build.ps1                             一键构建
 │   ├─ versionStamp.txt                      当日构建序号（yyyyMMdd:seq）
 │   └─ versionCode.txt                       当前 versionCode（由 build.ps1 回写，仅作参考）
-└─ harmony/   DevEco Studio 工程（Stage 模型 + ArkWeb）
-    ├─ AppScope/、entry/…                    工程骨架
-    └─ entry/src/main/resources/rawfile/nblab.html   ← 同一份 HTML
 ```
 
 ## Android（已可直接安装）
@@ -52,25 +49,6 @@ powershell -ExecutionPolicy Bypass -File app\android\build.ps1
 
 > 构建踩坑记录（PowerShell 5.1）：数组传给原生 exe 会在 `:` 处被拆开，故 javac 走 `@argfile`（路径必须正斜杠）、d8/aapt2/zipalign/apksigner 一律 `cmd /c` 拼单行；签名必须用纯 ASCII 输出名，中文文件名会在 cmd 代码页里变坏。
 
-## HarmonyOS（需 DevEco Studio 出包）
-
-`.hap` 必须由华为账号自动签名，命令行无法凭空生成可用签名，所以这里给的是**可直接打开的 DevEco 工程**：
-
-1. DevEco Studio（5.0 及以上）→ Open → 选 `app/harmony`
-2. 首次打开会提示同步 hvigor 依赖，等它跑完
-3. 菜单 File → Project Structure → Signing Configs → 勾 **Automatically generate signature**（登录华为账号）
-4. 连上平板（开发者模式 + USB 调试）→ 右上角 Run ▶，或 Build → Build Hap(s) 出包后 `hdc install`
-
-工程要点：
-
-- `bundleName` = `com.nblab.lab`，`compatibleSdkVersion` = `5.0.0(12)`，设备类型含 `tablet / phone / 2in1`
-- 页面 `pages/Index.ets` 用 `Web({ src: $rawfile('nblab.html') })` 加载离线网页，关缩放、开 DOM 存储
-- `EntryAbility` 里 `setWindowLayoutFullScreen(true)` + `setWindowSystemBarEnable([])`，实验台铺满整屏
-- 网页本体在 `entry/src/main/resources/rawfile/nblab.html`，与 Android 的 assets 同源，更新时重新跑一次 `build.ps1` 即可同步
-
-> 注意：HarmonyOS NEXT（5.0，纯血鸿蒙）不跑 Android APK，必须用这里的 HAP；HarmonyOS 2/3/4 两者都能装。
-
----
 
 ## 自动更新（v1.3 起）
 

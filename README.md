@@ -6,9 +6,11 @@
 - 零依赖：纯原生 ES Module + CSS，不需要 npm install、不需要构建工具链
 - 双形态：`index.html`（多文件工程，便于二次开发）+ `dist/物化实验室.html`（单文件，可直接双击打开）
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
-- 原生安装包：`app/` 下提供 **Android APK**（可直装）与 **HarmonyOS HAP 工程**（DevEco 出包），详见 `app/README.md`
+- 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
 
 ## 更新 · v5.91 全量代码审查（修掉化学筛选失效）
+
+- **交付物调整（2026-12-27）**：不再产出鸿蒙包，`app/harmony` 与 `release/NB-Lab-harmony-*.zip` 一并移除，`build.ps1` 里的 rawfile 同步也删掉；以后每次迭代只交 `dist` 单文件 + Android APK
 
 - **修掉真实缺陷：化学器材库的分类筛选与搜索完全失效**。`chem/library.js` 用 `let chemCat/chemQ` 保存筛选状态并 `export`，`chem/interact.js` 直接给导入绑定赋值——ESM 导入绑定只读，赋值即抛 `TypeError: Assignment to constant variable.`，异常发生在 `renderChemLib()` 之前，于是「分类按钮点了没反应」「搜索框输入不过滤」。现改为 `library.js` 内的唯一写入口 `setChemFilter(cat, q)`，两个调用点不再触碰导入绑定
 - **加固两个常驻循环**：`chem/heat.js` 的加热循环、`core/history.js` 的历史采样循环补幂等守卫（`heatLoopOn` / `histWatching`），避免被重复调用时叠出第二条循环
