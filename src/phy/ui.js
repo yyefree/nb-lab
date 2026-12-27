@@ -1,5 +1,5 @@
 /* phy/ui.js — 物理元件库、属性卡、数据表与导出 */
-import { svgPt } from '../chem/interact.js';
+import { svgPt } from '../core/svg.js';
 import { CLOCK, clamp, fmtI, toast } from '../core/util.js';
 import { DT, P, PARTS, MEAS, key, phyPan, phyZoom, renderPhy, setPhyView, setPhyZoom, solveCircuit, partRot, partScale, partTf, measSnap, measPush, measSetMode, measValue, groupOf, groupParts, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupPath, groupNew, groupJoin, groupDisband, groupLeave, groupPrune, groupRotate, groupMirror, groupScale, groupRename, groupMerge, groupNest, groupUnnest, groupFromParts, partsInBox, selList, selBox, selRotate, selMirror, selDelete, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireCurrentOf, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopPairs, wireHopToggle, wireHopR, wireHopSide, wirePathRich, wireLenOf, wireBranchAt, wireDrop, jMake, jParse, isJKey, TB, addTable, syncTbLayer } from './core.js';
 import { EN, energyOf, energyReset, energyStep, fmtE } from './energy.js';
@@ -2007,4 +2007,4 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
 }
 
 
-export { PHY_ICONS, PHY_TOOLS, addPart, duplicatePart, duplicateGroup, duplicateAll, bindPhyStage, buildPhyUI, dtChart, dtExport, dtRecord, dtRender, energyLoopStart, fitCurve, fitEMF, fitR, fitLine, phyExportPng, preset, refreshEnergyUI, renderPhyInspector, setStatus2 };
+export { addPart, duplicatePart, duplicateGroup, duplicateAll, bindPhyStage, buildPhyUI, dtExport, dtRecord, dtRender, fitCurve, fitEMF, fitR, preset, renderPhyInspector, setStatus2 };

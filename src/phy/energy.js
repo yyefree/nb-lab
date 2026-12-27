@@ -70,4 +70,4 @@ function fmtE(x) {
   return (x / 1000).toFixed(2) + ' kJ';
 }
 
-export { C_HEAT, EN, K_COOL, energyOf, energyReset, energyStep, fmtE, resistOf };
+export { EN, energyOf, energyReset, energyStep, fmtE };

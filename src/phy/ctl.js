@@ -18,10 +18,10 @@ export const CTL_TOOLS = [
   { id: 'cut', name: '切割', icon: '✂', hint: '按住拖一条切割线，扫过的导线会被剪断' }
 ];
 
-export function ctlOf(pid) {
+function ctlOf(pid) {
   return CTL.items.filter(it => it.pid === pid);
 }
-export function ctlHas(pid, kind) {
+function ctlHas(pid, kind) {
   return CTL.items.some(it => it.pid === pid && it.kind === kind);
 }
 export function ctlSetTool(tool) {
@@ -32,12 +32,12 @@ export function ctlSetTool(tool) {
 export function ctlIsPinned(pid) {
   return ctlHas(pid, 'pin');
 }
-export function ctlAdd(pid, kind, extra) {
+function ctlAdd(pid, kind, extra) {
   const it = Object.assign({ id: CTL.next++, kind, pid }, extra || {});
   CTL.items.push(it);
   return it;
 }
-export function ctlRemove(pid, kind) {
+function ctlRemove(pid, kind) {
   const n = CTL.items.length;
   CTL.items = CTL.items.filter(it => !(it.pid === pid && (!kind || it.kind === kind)));
   return n !== CTL.items.length;

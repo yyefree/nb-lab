@@ -1,7 +1,7 @@
 /* chem/heat.js — 酒精灯加热循环与气体传导节拍 */
 import { C, gasDeliver, has, react } from './engine.js';
-import { suAt } from './solub.js';
-import { SP } from './data.js';
+import { suAt } from '../domain/solub.js';
+import { SP } from '../domain/chemdata.js';
 import { VESSELS } from './geom.js';
 import { logIt, renderChem, renderChemChart, renderInspector } from './view.js';
 import { $, CLOCK, num } from '../core/util.js';
@@ -288,4 +288,4 @@ function heatStep() {
   }
 }
 
-export { lampUnder, startHeatLoop };
+export { startHeatLoop };

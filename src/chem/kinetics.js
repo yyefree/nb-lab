@@ -461,4 +461,4 @@ function curveToggle(force) {
   if (on) renderCurve();
 }
 
-export { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, step1, tFactor };
+export { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor };

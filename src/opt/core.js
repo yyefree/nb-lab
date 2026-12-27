@@ -79,7 +79,7 @@ export const OPT = {
 };
 
 /* ---------------- 参数与状态 ---------------- */
-export function optDefaults(model) {
+function optDefaults(model) {
   const spec = OPT[model] || OPT.reflect;
   const p = {};
   spec.params.forEach(o => { p[o.k] = o.def; });
@@ -122,7 +122,7 @@ const q2 = v => Math.round(v * 100) / 100;
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 
 /* 凸透镜成像公式：1/f = 1/u + 1/v → v = uf/(u−f) */
-export function lensImage(f, u) {
+function lensImage(f, u) {
   if (!(f > 0) || !(u > 0)) return { v: 0, mag: 0, real: false, none: true, inv: false, big: false };
   if (Math.abs(u - f) < 1e-6) return { v: Infinity, mag: Infinity, real: false, none: true, inv: false, big: false };
   const v = u * f / (u - f);

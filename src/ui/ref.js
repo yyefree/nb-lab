@@ -1,9 +1,9 @@
 /* ui/ref.js — 实验资料面板（原子质量/溶解性/元素周期表/规则/溶解度曲线） */
-import { C } from '../chem/engine.js';
-import { P } from '../phy/core.js';
-import { SU, suHTML, suWire } from '../chem/solub.js';
-import { MF, mfHTML, mfWire } from '../chem/massfrac.js';
-import { gearHTML, gearWire } from '../phy/gear.js';
+
+
+import { SU, suHTML, suWire } from '../domain/solub.js';
+import { MF, mfHTML, mfWire } from '../domain/massfrac.js';
+import { gearHTML, gearWire } from '../domain/gear.js';
 import { $, toast } from '../core/util.js';
 
 /* 实验资料面板 */
@@ -144,4 +144,4 @@ function kbShow(tab){
   if (tab === 'diag') diagWire($('#kb-body'));
 }
 
-export { AR_LIST, EL_LIST, KB_HTML, MF, SOL_ROWS, SU, chunk, kbShow };
+export { kbShow };

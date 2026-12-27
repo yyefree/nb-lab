@@ -10,6 +10,3 @@ _rp*.txt
 .qr*
 install/
 app/android/versionCode.txt
-_*
-rp*.txt
-dom_index*.txt

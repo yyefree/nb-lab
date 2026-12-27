@@ -1,5 +1,6 @@
 /* opt/ui.js — 光学实验台界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
 import { $, toast } from '../core/util.js';
+import { renderParams, renderReads, renderTable } from '../ui/labkit.js';
 import { O, OPT, optAct, optCSV, optCalc, optClearRows, optParam, optReadout, optRowText, optSet, optSVG, optSetRenderer } from './core.js';
 
 let OCUR = 'reflect';
@@ -28,25 +29,12 @@ export function optStatus(txt) {
   el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function optRenderReads() {
-  const box = $('#opt-reads');
-  if (!box) return;
-  box.innerHTML = optReadout().map(r =>
-    '<div class="mch-read' + (r.hi ? ' hi' : '') + '"><span>' + r.label + '</span><b>' + r.v + (r.u ? ' <i>' + r.u + '</i>' : '') + '</b></div>').join('');
+  renderReads('#opt-reads', optReadout);
 }
 function optRenderParams() {
-  const box = $('#opt-params');
-  if (!box) return;
-  const spec = OPT[O.model];
-  box.innerHTML = spec.params.map(o =>
-    '<div class="mch-p"><label>' + o.label + '<b id="opt-v-' + o.k + '">' + O.p[o.k] + (o.unit ? ' ' + o.unit : '') + '</b></label>' +
-    '<input type="range" data-ok="' + o.k + '" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + O.p[o.k] + '"></div>').join('');
-  Array.prototype.forEach.call(box.querySelectorAll('input[data-ok]'), el => {
-    el.addEventListener('input', () => {
-      const k = el.dataset.ok, spec2 = spec.params.find(x => x.k === k);
-      optParam(k, el.value);
-      const lab = $('#opt-v-' + k);
-      if (lab) lab.textContent = O.p[k] + (spec2.unit ? ' ' + spec2.unit : '');
-    });
+  renderParams({
+    boxSel: '#opt-params', spec: (OPT[O.model] || {}).params, store: O.p,
+    prefix: 'opt-v-', dataKey: 'ok', setter: optParam,
   });
 }
 function optRenderOps() {
@@ -82,15 +70,7 @@ function optRenderOps() {
   });
 }
 function optRenderTable() {
-  const body = $('#opt-dt-body');
-  if (!body) return;
-  if (!O.rows.length) {
-    body.innerHTML = '<div class="dt-empty">还没有数据。做完操作后点「记录」。</div>';
-    return;
-  }
-  body.innerHTML = '<table class="dt-t"><thead><tr><th>#</th><th>实验</th><th>读数</th></tr></thead><tbody>' +
-    O.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + r.name + '</td><td>' + optRowText(r) + '</td></tr>').join('') +
-    '</tbody></table>';
+  renderTable({ bodySel: '#opt-dt-body', rows: O.rows, rowText: optRowText });
 }
 
 export function optPick(model, patch) {

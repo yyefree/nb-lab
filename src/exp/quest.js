@@ -8,7 +8,7 @@ import { EXPS } from './catalog.js';
 import { QB } from './quiz.js';
 import { expStart } from './runner.js';
 
-export const QS_KEY = 'nbQuest.v1';
+const QS_KEY = 'nbQuest.v1';
 
 /* ---------------- 关卡定义：章节顺序照教材走 ---------------- */
 export const QUESTS = {

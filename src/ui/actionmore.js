@@ -88,7 +88,7 @@ function amRestore() {
   if (amState.pop) amState.pop.innerHTML = '';
 }
 
-export function relayoutActions() {
+function relayoutActions() {
   amEnsureDom();
   if (!amState.inited) return;
   const { pop, btn } = amState;
@@ -140,4 +140,4 @@ export function initActionMore() {
   document.addEventListener('nb:relayout', again);
 }
 
-export { amClose };
+

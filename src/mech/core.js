@@ -3,7 +3,7 @@
    画布按模型实时重绘装置与力的矢量，读数由公式给出，操作按钮推进实验动作（调零/挂码/浸入/拉动…）。
    本批覆盖 5 个模型：弹簧测力计（胡克定律）、杠杆平衡、滑轮组、浮力（阿基米德）、摩擦力。 */
 
-export const G0 = 10;                        /* 取 g = 10 N/kg，跟教材一致 */
+const G0 = 10;                        /* 取 g = 10 N/kg，跟教材一致 */
 export const M = {
   model: 'hook',                             /* hook | lever | pulley | buoy | friction */
   p: {},                                     /* 参数（各模型自己的键） */
@@ -170,7 +170,7 @@ export const MECH = {
 };
 
 /* ---------------- 参数与状态 ---------------- */
-export function mechDefaults(model) {
+function mechDefaults(model) {
   const spec = MECH[model] || MECH.hook;
   const p = {};
   spec.params.forEach(o => { p[o.k] = o.def; });

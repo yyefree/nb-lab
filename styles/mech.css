@@ -42,12 +42,25 @@
 
 /* 数据记录面板 */
 #mch-dtable { display: none; }
-#mch-dtable.on { display: flex; }
+/* 面板内部是「头 / 表体 / 按钮脚」三段的块级结构，这里必须是 block；
+   之前写成 flex 会把三段排成三列，标题竖成一行一个字、表格被挤成一条（v5.94 修） */
+#mch-dtable.on { display: block; }
 #mch-dtable .dtable-body { max-height: 240px; overflow: auto; }
 .dt-empty { font-size: 11.5px; color: #7b8ba4; padding: 8px 2px; }
 .dt-t { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-.dt-t th, .dt-t td { border-bottom: 1px solid #edf1f7; padding: 5px 6px; text-align: left; color: #3c4d5e; }
+/* 记录表三列在 322px 面板里容易把中文挤成一行一个字（"实 验"），这里禁止折行、
+   文本列不再无限拉伸，宽度不够时由 .dtable-body 横向滚动兜住（v5.94 修） */
+.dt-t th, .dt-t td { border-bottom: 1px solid #edf1f7; padding: 5px 6px; text-align: left; color: #3c4d5e; white-space: nowrap; }
+.dt-t th:nth-child(3), .dt-t td:nth-child(3) { min-width: 150px; white-space: normal; }
 .dt-t th { background: #f3f7fd; color: #5b6c86; font-weight: 600; }
+
+/* 记录面板本身是深色卡片（#20252c），表格若沿用浅色主题的字色会变成「深灰压深灰」几乎看不见，
+   所以面板内的表格单独配色（v5.94 修） */
+#mch-dtable .dt-t th, #opt-dtable .dt-t th {
+  background: transparent; color: #8d99a7; border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+#mch-dtable .dt-t td, #opt-dtable .dt-t td { color: #e6eef8; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+#mch-dtable .dt-empty, #opt-dtable .dt-empty { color: #93a2b6; }
 
 /* 画布里的文字统一走 SVG 自带样式，这里只兜底字体 */
 #mech-svg text { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }

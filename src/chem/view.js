@@ -1,8 +1,9 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
-import { PROD, SP } from './data.js';
+import { PROD, SP } from '../domain/chemdata.js';
 import { C, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, has, layerSummary, liquidStyle, omegaOf, phOf, phPaper, pourUpper, powerOn, react, satInfo, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
+import { bindPorts } from '../core/ports.js';
 import { clamp, num, toast } from '../core/util.js';
 import { $, $$ } from '../core/util.js';
 
@@ -2027,4 +2028,8 @@ function setChemZoom(z) {
 }
 
 
-export { BENCH, GLASS_DEFS, applyChemView, bindInsp, cylRead, chemFitBox, chemZoom, hideTip, hoseSVG, lampPlace, lampSVG, logIt, portOf, renderChem, renderChemChart, renderInspector, renderLog, setChemZoom, setStatus, showTip, solidIcon, spoonSVG, standSVG, stopperSVG, vesselSVG };
+/* 把界面实现注册进端口表（core/ports.js）：engine 与 library 通过端口回调到这里，
+   于是它们都不用反过来 import view。打字顺序无关紧要——端口只在运行期被调用。 */
+bindPorts({ logIt, renderChem, renderInspector, setStatus, refreshPickUI });
+
+export { cylRead, lampPlace, logIt, portOf, renderChem, renderChemChart, renderInspector, renderLog, setChemZoom, setStatus };

@@ -1,0 +1,8 @@
+[tools\probe594.mjs dist] [dist] 合计 21 项，失败 0 项
+[tools\audit598.mjs] OK 135 步 | 无失败步骤
+[tools\probe603.mjs] == 通过 == | RESULT=PASS  通过 13 / 13
+[tools\probe604.mjs] 通过 39/39
+[tools\probe605.mjs] 通过 41/41
+[tools\probe606.mjs] 通过 33/33
+[tools\probe607.mjs] 通过 44/44
+[tools\probe608.mjs] 通过 28/28

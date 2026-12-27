@@ -159,4 +159,4 @@ function closeDrawer(){
 }
 
 
-export { closeDrawer, expCheckWarn, expStart, expTick, goView, openDrawer, renderSteps };
+export { closeDrawer, expStart, expTick, openDrawer };

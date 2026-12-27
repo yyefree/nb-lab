@@ -33,4 +33,4 @@ function docTitleSet(name) {
 }
 
 
-export { $, $$, _toastT, clamp, escHTML, fmtI, num, toast, CLOCK, DOC_TITLE_KEY, DOC_TITLE_DEF, docTitleGet, docTitleSet };
+export { $, $$, clamp, escHTML, fmtI, num, toast, CLOCK, docTitleGet, docTitleSet };

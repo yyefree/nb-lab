@@ -1,9 +1,11 @@
 /* chem/engine.js — 化学状态与反应引擎（加药/反应/导气/溶液外观） */
-import { PROD, RULES, SP } from './data.js';
+import { PROD, RULES, SP } from '../domain/chemdata.js';
 import { LAMP, TARE, VESSELS, geomOf, nameOf } from './geom.js';
-import { suAt } from './solub.js';
-import { logIt, renderChem, renderInspector, setStatus } from './view.js';
+import { suAt } from '../domain/solub.js';
+import { SOLUB, solubOf, omegaOf, satInfo } from '../domain/conc.js';
+import { PORT } from '../core/ports.js';
 import { clamp, num, toast } from '../core/util.js';
+
 
 /* ===================== 化学：状态 ===================== */
 const C = { items: [], next: 1, sel: null, pick: null, pickMass: null, pour: null, log: [], t0: Date.now(), series: [], linkEnd: null, linkHose: null };
@@ -29,8 +31,8 @@ function addItem(kind) {
   if (kind === 'hose') { v.a = null; v.b = null; v.flow = 0; }
   C.items.push(v);
   C.sel = v.id;
-  renderChem(); renderInspector();
-  setStatus(`已取用<b>${nameOf(kind)}</b>，可拖动调整位置`);
+  PORT.renderChem(); PORT.renderInspector();
+  PORT.setStatus(`已取用<b>${nameOf(kind)}</b>，可拖动调整位置`);
   return v;
 }
 
@@ -52,22 +54,22 @@ function addReagent(v, id, mass) {
       if (v.vol < 0.5) { toast('先往容器里加液体，再投入沸石'); return; }
       v.antiBump = true;
       v.solids.chips = 1;
-      logIt('hot', `向<b>${VESSELS[v.kind].name}</b>中投入几粒<b>沸石</b>（碎瓷片）：加热时它能不断放出小气泡、让液体平稳沸腾，<b>防止暴沸</b>`,
+      PORT.logIt('hot', `向<b>${VESSELS[v.kind].name}</b>中投入几粒<b>沸石</b>（碎瓷片）：加热时它能不断放出小气泡、让液体平稳沸腾，<b>防止暴沸</b>`,
         '沸石是气泡的"种子"，避免液体局部过热后突然剧烈沸腾');
       react(v);
       return;
     }
     const m = Math.max(0.1, Math.min(20, +mass > 0 ? +mass : 1));
     v.solids[id] = (v.solids[id] || 0) + m;
-    logIt('', `向<b>${VESSELS[v.kind].name}</b>中加入${sp.n}（${sp.f}）${num(m, 1)} g`);
+    PORT.logIt('', `向<b>${VESSELS[v.kind].name}</b>中加入${sp.n}（${sp.f}）${num(m, 1)} g`);
   } else if (sp.gas) {
     v.solutes[id] = (v.solutes[id] || 0) + 1;
     v.gas = true;
     v.gasType = id;              /* 通入的就是这种气体，木条检验按它判定 */
-    logIt('gas', `向<b>${VESSELS[v.kind].name}</b>中通入${sp.n}（${sp.f}）`);
+    PORT.logIt('gas', `向<b>${VESSELS[v.kind].name}</b>中通入${sp.n}（${sp.f}）`);
   } else if (sp.ind) {
     v.solutes[id] = 1;
-    logIt('color', `向<b>${VESSELS[v.kind].name}</b>中滴加${sp.n}`);
+    PORT.logIt('color', `向<b>${VESSELS[v.kind].name}</b>中滴加${sp.n}`);
   } else {
     const cap = VESSELS[v.kind].cap;
     if (v.vol >= cap - 0.5) { toast('容器已装满，倒不进去了'); return; }
@@ -76,11 +78,11 @@ function addReagent(v, id, mass) {
     v.vol += add;
     v.solutes[id] = (v.solutes[id] || 0) + add;
     if (v.kind === 'fsep') pushLayer(v, id, add);
-    logIt('', `向<b>${VESSELS[v.kind].name}</b>中倒入${sp.n}（${sp.f}）${num(add, 0)} mL`);
+    PORT.logIt('', `向<b>${VESSELS[v.kind].name}</b>中倒入${sp.n}（${sp.f}）${num(add, 0)} mL`);
   }
   react(v);
   /* 加完药立即刷新属性卡：否则卡片会停在"液体体积 0 / 空"的旧读数上 */
-  if (typeof renderInspector === 'function') renderInspector();
+  if (typeof renderInspector === 'function') PORT.renderInspector();
 }
 
 /* 反应条件：heat 要酒精灯加热，ignite 要加热到引燃温度 */
@@ -98,17 +100,11 @@ function warnOnce(v, r, tag) {
   if (!v.warn) v.warn = {};
   if (v.warn[tag]) return;
   v.warn[tag] = true;
-  logIt('hot', `「${r.eq || ''}」${condTxt(r)}`, '把酒精灯拖到容器正下方加热');
+  PORT.logIt('hot', `「${r.eq || ''}」${condTxt(r)}`, '把酒精灯拖到容器正下方加热');
 }
 
-/* 可溶固体（食盐等）遇水就溶解，固体质量转成溶质；超过溶解度的部分留在底部（饱和溶液） */
-const SOLUB = { nacl: 0.36 };   /* 常温下 NaCl 溶解度约 36 g / 100 mL 水 */
-/* 溶解度随温度变化明显的溶质（KNO₃）按溶解度曲线算，单位换算成 g / mL 水 */
-const SOLUB_T = { kno3: 1 };
-function solubOf(k, temp) {
-  if (SOLUB_T[k]) return suAt(k, temp == null ? 22 : temp) / 100;
-  return SOLUB[k] || 0.5;
-}
+/* 溶解度常量与 solubOf/omegaOf/satInfo 已移到 domain/conc.js（v5.94，纯计算层） */
+
 function dissolve(v) {
   if (!v || v.vol < 1) return 0;
   let n = 0;
@@ -122,7 +118,7 @@ function dissolve(v) {
     if (take <= 0.02) {
       if (v.satFor !== k) {
         v.satFor = k;
-        logIt('', `<b>${sp.n}</b>不能再溶解了——溶液已经<b>饱和</b>，多余的固体沉在容器底部`);
+        PORT.logIt('', `<b>${sp.n}</b>不能再溶解了——溶液已经<b>饱和</b>，多余的固体沉在容器底部`);
       }
       return;
     }
@@ -131,51 +127,15 @@ function dissolve(v) {
     if (v.solids[k] <= 0.02) delete v.solids[k];
     else if (v.satFor !== k) {
       v.satFor = k;
-      logIt('', `<b>${sp.n}</b>只溶解了一部分（约 ${num(take, 1)} g），剩下的固体沉在底部——溶液已经<b>饱和</b>，再加也溶不动了`);
+      PORT.logIt('', `<b>${sp.n}</b>只溶解了一部分（约 ${num(take, 1)} g），剩下的固体沉在底部——溶液已经<b>饱和</b>，再加也溶不动了`);
     }
     n += 1;
   });
   return n;
 }
 
-/* 溶质质量分数 ω(%)：已溶解的溶质质量 ÷ 溶液质量（水按 1 mL ≈ 1 g，气体与指示剂不计入）
-   注意：底部没溶完的固体（v.solids）不算溶液的一部分，这正是学生最容易算错的地方 */
-function omegaOf(v) {
-  if (!v || !v.solutes) return 0;
-  const water = Math.max(0, v.vol || 0);
-  let m = 0;
-  Object.keys(v.solutes).forEach(k => {
-    const sp = SP[k];
-    /* 水是溶剂（vol 里已经算过）、气体和指示剂不算溶质、沸石是助剂 */
-    if (!sp || sp.gas || sp.ind || k === 'h2o' || k === 'chips') return;
-    const a = v.solutes[k] || 0;
-    if (a > 0.001) m += a;
-  });
-  const tot = water + m;
-  return tot > 0.05 ? +(m / tot * 100).toFixed(1) : 0;
-}
+/* omegaOf / satInfo 已移到 domain/conc.js（纯计算），这里原样再导出，调用点不用改 */
 
-/* 饱和判断：找出占比最大的可溶溶质，按该温度的溶解度算"这杯水最多能溶多少"
-   返回 null 表示没有可判断的溶质（没溶质、或该溶质没有溶解度数据） */
-function satInfo(v) {
-  if (!v || !(v.vol > 0)) return null;
-  let k = null, m = 0;
-  Object.keys(v.solutes || {}).forEach(id => {
-    const sp = SP[id];
-    if (!sp || sp.gas || sp.ind || id === 'h2o' || id === 'chips' || !sp.sol) return;
-    const a = v.solutes[id] || 0;
-    if (a > m) { m = a; k = id; }
-  });
-  if (!k) return null;
-  const S = SOLUB_T[k] ? suAt(k, v.temp) : (SOLUB[k] ? SOLUB[k] * 100 : null);
-  if (S == null) return null;
-  const max = v.vol * S / 100;
-  return {
-    k, S, max: +max.toFixed(2), cur: +m.toFixed(2),
-    left: +(max - m).toFixed(2),
-    pct: max > 0 ? Math.min(100, +(m / max * 100).toFixed(0)) : 100
-  };
-}
 
 /* —— 燃烧匙：把勺里的固体直接放在空气中点燃（对比纯氧里的现象） —— */
 const AIR_BURN = {
@@ -207,12 +167,12 @@ function igniteAir(v) {
   if (!v) return null;
   if (v.kind !== 'spoon') { toast('只有燃烧匙上的药品才能直接在空气里点燃'); return null; }
   const keys = Object.keys(v.solids || {}).filter(k => v.solids[k] > 0.05);
-  if (!keys.length) { toast('燃烧匙里还没有药品'); logIt('', '燃烧匙里是空的，先在勺里放少量固体药品'); return null; }
+  if (!keys.length) { toast('燃烧匙里还没有药品'); PORT.logIt('', '燃烧匙里是空的，先在勺里放少量固体药品'); return null; }
   const k = keys[0];
   const cfg = AIR_BURN[k];
   if (!cfg) {
     toast('这种物质在空气里点不着');
-    logIt('', `<b>${SP[k] ? SP[k].n : k}</b>在空气里点不着`);
+    PORT.logIt('', `<b>${SP[k] ? SP[k].n : k}</b>在空气里点不着`);
     return null;
   }
   const m = v.solids[k];
@@ -224,7 +184,7 @@ function igniteAir(v) {
   if (cfg.noFlame) { v.redT = 6; }            /* 只红热、不起火苗 */
   else { v.burning = true; v.burnT = cfg.burn; v.burnTint = cfg.tint; }
   v.temp = Math.min(120, (v.temp || 22) + 40);
-  logIt(cfg.gas ? 'gas' : 'hot', cfg.tx, cfg.eq);
+  PORT.logIt(cfg.gas ? 'gas' : 'hot', cfg.tx, cfg.eq);
   return cfg;
 }
 
@@ -267,7 +227,7 @@ function react(v) {
     const nowT = Date.now();
     if (ks.length && !(v.dissAt && nowT - v.dissAt < 6000)) {
       v.dissAt = nowT;
-      logIt('', `${ks.map(k => SP[k].n).join('、')}溶解在水里，固体消失`);
+      PORT.logIt('', `${ks.map(k => SP[k].n).join('、')}溶解在水里，固体消失`);
     }
   }
   let changed = false;
@@ -286,7 +246,7 @@ function react(v) {
         if (!v.inertLogged[r.prec]) {
           v.inertLogged[r.prec] = true;
           changed = true;
-          logIt('precip', r.tx, r.eq);
+          PORT.logIt('precip', r.tx, r.eq);
         }
         return;
       }
@@ -298,7 +258,7 @@ function react(v) {
       if (r.gas) { v.gas = true; v.gasType = r.gasKey || 'co2'; }
       if (v.gasType === 'co2') v.co3ok = true;   /* 碳酸盐沉淀遇酸放 CO₂：同样说明原溶液含 CO₃²⁻ */
       changed = true;
-      logIt('precip', r.tx, r.eq);
+      PORT.logIt('precip', r.tx, r.eq);
       return;
     }
     /* —— 单组分：加热分解（solo = 某种固体/溶质，precip = 某种沉淀） —— */
@@ -322,7 +282,7 @@ function react(v) {
       if (r.hot) v.temp = Math.min(120, v.temp + 8);
       v.fired[tag] = true;
       changed = true;
-      logIt(r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
+      PORT.logIt(r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
       return;
     }
     /* —— 两种物质 —— */
@@ -364,7 +324,7 @@ function react(v) {
     if (!v.firedSig) v.firedSig = {};
     v.firedSig[tag] = [amount(v, r.a), amount(v, r.b)];
     changed = true;
-    logIt(r.pre ? 'precip' : r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
+    PORT.logIt(r.pre ? 'precip' : r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
   });
   Object.keys(v.solids).forEach(k => { if (v.solids[k] < 0.02) delete v.solids[k]; });
   Object.keys(v.solutes).forEach(k => { if (v.solutes[k] < 0.02) delete v.solutes[k]; });
@@ -383,15 +343,15 @@ function react(v) {
     if (vented > 0.02) {
       v.gasVented = (v.gasVented || 0) + vented;
       v.mLoss = (v.mLoss || 0) - vented;    /* 气体跑掉了，读数真的变小 */
-      logIt('gas', `生成的气体从瓶口<b>逸出</b>，装置质量减少了约 <b>${num(vented, 1)} g</b>`, '');
+      PORT.logIt('gas', `生成的气体从瓶口<b>逸出</b>，装置质量减少了约 <b>${num(vented, 1)} g</b>`, '');
     } else if (d > 0.01) {
       v.mLoss = (v.mLoss || 0) + d;         /* 密闭：把模型的取整损耗补平，读数不变 */
     } else if (d < -0.01) {
       v.mLoss = (v.mLoss || 0) + d;
     }
-    renderChem(); renderInspector();
+    PORT.renderChem(); PORT.renderInspector();
   }
-  else { renderChem(); }
+  else { PORT.renderChem(); }
 }
 
 /* 用玻璃棒搅拌：加速溶解、抑制暴沸、给反应一个短时增益（heat.js 每拍多推一次） */
@@ -440,7 +400,7 @@ function suck(dr, src) {
   src.vol -= take;
   dr.held = { src: src.id, vol: take, mix };
   dr.drops = 0;
-  logIt('', `用<b>胶头滴管</b>从<b>${VESSELS[src.kind].name}</b>里吸取约 ${num(take, 1)} mL 液体（管口不伸入液面以下、不接触容器壁）`);
+  PORT.logIt('', `用<b>胶头滴管</b>从<b>${VESSELS[src.kind].name}</b>里吸取约 ${num(take, 1)} mL 液体（管口不伸入液面以下、不接触容器壁）`);
   react(src);
   return { vol: +take.toFixed(2), src: src.id };
 }
@@ -468,7 +428,7 @@ function drip(dr, dst, n) {
   }
   if (!drops) return { err: 'empty' };
   dr.drops = (dr.drops || 0) + drops;
-  logIt('', `用<b>胶头滴管</b>向<b>${VESSELS[dst.kind].name}</b>中滴入 <b>${drops} 滴</b>液体（约 ${num(added, 2)} mL，悬空垂直滴下，管口不伸进容器）`);
+  PORT.logIt('', `用<b>胶头滴管</b>向<b>${VESSELS[dst.kind].name}</b>中滴入 <b>${drops} 滴</b>液体（约 ${num(added, 2)} mL，悬空垂直滴下，管口不伸进容器）`);
   react(dst);
   return { drops, added: +added.toFixed(3), dstVol: +dst.vol.toFixed(2), held: +dr.held.vol.toFixed(2) };
 }
@@ -528,11 +488,11 @@ function gasDeliver(to, g) {
       delete to.precip.caco3p;
       if (!to.bicLogged) {
         to.bicLogged = true;
-        logIt('color', '继续通入过量二氧化碳，白色沉淀逐渐溶解，浑浊的石灰水又变<b>澄清</b>了', 'CaCO₃ + CO₂ + H₂O → Ca(HCO₃)₂（可溶）');
+        PORT.logIt('color', '继续通入过量二氧化碳，白色沉淀逐渐溶解，浑浊的石灰水又变<b>澄清</b>了', 'CaCO₃ + CO₂ + H₂O → Ca(HCO₃)₂（可溶）');
       }
     } else if (!to.bicStart) {
       to.bicStart = true;
-      logIt('', '继续通入二氧化碳，白色沉淀开始溶解');
+      PORT.logIt('', '继续通入二氧化碳，白色沉淀开始溶解');
     }
     return;
   }
@@ -546,11 +506,11 @@ function gasDeliver(to, g) {
     if (to.vol <= 2) {
       if (!to.fullLogged) {
         to.fullLogged = true;
-        logIt('gas', `<b>集气瓶</b>里的水被全部排出，已收集满一瓶<b>${nm}</b>`, '排水法：气体不溶于水，把瓶里的水顶出去');
+        PORT.logIt('gas', `<b>集气瓶</b>里的水被全部排出，已收集满一瓶<b>${nm}</b>`, '排水法：气体不溶于水，把瓶里的水顶出去');
       }
     } else if (!to.gasLogged) {
       to.gasLogged = true;
-      logIt('gas', `${nm}沿导管进入倒扣的<b>集气瓶</b>，瓶内水面下降（约 ${fill}%）`, '排水集气法');
+      PORT.logIt('gas', `${nm}沿导管进入倒扣的<b>集气瓶</b>，瓶内水面下降（约 ${fill}%）`, '排水集气法');
     }
     react(to);
     return;
@@ -558,12 +518,12 @@ function gasDeliver(to, g) {
   if (to.kind === 'gasjar') {
     if (to.solutes[g] >= 0.6 && to.gasType !== g) {
       to.gasType = g; to.gas = true;
-      logIt('gas', `<b>集气瓶</b>里已收集满一瓶${nm}（向上排空气法：气体从瓶底把瓶里的空气顶出去）`);
+      PORT.logIt('gas', `<b>集气瓶</b>里已收集满一瓶${nm}（向上排空气法：气体从瓶底把瓶里的空气顶出去）`);
     } else {
-      logIt('gas', `${nm}经导管送到<b>集气瓶</b>底部，把瓶里的空气从瓶口排出去`);
+      PORT.logIt('gas', `${nm}经导管送到<b>集气瓶</b>底部，把瓶里的空气从瓶口排出去`);
     }
   } else {
-    logIt('gas', `${nm}沿导管通入<b>${nameOf(to.kind)}</b>`);
+    PORT.logIt('gas', `${nm}沿导管通入<b>${nameOf(to.kind)}</b>`);
   }
   react(to);
 }
@@ -830,7 +790,7 @@ function buretteDrop(v, dst, amount, isDrops) {
     dst.temp = Math.min(99, (dst.temp || 22) + 0.4);
     if (!dst.neutLogged) {
       dst.neutLogged = true;
-      logIt('hot', `滴入的标准液与待测液发生<b>中和反应</b>：${SP[acidK].f} + ${SP[baseK].f} → 盐 + H₂O，溶液中 H⁺ 与 OH⁻ 不断结合成水`,
+      PORT.logIt('hot', `滴入的标准液与待测液发生<b>中和反应</b>：${SP[acidK].f} + ${SP[baseK].f} → 盐 + H₂O，溶液中 H⁺ 与 OH⁻ 不断结合成水`,
         acidK === 'hcl' ? 'HCl + NaOH → NaCl + H₂O' : 'H₂SO₄ + 2NaOH → Na₂SO₄ + 2H₂O');
     }
   }
@@ -980,12 +940,12 @@ function electrolyze(v, sec) {
   v.temp = Math.min(70, (v.temp || 22) + 1.2);
   if (!v.elyLogged) {
     v.elyLogged = true;
-    logIt('hot', '<b>接通直流电源</b>后，溶液中的离子发生<b>定向移动</b>：Cu²⁺、Cl⁻ 分别移向阴极和阳极，两极上发生氧化还原反应',
+    PORT.logIt('hot', '<b>接通直流电源</b>后，溶液中的离子发生<b>定向移动</b>：Cu²⁺、Cl⁻ 分别移向阴极和阳极，两极上发生氧化还原反应',
       'CuCl₂ —通电→ Cu + Cl₂↑');
-    logIt('precip', '<b>阴极（接 −）</b>：Cu²⁺ + 2e⁻ → Cu，<b>红色固体铜</b>逐渐附着在电极上', 'Cu²⁺ + 2e⁻ → Cu');
-    logIt('gas', '<b>阳极（接 ＋）</b>：2Cl⁻ − 2e⁻ → Cl₂↑，电极附近不断冒出<b>黄绿色气泡</b>，有刺激性气味', '2Cl⁻ − 2e⁻ → Cl₂↑');
+    PORT.logIt('precip', '<b>阴极（接 −）</b>：Cu²⁺ + 2e⁻ → Cu，<b>红色固体铜</b>逐渐附着在电极上', 'Cu²⁺ + 2e⁻ → Cu');
+    PORT.logIt('gas', '<b>阳极（接 ＋）</b>：2Cl⁻ − 2e⁻ → Cl₂↑，电极附近不断冒出<b>黄绿色气泡</b>，有刺激性气味', '2Cl⁻ − 2e⁻ → Cl₂↑');
   }
-  logIt('', `继续电解 ${s} s：已生成 Cl₂ ${num(v.ely.cl2, 1)} 份、析出 Cu ${num(v.ely.cu, 1)} 份，溶液蓝色逐渐变浅`);
+  PORT.logIt('', `继续电解 ${s} s：已生成 Cl₂ ${num(v.ely.cl2, 1)} 份、析出 Cu ${num(v.ely.cu, 1)} 份，溶液蓝色逐渐变浅`);
   react(v);
   const done = !((v.solutes.cucl2 || 0) > 0.02);
   if (done) v.elyDone = true;
@@ -1081,13 +1041,13 @@ function galvanize(sec) {
   b.cellOn = true;
   if (!b.cellLogged) {
     b.cellLogged = true;
-    logIt('hot', '<b>原电池</b>没有外接电源，靠 <b>Zn 与 Cu 的活泼性差异</b>自发产生电流：电子从锌片经导线流向铜片',
+    PORT.logIt('hot', '<b>原电池</b>没有外接电源，靠 <b>Zn 与 Cu 的活泼性差异</b>自发产生电流：电子从锌片经导线流向铜片',
       'Zn − 2e⁻ → Zn²⁺（负极，氧化）');
-    logIt('', '<b>负极（锌片）</b>：Zn − 2e⁻ → Zn²⁺，锌片不断溶解变薄，ZnSO₄ 浓度升高', 'Zn − 2e⁻ → Zn²⁺');
-    logIt('precip', '<b>正极（铜片）</b>：Cu²⁺ + 2e⁻ → Cu，铜片表面析出红色铜、逐渐变厚，蓝色变浅', 'Cu²⁺ + 2e⁻ → Cu');
-    logIt('', '<b>盐桥</b>：K⁺ 移向铜半电池、Cl⁻ 移向锌半电池，中和两侧积累的电荷，使电流持续', '总反应：Zn + Cu²⁺ → Zn²⁺ + Cu');
+    PORT.logIt('', '<b>负极（锌片）</b>：Zn − 2e⁻ → Zn²⁺，锌片不断溶解变薄，ZnSO₄ 浓度升高', 'Zn − 2e⁻ → Zn²⁺');
+    PORT.logIt('precip', '<b>正极（铜片）</b>：Cu²⁺ + 2e⁻ → Cu，铜片表面析出红色铜、逐渐变厚，蓝色变浅', 'Cu²⁺ + 2e⁻ → Cu');
+    PORT.logIt('', '<b>盐桥</b>：K⁺ 移向铜半电池、Cl⁻ 移向锌半电池，中和两侧积累的电荷，使电流持续', '总反应：Zn + Cu²⁺ → Zn²⁺ + Cu');
   }
-  logIt('', `继续放电 ${ss} s：电动势 ${c.e} V、电流约 ${c.i} mA，已溶解 Zn ${num(c.zn, 1)} 份、析出 Cu ${num(c.cu, 1)} 份`);
+  PORT.logIt('', `继续放电 ${ss} s：电动势 ${c.e} V、电流约 ${c.i} mA，已溶解 Zn ${num(c.zn, 1)} 份、析出 Cu ${num(c.cu, 1)} 份`);
   const done = !((b.solutes.cuso4 || 0) > 0.02);
   if (done) b.cellDone = true;
   return { ok: true, sec: ss, e: c.e, i: c.i, zn: +c.zn.toFixed(2), cu: +c.cu.toFixed(2),
@@ -1129,15 +1089,15 @@ function waterEly(v, sec) {
   els[0].pole = '-'; els[1].pole = '+';
   if (!v.wLogged) {
     v.wLogged = true;
-    logIt('hot', '<b>接通直流电源</b>：水是<b>弱电解质</b>，通电后两腿的电极上分别冒出气泡，气体在尖嘴下方逐渐聚集、把液面往下压',
+    PORT.logIt('hot', '<b>接通直流电源</b>：水是<b>弱电解质</b>，通电后两腿的电极上分别冒出气泡，气体在尖嘴下方逐渐聚集、把液面往下压',
       '2H₂O —通电→ 2H₂↑ + O₂↑');
-    logIt('gas', '<b>阴极（接 −）</b>：2H₂O + 2e⁻ → H₂↑ + 2OH⁻，气体体积<b>多</b>的一腿是氢气', '2H₂O + 2e⁻ → H₂↑ + 2OH⁻');
-    logIt('gas', '<b>阳极（接 ＋）</b>：2H₂O − 4e⁻ → O₂↑ + 4H⁺，气体体积<b>少</b>的一腿是氧气', '2H₂O − 4e⁻ → O₂↑ + 4H⁺');
+    PORT.logIt('gas', '<b>阴极（接 −）</b>：2H₂O + 2e⁻ → H₂↑ + 2OH⁻，气体体积<b>多</b>的一腿是氢气', '2H₂O + 2e⁻ → H₂↑ + 2OH⁻');
+    PORT.logIt('gas', '<b>阳极（接 ＋）</b>：2H₂O − 4e⁻ → O₂↑ + 4H⁺，气体体积<b>少</b>的一腿是氧气', '2H₂O − 4e⁻ → O₂↑ + 4H⁺');
   }
-  logIt('', `继续通电 ${s} s：已收集 H₂ ${num(w.h2, 1)} 份、O₂ ${num(w.o2, 1)} 份，体积比 ${w.o2 > 0.2 ? '≈ ' + (w.h2 / w.o2).toFixed(2) + ' : 1' : '待积累'}`);
+  PORT.logIt('', `继续通电 ${s} s：已收集 H₂ ${num(w.h2, 1)} 份、O₂ ${num(w.o2, 1)} 份，体积比 ${w.o2 > 0.2 ? '≈ ' + (w.h2 / w.o2).toFixed(2) + ' : 1' : '待积累'}`);
   if (!w.concluded && w.h2 >= 2 && w.o2 >= 1) {
     w.concluded = true;
-    logIt('hot', `<b>V(H₂) : V(O₂) = ${(w.h2 / w.o2).toFixed(2)} : 1 ≈ 2 : 1</b>——由阿伏加德罗定律可知，水中氢、氧原子的个数比为 2 : 1。这证明<b>水是由氢元素和氧元素组成的化合物</b>，化学式为 <b>H₂O</b>`,
+    PORT.logIt('hot', `<b>V(H₂) : V(O₂) = ${(w.h2 / w.o2).toFixed(2)} : 1 ≈ 2 : 1</b>——由阿伏加德罗定律可知，水中氢、氧原子的个数比为 2 : 1。这证明<b>水是由氢元素和氧元素组成的化合物</b>，化学式为 <b>H₂O</b>`,
       '电解水：V(H₂) : V(O₂) = 2 : 1');
   }
   const full = (UW_LEG - w.h2) < 0.4 && (UW_LEG - w.o2) < 0.4;
@@ -1160,12 +1120,12 @@ function waterGasTest(v, kind) {
   if (amt < 1) return { err: 'low' };
   if (isH2) {
     w.h2 = Math.max(0, w.h2 - amt);
-    logIt('hot', '把燃着的木条靠近阴极尖嘴，打开旋塞放出气体：气体<b>安静地燃烧、发出淡蓝色火焰</b>（若混有空气会发出<b>尖锐爆鸣声</b>）——证明这腿收的是<b>氢气</b>',
+    PORT.logIt('hot', '把燃着的木条靠近阴极尖嘴，打开旋塞放出气体：气体<b>安静地燃烧、发出淡蓝色火焰</b>（若混有空气会发出<b>尖锐爆鸣声</b>）——证明这腿收的是<b>氢气</b>',
       '2H₂ + O₂ —点燃→ 2H₂O');
     toast('淡蓝色火焰 → 氢气');
   } else {
     w.o2 = Math.max(0, w.o2 - amt);
-    logIt('hot', '把<b>带火星的木条</b>伸到阳极尖嘴处，打开旋塞：木条<b>重新剧烈燃烧</b>——<b>氧气支持燃烧</b>，这腿收的是<b>氧气</b>',
+    PORT.logIt('hot', '把<b>带火星的木条</b>伸到阳极尖嘴处，打开旋塞：木条<b>重新剧烈燃烧</b>——<b>氧气支持燃烧</b>，这腿收的是<b>氧气</b>',
       'O₂ 使带火星的木条复燃');
     toast('木条复燃 → 氧气');
   }
@@ -1174,5 +1134,4 @@ function waterGasTest(v, kind) {
   return { ok: true, kind: isH2 ? 'h2' : 'o2', used: +amt.toFixed(2) };
 }
 
-export { C, DROP_V, addItem, addReagent, amount, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, omegaOf, satInfo, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, powerOn, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };
+export { C, DROP_V, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, platesOf, pourUpper, powerOn, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };

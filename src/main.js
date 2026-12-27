@@ -24,9 +24,9 @@ import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGc
 import { kbShow } from './ui/ref.js';
 import { initActionMore } from './ui/actionmore.js';
 import { initDragSheet } from './ui/dragsheet.js';
-import { SU, suAt, suFrac, suSetTemp } from './chem/solub.js';
-import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './chem/massfrac.js';
-import { initHistory, redo, undo } from './core/history.js';
+import { SU, suAt, suFrac, suSetTemp } from './domain/solub.js';
+import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './domain/massfrac.js';
+import { initHistory, redo, undo } from './app/history.js';
 import { weighClose, weighOpen } from './chem/weigh.js';
 import { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor } from './chem/kinetics.js';
 import { p3matProbe, p3labelProbe, p3shadeProbe, p3projProbe, p3groundProbe, p3poseProbe, p3endProbe, p3termProbe, p3newProbe, p3ptProbe, p3setOn, p3isOn, p3resetCam, p3orbit, p3zoom, p3play, p3handPose, p3handIdle, p3handState, p3camState, p3stats, p3setHook, P3 } from './phy3d/scene3d.js';
@@ -241,7 +241,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-185500',
+  version: 'v20261227-192353',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

@@ -12,9 +12,9 @@ import { EN, energyOf, energyReset } from '../phy/energy.js';
 import { dtRender, fitCurve, fitEMF, fitR, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
 import { $ } from '../core/util.js';
 import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
-import { SU } from '../chem/solub.js';
-import { MF } from '../chem/massfrac.js';
-import { GEAR } from '../phy/gear.js';
+import { SU } from '../domain/solub.js';
+import { MF } from '../domain/massfrac.js';
+import { GEAR } from '../domain/gear.js';
 import { kbShow } from '../ui/ref.js';
 
 const EXP = { def: null, step: 0, score: 0, view: 'chem', timer: null, drawerView: 'chem', warned: {} };
@@ -2465,4 +2465,4 @@ const EXPS = {
 };
 
 
-export { EXP, EXPS, anyV, ordOf };
+export { EXP, EXPS };

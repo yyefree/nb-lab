@@ -1,5 +1,5 @@
 /* chem/weigh.js — 托盘天平：固体药品按质量精确取用（0.1 ~ 5.0 g） */
-import { SP } from './data.js';
+import { SP } from '../domain/chemdata.js';
 import { $, num } from '../core/util.js';
 
 const MAX = 5, MIN = 0.1, STEP = 0.1;

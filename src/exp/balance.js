@@ -218,4 +218,4 @@ function bindBalance() {
   });
 }
 
-export { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPretty, balPrev, balRenderEq, bindBalance };
+export { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance };

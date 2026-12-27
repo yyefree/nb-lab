@@ -5,7 +5,7 @@
    每题满分 10：客观题全对才得分，填空按空计部分分，计算按数值容差判，实验探究按要点命中比例给分；
    试卷按学科 / 学段 / 章节 / 难度 / 题量抽题；班级与学生成绩存本机 localStorage（键 nbQuiz.v1）。
    难度 lv（1 基础 / 2 理解 / 3 综合）是按题型与学段给的启发式标注，不是命题难度系数。 */
-export const QZ_KEY = 'nbQuiz.v1';
+const QZ_KEY = 'nbQuiz.v1';
 
 import { toast } from '../core/util.js';
 import { BALQ } from './balance.js';
@@ -310,7 +310,7 @@ const qzSquash = s => String(s == null ? '' : s)
   .replace(/[^0-9a-z\u4e00-\u9fa5.×^*]/g, '');
 
 /* 计算题取数：支持 “0.5”“0.5 A”“3.6×10^6”“1.2e6” */
-export function qzNum(v) {
+function qzNum(v) {
   if (typeof v === 'number') return v;
   const s = String(v == null ? '' : v).replace(/，/g, ',').replace(/\s/g, '');
   let m = s.match(/^(-?\d+(?:\.\d+)?)[×x*]10\^?(-?\d+)$/i);
@@ -517,7 +517,7 @@ export function clsRecord(classId, sid, score, assignId) {
   return true;
 }
 /* 某次作业的成绩表（供界面按作业分别录入/查看） */
-export function clsAssignScores(classId, assignId) {
+function clsAssignScores(classId, assignId) {
   const c = QZ.classes.find(x => x.id === classId);
   if (!c) return [];
   return c.students.map(s => {

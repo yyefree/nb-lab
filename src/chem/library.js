@@ -1,7 +1,7 @@
 /* chem/library.js — 器材库与药品库列表（含 A-Z 索引） */
-import { SP } from './data.js';
+import { SP } from '../domain/chemdata.js';
 import { C } from './engine.js';
-import { renderChem } from './view.js';
+import { PORT } from '../core/ports.js';
 import { $, $$ } from '../core/util.js';
 
 /* ===================== 化学：器材库 ===================== */
@@ -127,8 +127,8 @@ function renderChemLib() {
 function refreshPickUI() {
   $('#chem-pour-hint').classList.toggle('on', !!C.pour);
   $$('#chem-reagents .reagent').forEach(r => r.classList.toggle('on', r.dataset.sp === C.pick));
-  renderChem();
+  PORT.renderChem();
 }
 
 
-export { CATS, SP_PY, TOOLS, chemCat, getChemFilter, refreshPickUI, renderChemLib, setChemFilter, spCat };
+export { CATS, chemCat, refreshPickUI, renderChemLib, setChemFilter };

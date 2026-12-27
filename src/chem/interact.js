@@ -1,5 +1,5 @@
 /* chem/interact.js — 化学画布交互（拖动/倾倒/连线）与 UI 装配 */
-import { SP } from './data.js';
+import { SP } from '../domain/chemdata.js';
 import { C, addItem, addReagent, react } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, nameOf } from './geom.js';
 import { CATS, chemCat, refreshPickUI, renderChemLib, setChemFilter } from './library.js';
@@ -9,26 +9,9 @@ import { clamp, num, toast } from '../core/util.js';
 import { $ } from '../core/util.js';
 
 /* ===================== 化学：交互 ===================== */
-/* 屏幕坐标 → 画布坐标。用 getScreenCTM 反算，才能正确处理 viewBox 缩放
-   和 preserveAspectRatio 留白（旧写法只按包围盒比例换算，宽高比不匹配时
-   会整体偏移几十个像素，点接线柱就点不准） */
-function svgPt(svg, e) {
-  const m = svg.getScreenCTM && svg.getScreenCTM();
-  if (m && m.a && m.d) {
-    const inv = m.inverse();
-    const x = e.clientX, y = e.clientY;
-    return {
-      x: inv.a * x + inv.c * y + inv.e,
-      y: inv.b * x + inv.d * y + inv.f
-    };
-  }
-  const r = svg.getBoundingClientRect();
-  const vb = svg.viewBox.baseVal;
-  return {
-    x: vb.x + (e.clientX - r.left) / r.width * vb.width,
-    y: vb.y + (e.clientY - r.top) / r.height * vb.height
-  };
-}
+/* 屏幕坐标 → 画布坐标：已下沉到 core/svg.js（物理电学画布也用它） */
+import { svgPt } from '../core/svg.js';
+
 
 function onVesselClick(v) {
   const isVessel = !!VESSELS[v.kind];
@@ -219,4 +202,4 @@ function buildChemUI() {
 }
 
 
-export { bindChemStage, buildChemUI, onVesselClick, pourInto, svgPt };
+export { bindChemStage, buildChemUI, pourInto };
