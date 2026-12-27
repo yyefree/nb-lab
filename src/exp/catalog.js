@@ -3,9 +3,9 @@ import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, galvani
 import { LAMP, VESSELS } from '../chem/geom.js';
 import { lampPlace, renderChem, setStatus } from '../chem/view.js';
 import { clamp } from '../core/util.js';
-import { DT, P, PARTS, key, renderPhy, solveCircuit } from '../phy/core.js';
+import { DT, P, PARTS, TB, key, renderPhy, solveCircuit } from '../phy/core.js';
 import { EN, energyOf, energyReset } from '../phy/energy.js';
-import { fitEMF, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
+import { dtRender, fitEMF, fitR, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
 import { $ } from '../core/util.js';
 import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
 import { SU } from '../chem/solub.js';
@@ -1989,6 +1989,53 @@ const EXPS = {
         { t:'再看电流：只有约 <b>0.76 A</b>，不是 0.82 A 的两倍——多出来的电动势被多出来的内阻吃掉一部分', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6&&P.res&&Math.abs(P.res.battI-0.756)<0.03); } },
         { t:'观察路端电压 U = E − Ir：6 节时 U 明显小于 9.0 V（约 <b>7.6 V</b>）', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6&&P.res&&P.res.battU>7.2&&P.res.battU<8.0); } },
         { t:'改回 <b>3 节</b>验证：电流回到 0.41 A、路端电压回到约 4.1 V', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===3&&P.res&&Math.abs(P.res.battI-0.409)<0.02); } }
+      ]},
+    { name:'伏安法测未知电阻：5 组数据拟合求 R', tag:'九年级 · 欧姆定律',
+      desc:'待测电阻约 10 Ω，用一个滑动变阻器让它的电压从 1 V 变到 4 V 左右，每调一次记一组 U、I。单看一组 R=U/I 只能算粗测；<b>把 5 组点画在 U–I 图上、连成一条过原点的直线，斜率才是 R</b>——这就是伏安法"多次测量取平均"的真正含义。',
+      build(){
+        preset('ohm5', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('滑片已在最大阻值端。闭合开关，读一组 U、I 记录；再把滑片往小阻值方向移一点，再记一组——共取 5 组', true);
+      },
+      warns:[
+        { m:'闭合开关前滑片必须放在<b>阻值最大端</b>，否则电流过大可能烧表', w:()=>false },
+        { m:'只测一组就写结果，误差可能很大；应取多组数据，用 U–I 图线的<b>斜率</b>求 R', w:()=>false }
+      ],
+      steps:[
+        { t:'闭合开关，让电路通电（滑片在最大阻值端，电流约 0.15 A）', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio>0.85&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.05); } },
+        { t:'记录第 1 组数据（U 约 1.5 V）', c:()=>DT.rows.length>=1 },
+        { t:'把滑片往小阻值方向移一点，记录第 2 组', c:()=>DT.rows.length>=2 },
+        { t:'继续调节滑片，一共取满 <b>5 组</b>数据（U 从约 1.5 V 升到约 4 V）', c:()=>DT.rows.length>=5 },
+        { t:'看拟合结果：R = 斜率 ≈ <b>10 Ω</b>，各组 R=U/I 也都在 10 Ω 附近', c:()=>{ const f=fitR(); return !!(f&&f.count>=5&&Math.abs(f.R-10)<0.6); } },
+        { t:'点「填入画布表格」，把 5 组数据一次性写进画布上的表格', c:()=>TB.tables.some(t=>t.rows>=5&&t.cells.some(r=>(r[0]||'')!=='')) }
+      ]},
+    { name:'伏安法测电阻的操作规范：先断后接、滑片置最大', tag:'九年级 · 欧姆定律',
+      desc:'同一个电路，换一种"操作顺序"就变成另一道考点题：连接电路时开关必须<b>断开</b>、滑动变阻器滑片必须放在<b>阻值最大端</b>、读数时视线与表盘垂直、测完先<b>断开开关</b>再拆电路。顺序错了，轻则读数不稳，重则烧表。',
+      build(){
+        preset('ohm5', true);
+        DT.rows = [];
+        const sw = P.parts.find(p => p.type === 'switch');
+        if (sw) sw.props.closed = false;
+        const rhe = P.parts.find(p => p.type === 'rheostat');
+        if (rhe) rhe.props.ratio = 0.15;
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('现在开关是断开的，但滑片被推到了小阻值端——按规范做一遍：先把滑片移到最大阻值端，再闭合开关', true);
+      },
+      warns:[
+        { m:'滑片在小阻值端闭合开关，电流约 0.44 A，接近 0.6 A 量程上限，实际会烧表', w:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio<0.25); } },
+        { m:'读数时视线要与表盘垂直，否则会读偏', w:()=>false }
+      ],
+      steps:[
+        { t:'把滑动变阻器滑片移到<b>最大阻值端</b>', c:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!(r&&r.props.ratio>0.85); } },
+        { t:'确认开关仍断开，检查电压表是否并联在待测电阻两端', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const vm=P.parts.find(p=>p.type==='voltmeter'); return !!(sw&&!sw.props.closed&&vm); } },
+        { t:'闭合开关，读出 U 与 I', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.03); } },
+        { t:'记录这一组读数', c:()=>DT.rows.length>=1 },
+        { t:'测量结束：断开开关，再拆电路', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&!sw.props.closed&&DT.rows.length>=1); } }
       ]}
   ]
 };

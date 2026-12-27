@@ -216,6 +216,19 @@ function preset(kind, silent) {
     wire(bat, 1, sw, 0); wire(sw, 1, am, 0); wire(am, 1, rx, 0); wire(rx, 1, bat, 0);
     wire(vm, 0, am, 0); wire(vm, 1, rx, 1);
     setStatus2('内接法（电压表跨电流表+电阻）：R测 = U/I ≈ 100.1 Ω 偏大；把电压表左端改接到电流表右侧即变外接法，R测 ≈ 96.9 Ω 偏小', silent);
+  } else if (kind === 'ohm5') {
+    /* 伏安法取多组数据：电源 + 开关 + 电流表 + 待测 10 Ω + 滑动变阻器，电压表并接在待测电阻两端 */
+    const bat = mk('battery', 30, 70, { voltage: 4.5, r: 0.2 });
+    const sw = mk('switch', 176, 76, { closed: false });
+    const am = mk('ammeter', 320, 70, { range: 0.6 });
+    const rx = mk('resistor', 486, 66, { r: 10 });
+    const rhe = mk('rheostat', 300, 330, { rmax: 20, ratio: 1 });
+    const vm = mk('voltmeter', 452, 320, { range: 3 });
+    wire(bat, 1, sw, 0); wire(sw, 1, am, 0); wire(am, 1, rx, 0);
+    wire(rx, 1, rhe, 1); wire(rhe, 0, bat, 0);
+    wire(vm, 0, rx, 0); wire(vm, 1, rx, 1);
+    setStatus2('伏安法测未知电阻：滑片先放在阻值最大端，闭合开关后逐步减小阻值，每次记一组 U、I', silent);
+    P.sel = rx.id;
   } else if (kind === 'spdt') {
     /* 双掷开关切换两条支路：3V 电源 + 双掷开关，两掷分别接 10 Ω 与 20 Ω */
     const bat = mk('battery', 40, 90, { voltage: 3, r: 0 });
@@ -1701,10 +1714,11 @@ function dtRecord() {
   toast('已记录 U=' + U.toFixed(2) + 'V，I=' + fmtI(I) + 'A，P=' + (U * I).toFixed(2) + 'W');
 }
 
-/* U–I 最小二乘：U = E − r·I（纵截距 = 电动势，斜率绝对值 = 内阻） */
-function fitEMF() {
+/* U–I 最小二乘：U = E − r·I（纵截距 = 电动势，斜率绝对值 = 内阻）
+   —— 同一套最小二乘也用于伏安法：U = R·I，斜率就是待测电阻 */
+function fitLine() {
   const n = DT.rows.length;
-  if (n < 3) return null;
+  if (n < 2) return null;
   const xs = DT.rows.map(r => r.I), ys = DT.rows.map(r => r.U);
   const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
   let sxy = 0, sxx = 0, syy = 0;
@@ -1713,11 +1727,26 @@ function fitEMF() {
     sxx += (xs[i] - mx) ** 2;
     syy += (ys[i] - my) ** 2;
   }
-  if (sxx < 1e-9) return null;
+  if (sxx < 1e-12) return null;
   const slope = sxy / sxx;
-  const E = my - slope * mx;
   const r2 = syy < 1e-12 ? 1 : (sxy * sxy) / (sxx * syy);
-  return { E, r: -slope, r2, count: n };
+  return { slope, b: my - slope * mx, r2, count: n, mx, my };
+}
+
+function fitEMF() {
+  const f = fitLine();
+  if (!f || f.count < 3) return null;
+  return { E: f.b, r: -f.slope, r2: f.r2, count: f.count };
+}
+
+/* 伏安法：斜率 > 0 说明 U 随 I 增大，是定值电阻；同时给出各组 R 的平均值与最大偏差 */
+function fitR() {
+  const f = fitLine();
+  if (!f || f.slope <= 0) return null;
+  const rs = DT.rows.map(r => r.U / r.I);
+  const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+  const dev = Math.max(...rs.map(x => Math.abs(x - mean) / mean)) * 100;
+  return { R: f.slope, b: f.b, r2: f.r2, count: f.count, mean, dev, min: Math.min(...rs), max: Math.max(...rs) };
 }
 
 function dtRender() {
@@ -1728,10 +1757,17 @@ function dtRender() {
     return;
   }
   const fit = fitEMF();
-  body.innerHTML = `${fit ? `<div class="kin-fit ea" style="margin-bottom:6px">
+  const fr = fitR();
+  /* 斜率为正 = 定值电阻（U 随 I 增大）；斜率为负才是电源内阻实验，两者只显示对应的那一块 */
+  const fits = !!(fit && fit.r > 0.01);
+  const head = fr ? `<div class="kin-fit ea" style="margin-bottom:6px">
+    <div class="kf-t">U–I 直线拟合（U = R·I，斜率即待测电阻）</div>
+    <div class="kf-b"><b>R = ${fr.R.toFixed(2)} Ω</b> · 平均 R̄ = ${fr.mean.toFixed(2)} Ω · 最大偏差 ${fr.dev.toFixed(2)}% · 截距 ${fr.b.toFixed(3)} V · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组</div>
+  </div>` : '';
+  body.innerHTML = `${head}${fits ? `<div class="kin-fit ea" style="margin-bottom:6px">
     <div class="kf-t">U–I 直线拟合（U = E − rI）</div>
     <div class="kf-b"><b>E = ${fit.E.toFixed(2)} V</b> · <b>r = ${fit.r.toFixed(2)} Ω</b> · R² = ${fit.r2.toFixed(3)} · ${fit.count} 组</div>
-  </div>` : '<div class="kin-foot" style="padding:2px 2px 6px;color:#7d93a9">记录 3 组以上数据，自动拟合电动势 E 与内阻 r</div>'}
+  </div>` : (fr ? '' : '<div class="kin-foot" style="padding:2px 2px 6px;color:#7d93a9">记录 3 组以上数据，自动拟合电动势 E 与内阻 r</div>')}
   <table class="dt"><thead><tr><th>#</th><th>U / V</th><th>I / A</th><th>P / W</th><th>R=U/I</th></tr></thead><tbody>
     ${DT.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.U.toFixed(2)}</td><td>${r.I.toFixed(3)}</td><td>${(r.P == null ? r.U * r.I : r.P).toFixed(2)}</td><td>${(r.U / r.I).toFixed(1)}</td></tr>`).join('')}
   </tbody></table>`;
@@ -1860,6 +1896,21 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
     $('#phy-dtable').classList.remove('on'); $('#phy-table').classList.remove('on');
   });
   $('#dt-record').addEventListener('click', dtRecord);
+  /* 把已记录的数据一次性写进画布表格（没有表格就新建一张） */
+  const fillTb = $('#dt-filltable');
+  if (fillTb) fillTb.addEventListener('click', () => {
+    if (!DT.rows.length) { toast('还没有数据，先点“记录当前读数”'); return; }
+    let t = TB.tables[TB.tables.length - 1];
+    if (!t) t = addTable();
+    t.head = true;
+    t.cols = 3;
+    t.names = ['U / V', 'I / A', 'R / Ω'];
+    t.rows = DT.rows.length;
+    t.cells = DT.rows.map(r => [r.U.toFixed(2), r.I.toFixed(3), (r.U / r.I).toFixed(1)]);
+    t.rev++;
+    syncTbLayer();
+    toast(`已把 ${DT.rows.length} 组数据填进画布表格`);
+  });
   $('#dt-clear').addEventListener('click', () => { DT.rows = []; dtRender(); toast('数据已清空'); });
   $('#dt-export').addEventListener('click', dtExport);
   $('#dt-png').addEventListener('click', phyExportPng);
@@ -1885,4 +1936,4 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
 }
 
 
-export { PHY_ICONS, PHY_TOOLS, addPart, duplicatePart, duplicateGroup, duplicateAll, bindPhyStage, buildPhyUI, dtChart, dtExport, dtRecord, dtRender, energyLoopStart, fitEMF, phyExportPng, preset, refreshEnergyUI, renderPhyInspector, setStatus2 };
+export { PHY_ICONS, PHY_TOOLS, addPart, duplicatePart, duplicateGroup, duplicateAll, bindPhyStage, buildPhyUI, dtChart, dtExport, dtRecord, dtRender, energyLoopStart, fitEMF, fitR, fitLine, phyExportPng, preset, refreshEnergyUI, renderPhyInspector, setStatus2 };

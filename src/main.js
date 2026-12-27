@@ -6,7 +6,7 @@ import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setS
 import { bindChemStage, buildChemUI, pourInto } from './chem/interact.js';
 import { startHeatLoop } from './chem/heat.js';
 import { DT, P, TB, partSize, MEAS, key, wireAB, groupOf, groupParts, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupLevel, groupPath, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale, groupRename, groupMerge, groupNest, groupUnnest, groupFromParts, partsInBox, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireBranchAt, wireDrop, wireEndPos, isJKey, jMake, jParse, wireCurrentOf, wireLenOf, wireAnchors, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopKey, wireHopSpotKey, wireHopOwner, wireHopToggle, wireHopPairs, wireCrossList, wireHopR, wireHopSide, wirePathRich, wirePathHops, wirePathMix, wireSameNet, wireSegX, selList, selBox, selRotate, selMirror, selDelete, addTable, measClear, measPush, measSetMode, measSnap, measValue, ohmMeasure, renderPhy, setPhyView, setPhyZoom, solveCircuit, syncTbLayer } from './phy/core.js';
-import { addPart, bindPhyStage, buildPhyUI, dtExport, dtRecord, dtRender, duplicateAll, duplicateGroup, duplicatePart, fitEMF, paintCtlPanel, preset, renderPhyInspector, setStatus2 } from './phy/ui.js';
+import { addPart, bindPhyStage, buildPhyUI, dtExport, dtRecord, dtRender, duplicateAll, duplicateGroup, duplicatePart, fitEMF, fitR, paintCtlPanel, preset, renderPhyInspector, setStatus2 } from './phy/ui.js';
 import { CTL, CTL_TOOLS, ctlSetTool, ctlToggle, ctlIsPinned, ctlClearAll, ctlUndoPath, ctlStep, ctlSummary } from './phy/ctl.js';
 import { EN, energyOf, energyReset } from './phy/energy.js';
 import { closeDrawer, expStart, openDrawer } from './exp/runner.js';
@@ -155,7 +155,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-104809',
+  version: 'v20261227-110306',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -166,7 +166,7 @@ window.NB = {
     MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct, omegaOf, satInfo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
     EN, energyOf, energyReset,
-    dtRecord, dtExport, dtRender, fitEMF, setStatus2,
+    dtRecord, dtExport, dtRender, fitEMF, fitR, setStatus2,
     openConsole, closeConsole, snapshot, applySnapshot,
   QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
   clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,

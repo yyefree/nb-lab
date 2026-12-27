@@ -1005,7 +1005,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-104809</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-110306</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1119,6 +1119,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
             <div class="chart-box" id="dt-chart"></div>
             <div class="dtable-foot">
               <button class="btn sm primary" id="dt-record">记录当前读数</button>
+              <button class="btn sm" id="dt-filltable">填入画布表格</button>
               <button class="btn sm" id="dt-clear">清空</button>
               <button class="btn sm" id="dt-export">导出 CSV</button>
               <button class="btn sm" id="dt-png">导出电路图</button>
@@ -8480,6 +8481,19 @@ function preset(kind, silent) {
     wire(bat, 1, sw, 0); wire(sw, 1, am, 0); wire(am, 1, rx, 0); wire(rx, 1, bat, 0);
     wire(vm, 0, am, 0); wire(vm, 1, rx, 1);
     setStatus2('内接法（电压表跨电流表+电阻）：R测 = U/I ≈ 100.1 Ω 偏大；把电压表左端改接到电流表右侧即变外接法，R测 ≈ 96.9 Ω 偏小', silent);
+  } else if (kind === 'ohm5') {
+    /* 伏安法取多组数据：电源 + 开关 + 电流表 + 待测 10 Ω + 滑动变阻器，电压表并接在待测电阻两端 */
+    const bat = mk('battery', 30, 70, { voltage: 4.5, r: 0.2 });
+    const sw = mk('switch', 176, 76, { closed: false });
+    const am = mk('ammeter', 320, 70, { range: 0.6 });
+    const rx = mk('resistor', 486, 66, { r: 10 });
+    const rhe = mk('rheostat', 300, 330, { rmax: 20, ratio: 1 });
+    const vm = mk('voltmeter', 452, 320, { range: 3 });
+    wire(bat, 1, sw, 0); wire(sw, 1, am, 0); wire(am, 1, rx, 0);
+    wire(rx, 1, rhe, 1); wire(rhe, 0, bat, 0);
+    wire(vm, 0, rx, 0); wire(vm, 1, rx, 1);
+    setStatus2('伏安法测未知电阻：滑片先放在阻值最大端，闭合开关后逐步减小阻值，每次记一组 U、I', silent);
+    P.sel = rx.id;
   } else if (kind === 'spdt') {
     /* 双掷开关切换两条支路：3V 电源 + 双掷开关，两掷分别接 10 Ω 与 20 Ω */
     const bat = mk('battery', 40, 90, { voltage: 3, r: 0 });
@@ -9965,10 +9979,11 @@ function dtRecord() {
   toast('已记录 U=' + U.toFixed(2) + 'V，I=' + fmtI(I) + 'A，P=' + (U * I).toFixed(2) + 'W');
 }
 
-/* U–I 最小二乘：U = E − r·I（纵截距 = 电动势，斜率绝对值 = 内阻） */
-function fitEMF() {
+/* U–I 最小二乘：U = E − r·I（纵截距 = 电动势，斜率绝对值 = 内阻）
+   —— 同一套最小二乘也用于伏安法：U = R·I，斜率就是待测电阻 */
+function fitLine() {
   const n = DT.rows.length;
-  if (n < 3) return null;
+  if (n < 2) return null;
   const xs = DT.rows.map(r => r.I), ys = DT.rows.map(r => r.U);
   const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
   let sxy = 0, sxx = 0, syy = 0;
@@ -9977,11 +9992,26 @@ function fitEMF() {
     sxx += (xs[i] - mx) ** 2;
     syy += (ys[i] - my) ** 2;
   }
-  if (sxx < 1e-9) return null;
+  if (sxx < 1e-12) return null;
   const slope = sxy / sxx;
-  const E = my - slope * mx;
   const r2 = syy < 1e-12 ? 1 : (sxy * sxy) / (sxx * syy);
-  return { E, r: -slope, r2, count: n };
+  return { slope, b: my - slope * mx, r2, count: n, mx, my };
+}
+
+function fitEMF() {
+  const f = fitLine();
+  if (!f || f.count < 3) return null;
+  return { E: f.b, r: -f.slope, r2: f.r2, count: f.count };
+}
+
+/* 伏安法：斜率 > 0 说明 U 随 I 增大，是定值电阻；同时给出各组 R 的平均值与最大偏差 */
+function fitR() {
+  const f = fitLine();
+  if (!f || f.slope <= 0) return null;
+  const rs = DT.rows.map(r => r.U / r.I);
+  const mean = rs.reduce((a, b) => a + b, 0) / rs.length;
+  const dev = Math.max(...rs.map(x => Math.abs(x - mean) / mean)) * 100;
+  return { R: f.slope, b: f.b, r2: f.r2, count: f.count, mean, dev, min: Math.min(...rs), max: Math.max(...rs) };
 }
 
 function dtRender() {
@@ -9992,10 +10022,17 @@ function dtRender() {
     return;
   }
   const fit = fitEMF();
-  body.innerHTML = `${fit ? `<div class="kin-fit ea" style="margin-bottom:6px">
+  const fr = fitR();
+  /* 斜率为正 = 定值电阻（U 随 I 增大）；斜率为负才是电源内阻实验，两者只显示对应的那一块 */
+  const fits = !!(fit && fit.r > 0.01);
+  const head = fr ? `<div class="kin-fit ea" style="margin-bottom:6px">
+    <div class="kf-t">U–I 直线拟合（U = R·I，斜率即待测电阻）</div>
+    <div class="kf-b"><b>R = ${fr.R.toFixed(2)} Ω</b> · 平均 R̄ = ${fr.mean.toFixed(2)} Ω · 最大偏差 ${fr.dev.toFixed(2)}% · 截距 ${fr.b.toFixed(3)} V · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组</div>
+  </div>` : '';
+  body.innerHTML = `${head}${fits ? `<div class="kin-fit ea" style="margin-bottom:6px">
     <div class="kf-t">U–I 直线拟合（U = E − rI）</div>
     <div class="kf-b"><b>E = ${fit.E.toFixed(2)} V</b> · <b>r = ${fit.r.toFixed(2)} Ω</b> · R² = ${fit.r2.toFixed(3)} · ${fit.count} 组</div>
-  </div>` : '<div class="kin-foot" style="padding:2px 2px 6px;color:#7d93a9">记录 3 组以上数据，自动拟合电动势 E 与内阻 r</div>'}
+  </div>` : (fr ? '' : '<div class="kin-foot" style="padding:2px 2px 6px;color:#7d93a9">记录 3 组以上数据，自动拟合电动势 E 与内阻 r</div>')}
   <table class="dt"><thead><tr><th>#</th><th>U / V</th><th>I / A</th><th>P / W</th><th>R=U/I</th></tr></thead><tbody>
     ${DT.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.U.toFixed(2)}</td><td>${r.I.toFixed(3)}</td><td>${(r.P == null ? r.U * r.I : r.P).toFixed(2)}</td><td>${(r.U / r.I).toFixed(1)}</td></tr>`).join('')}
   </tbody></table>`;
@@ -10124,6 +10161,21 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
     $('#phy-dtable').classList.remove('on'); $('#phy-table').classList.remove('on');
   });
   $('#dt-record').addEventListener('click', dtRecord);
+  /* 把已记录的数据一次性写进画布表格（没有表格就新建一张） */
+  const fillTb = $('#dt-filltable');
+  if (fillTb) fillTb.addEventListener('click', () => {
+    if (!DT.rows.length) { toast('还没有数据，先点“记录当前读数”'); return; }
+    let t = TB.tables[TB.tables.length - 1];
+    if (!t) t = addTable();
+    t.head = true;
+    t.cols = 3;
+    t.names = ['U / V', 'I / A', 'R / Ω'];
+    t.rows = DT.rows.length;
+    t.cells = DT.rows.map(r => [r.U.toFixed(2), r.I.toFixed(3), (r.U / r.I).toFixed(1)]);
+    t.rev++;
+    syncTbLayer();
+    toast(`已把 ${DT.rows.length} 组数据填进画布表格`);
+  });
   $('#dt-clear').addEventListener('click', () => { DT.rows = []; dtRender(); toast('数据已清空'); });
   $('#dt-export').addEventListener('click', dtExport);
   $('#dt-png').addEventListener('click', phyExportPng);
@@ -12821,6 +12873,53 @@ const EXPS = {
         { t:'再看电流：只有约 <b>0.76 A</b>，不是 0.82 A 的两倍——多出来的电动势被多出来的内阻吃掉一部分', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6&&P.res&&Math.abs(P.res.battI-0.756)<0.03); } },
         { t:'观察路端电压 U = E − Ir：6 节时 U 明显小于 9.0 V（约 <b>7.6 V</b>）', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===6&&P.res&&P.res.battU>7.2&&P.res.battU<8.0); } },
         { t:'改回 <b>3 节</b>验证：电流回到 0.41 A、路端电压回到约 4.1 V', c:()=>{ const b=P.parts.find(p=>p.type==='battery2'); return !!(b&&b.props.cells===3&&P.res&&Math.abs(P.res.battI-0.409)<0.02); } }
+      ]},
+    { name:'伏安法测未知电阻：5 组数据拟合求 R', tag:'九年级 · 欧姆定律',
+      desc:'待测电阻约 10 Ω，用一个滑动变阻器让它的电压从 1 V 变到 4 V 左右，每调一次记一组 U、I。单看一组 R=U/I 只能算粗测；<b>把 5 组点画在 U–I 图上、连成一条过原点的直线，斜率才是 R</b>——这就是伏安法"多次测量取平均"的真正含义。',
+      build(){
+        preset('ohm5', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('滑片已在最大阻值端。闭合开关，读一组 U、I 记录；再把滑片往小阻值方向移一点，再记一组——共取 5 组', true);
+      },
+      warns:[
+        { m:'闭合开关前滑片必须放在<b>阻值最大端</b>，否则电流过大可能烧表', w:()=>false },
+        { m:'只测一组就写结果，误差可能很大；应取多组数据，用 U–I 图线的<b>斜率</b>求 R', w:()=>false }
+      ],
+      steps:[
+        { t:'闭合开关，让电路通电（滑片在最大阻值端，电流约 0.15 A）', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio>0.85&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.05); } },
+        { t:'记录第 1 组数据（U 约 1.5 V）', c:()=>DT.rows.length>=1 },
+        { t:'把滑片往小阻值方向移一点，记录第 2 组', c:()=>DT.rows.length>=2 },
+        { t:'继续调节滑片，一共取满 <b>5 组</b>数据（U 从约 1.5 V 升到约 4 V）', c:()=>DT.rows.length>=5 },
+        { t:'看拟合结果：R = 斜率 ≈ <b>10 Ω</b>，各组 R=U/I 也都在 10 Ω 附近', c:()=>{ const f=fitR(); return !!(f&&f.count>=5&&Math.abs(f.R-10)<0.6); } },
+        { t:'点「填入画布表格」，把 5 组数据一次性写进画布上的表格', c:()=>TB.tables.some(t=>t.rows>=5&&t.cells.some(r=>(r[0]||'')!=='')) }
+      ]},
+    { name:'伏安法测电阻的操作规范：先断后接、滑片置最大', tag:'九年级 · 欧姆定律',
+      desc:'同一个电路，换一种"操作顺序"就变成另一道考点题：连接电路时开关必须<b>断开</b>、滑动变阻器滑片必须放在<b>阻值最大端</b>、读数时视线与表盘垂直、测完先<b>断开开关</b>再拆电路。顺序错了，轻则读数不稳，重则烧表。',
+      build(){
+        preset('ohm5', true);
+        DT.rows = [];
+        const sw = P.parts.find(p => p.type === 'switch');
+        if (sw) sw.props.closed = false;
+        const rhe = P.parts.find(p => p.type === 'rheostat');
+        if (rhe) rhe.props.ratio = 0.15;
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('现在开关是断开的，但滑片被推到了小阻值端——按规范做一遍：先把滑片移到最大阻值端，再闭合开关', true);
+      },
+      warns:[
+        { m:'滑片在小阻值端闭合开关，电流约 0.44 A，接近 0.6 A 量程上限，实际会烧表', w:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio<0.25); } },
+        { m:'读数时视线要与表盘垂直，否则会读偏', w:()=>false }
+      ],
+      steps:[
+        { t:'把滑动变阻器滑片移到<b>最大阻值端</b>', c:()=>{ const r=P.parts.find(p=>p.type==='rheostat'); return !!(r&&r.props.ratio>0.85); } },
+        { t:'确认开关仍断开，检查电压表是否并联在待测电阻两端', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const vm=P.parts.find(p=>p.type==='voltmeter'); return !!(sw&&!sw.props.closed&&vm); } },
+        { t:'闭合开关，读出 U 与 I', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.03); } },
+        { t:'记录这一组读数', c:()=>DT.rows.length>=1 },
+        { t:'测量结束：断开开关，再拆电路', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&!sw.props.closed&&DT.rows.length>=1); } }
       ]}
   ]
 };
@@ -13479,6 +13578,9 @@ const QB = [
   { id: 'c32', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '200 g 溶质质量分数为 15% 的溶液中，水的质量是多少克？', a: 170, tol: 0.5, unit: 'g', exp: '溶质 = 200 × 15% = 30 g，水 = 200 − 30 = 170 g。溶剂质量 = 溶液质量 − 溶质质量。' },
   { id: 'c33', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'judge', q: '一定温度下，某物质的饱和溶液的质量分数是该温度下它所有溶液中最大的。', a: true, exp: '同一温度下饱和溶液溶得最多，而 ω 只由溶质与溶液质量之比决定，所以饱和溶液的 ω 最大；温度变了就不一定。' },
   { id: 'c34', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'choice', q: '向一定量的食盐溶液中加水稀释，下列量<b>保持不变</b>的是', opts: ['溶质的质量', '溶液的质量', '溶质质量分数', '溶剂的质量'], a: 0, exp: '加水只增加溶剂、增大溶液质量，溶质一点没变，因此 ω 必然变小。稀释计算就靠"溶质质量守恒"。' },
+  { id: 'p75', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'calc', q: '伏安法测电阻时，某次读出电压表示数 2.50 V、电流表示数 0.25 A，该电阻的阻值是多少？', a: 10, tol: 0.2, unit: 'Ω', exp: 'R = U/I = 2.50 V ÷ 0.25 A = 10 Ω。注意要用同一组的 U 和 I 相除，不能拿这次的电压配上次的电流。' },
+  { id: 'p76', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'judge', q: '伏安法测电阻时，多次改变滑动变阻器滑片位置、测出多组 U 和 I 再求平均值，目的是减小误差。', a: true, exp: '多次测量取平均（或用 U–I 图线的斜率求 R）能减小偶然误差，这是"多次测量求平均值"在测电阻中的典型应用。注意它不能消除电表接法带来的系统误差。' },
+  { id: 'p77', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'choice', q: '伏安法测电阻的实验中，<b>闭合开关前</b>必须做到的是', opts: ['把滑动变阻器的滑片调到阻值最大端', '把滑动变阻器的滑片调到阻值最小端', '把电压表串联进电路', '同时闭合开关后再接线'], a: 0, exp: '闭合开关前，开关必须断开、滑动变阻器滑片置于阻值最大端，使电路中电流最小，保护电表和元件。电压表要和待测电阻并联，串联会把电路"堵死"。' },
   { id: 'c35', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'calc', q: '20 ℃ 时氯化钠的溶解度为 36 g。20 ℃ 时向 40 g 水中加入 14 g 氯化钠，充分搅拌后还能再溶解多少克？', a: 0.4, tol: 0.05, unit: 'g', exp: '40 g 水最多溶 36×40/100 = 14.4 g，已溶 14 g，所以还能再溶 0.4 g，此时溶液还没饱和。' },
   { id: 'c36', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'judge', q: '饱和溶液一定是浓溶液，不饱和溶液一定是稀溶液。', a: false, exp: '饱和只表示"在该温度下不能再溶"，与浓稀无关。例如饱和石灰水 ω 只有约 0.16%，仍是很稀的溶液；而 60 ℃ 的不饱和硝酸钾溶液可能已经很浓。' },
   { id: 'c37', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '20 ℃ 时把 5 g 氯化钠放入 20 g 水中，充分搅拌后全部溶解。所得溶液的溶质质量分数是多少？', a: 20, tol: 0.2, unit: '%', exp: '20 ℃ 时 20 g 水最多溶 7.2 g，5 g 全部溶解，溶液 25 g，ω = 5/25 × 100% = 20%。' },
@@ -16427,7 +16529,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-104809',
+  version: 'v20261227-110306',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -16438,7 +16540,7 @@ window.NB = {
     MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct, omegaOf, satInfo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
     EN, energyOf, energyReset,
-    dtRecord, dtExport, dtRender, fitEMF, setStatus2,
+    dtRecord, dtExport, dtRender, fitEMF, fitR, setStatus2,
     openConsole, closeConsole, snapshot, applySnapshot,
   QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
   clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,
