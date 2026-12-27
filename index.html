@@ -17,7 +17,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-091957</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-092430</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -34,6 +34,7 @@
         <button class="tbtn" id="chem-kb"><i>📖</i>资料</button>
         <button class="tbtn" id="chem-curve"><i>〰</i>浓度曲线</button>
         <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="chem-bal"><i>⚖</i>配平</button>
         <button class="tbtn" id="chem-help"><i>?</i>更多</button>
       </div>
       <div class="grp" data-grp="phy">
@@ -244,6 +245,24 @@
       <button data-tab="rule">取用规则</button>
     </div>
     <div class="modal-body" id="kb-body"></div>
+  </div>
+</div>
+<div class="modal" id="bal-modal">
+  <div class="modal-box bal-box">
+    <div class="modal-head"><h3>化学方程式配平练习</h3><span class="bal-prog" id="bal-prog"></span><button class="x" id="bal-close">✕</button></div>
+    <div class="bal-wrap">
+      <div class="bal-lv" id="bal-lv"></div>
+      <div class="bal-eq" id="bal-eq"></div>
+      <div class="bal-fb" id="bal-fb"></div>
+      <div class="bal-bar">
+        <button class="btn" id="bal-prev">上一题</button>
+        <button class="btn primary" id="bal-check">检查</button>
+        <button class="btn" id="bal-hint">提示</button>
+        <button class="btn" id="bal-ans">看答案</button>
+        <button class="btn" id="bal-next">下一题</button>
+      </div>
+      <div class="bal-tip-line">填系数 → 检查。系数为 1 可留空；判定标准是<b>两边每种元素的原子数相等</b>，且为<b>最简整数比</b>。</div>
+    </div>
   </div>
 </div>
 <script type="module" src="src/main.js"></script>

@@ -155,3 +155,36 @@ body.present .view.active{grid-template-columns:1fr}
   .app, .app *{forced-color-adjust:none}
   svg, svg *{forced-color-adjust:none}
 }
+
+/* ===== 化学方程式配平练习（v5.66） ===== */
+.modal-box.bal-box{width:min(720px,100%)}
+.bal-prog{margin-left:auto;margin-right:10px;font-size:11.5px;color:#8fb0d0}
+.bal-wrap{padding:14px 16px 18px;overflow:auto}
+.bal-lv{display:flex;align-items:center;gap:9px;font-size:11.5px;color:#8d99a7;margin-bottom:12px}
+.bal-tag{background:rgba(63,140,255,.16);color:#8fbcf5;border:1px solid #35507a;border-radius:6px;padding:1px 7px}
+.bal-idx{color:#8d99a7}
+.bal-ok{color:#7fdca6;margin-left:auto}
+.bal-eq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:23px;color:#e9f1fa;
+  background:#171c23;border:1px solid #2f3843;border-radius:12px;padding:18px 16px;line-height:1.9}
+.bal-eq .bal-sp{font-weight:600;letter-spacing:.5px}
+.bal-eq sub{font-size:.62em;vertical-align:-.22em}
+.bal-eq .bal-plus,.bal-eq .bal-arrow{color:#7f8b99;font-weight:400;padding:0 2px}
+.bal-eq .bal-arrow{color:#5aa9d8;padding:0 8px}
+.bal-in{width:52px;height:38px;text-align:center;font-size:19px;font-weight:700;color:#8fe0ff;
+  background:#0f1520;border:1px solid #3a4a5e;border-radius:8px;outline:none}
+.bal-in:focus{border-color:#3f8cff;box-shadow:0 0 0 3px rgba(63,140,255,.16)}
+.bal-fb{min-height:0;font-size:12px;line-height:1.75;margin-top:12px;padding:0;color:#a7b4c3}
+.bal-fb.good{color:#8fe0b0;background:rgba(70,190,130,.1);border:1px solid rgba(70,190,130,.32);border-radius:9px;padding:9px 11px}
+.bal-fb.bad{color:#ff9d9d;background:rgba(226,85,77,.1);border:1px solid rgba(226,85,77,.32);border-radius:9px;padding:9px 11px}
+.bal-fb.hint{color:#f0c67c;background:rgba(240,198,124,.09);border:1px solid rgba(240,198,124,.28);border-radius:9px;padding:9px 11px}
+.bal-fb.warn{color:#ffc9a0}
+.bal-atoms{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11px;color:#9fb0c1}
+.bal-atoms .bad{color:#ff9d9d;font-weight:700}
+.bal-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bal-bar .btn{min-width:78px}
+.bal-tip-line{margin-top:12px;font-size:10.5px;color:#7d8896;line-height:1.7}
+.bal-tip-line b{color:#9fb0c1}
+@media (max-width:640px){
+  .bal-eq{font-size:19px;padding:14px 12px}
+  .bal-in{width:44px;height:34px;font-size:17px}
+}

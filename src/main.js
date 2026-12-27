@@ -14,6 +14,7 @@ import { EXP, EXPS } from './exp/catalog.js';
 import { CONSOLE, applySnapshot, closeConsole, initConsole, openConsole, snapshot } from './exp/console.js';
 import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzAnswer, qzPool, qzCount, qzChapters, qzScoreRate, qzOk, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset } from './exp/quiz.js';
 import { bindQuiz, qzOpen, qzClose, qzRender } from './exp/quizui.js';
+import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
 import { initHistory, redo, undo } from './core/history.js';
 import { weighClose, weighOpen } from './chem/weigh.js';
@@ -60,6 +61,7 @@ function escLab(e) {
 }
 function escOverlay(e) {
   if (e.key !== 'Escape') return false;
+  if ($('#bal-modal') && $('#bal-modal').classList.contains('on')) { balClose(); return true; }
   if ($('#kb-modal').classList.contains('on')) { $('#kb-modal').classList.remove('on'); return true; }
   if ($('#drawer').classList.contains('on')) { closeDrawer(); return true; }
   return false;
@@ -101,6 +103,7 @@ renderLog();
 buildPhyUI();
 bindPhyStage();
 bindQuiz();
+bindBalance();
 Array.prototype.forEach.call(document.querySelectorAll('[data-open="quiz"]'), b => b.addEventListener('click', () => qzOpen()));
 preset('series', true);
 renderPhyInspector();
@@ -150,7 +153,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-091957',
+  version: 'v20261227-092430',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -163,6 +166,7 @@ window.NB = {
     openConsole, closeConsole, snapshot, applySnapshot,
   QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
   clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,
+  BAL, BALQ, balOpen, balClose, balDoCheck, balAnswer, balHint, balNext, balPrev, balJump, balCheck, balFormula, balGcd,
   docTitleGet, docTitleSet,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,
     groupOf, groupParts, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale,
