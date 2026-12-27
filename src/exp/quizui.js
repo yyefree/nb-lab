@@ -2,7 +2,7 @@
    v5.23：组卷支持按章节与难度筛选；试卷支持填空 / 计算 / 实验探究三种新题型；
    班级页加成绩统计柱状图，并支持导出 Excel 多表（成绩单 / 作业统计 / 分数分布）。 */
 import { $ } from '../core/util.js';
-import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzScoreRate, qzPool, qzCount, qzChapters, qzGenerate, qzAnswer, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsDel, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, qzSaveLocal, qzLoadLocal } from './quiz.js';
+import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzScoreRate, qzPool, qzCount, qzChapters, qzGenerate, qzAnswer, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsDel, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, qzSaveLocal, qzLoadLocal, BAL_NICE } from './quiz.js';
 
 const QSUBJ = { chem: '化学', phy: '物理', all: '综合' };
 const qesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -10,7 +10,7 @@ const qesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g
 function segAttr(list, cur, attr) {
   return list.map(([v, t]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-${attr}="${v}">${t}</button>`).join('');
 }
-const TYPE_LIST = [['all', '全部'], ['choice', '单选'], ['mul', '多选'], ['judge', '判断'], ['fill', '填空'], ['calc', '计算'], ['exp', '探究']];
+const TYPE_LIST = [['all', '全部'], ['choice', '单选'], ['mul', '多选'], ['judge', '判断'], ['fill', '填空'], ['calc', '计算'], ['exp', '探究'], ['balance', '配平']];
 
 export function qzOpen(tab) {
   qzLoadLocal();
@@ -36,6 +36,7 @@ export function qzRender() {
       <span class="qz-chip">填空 ${QB.filter(q => q.type === 'fill').length}</span>
       <span class="qz-chip">计算 ${QB.filter(q => q.type === 'calc').length}</span>
       <span class="qz-chip">探究 ${QB.filter(q => q.type === 'exp').length}</span>
+      <span class="qz-chip">配平 ${QB.filter(q => q.type === 'balance').length}</span>
       <span class="qz-chip">已存试卷 ${QZ.papers.length}</span>
       <span class="qz-chip">班级 ${QZ.classes.length}</span>`;
   }
@@ -50,7 +51,7 @@ export function qzRender() {
 function viewGen() {
   const pool = qzPool();
   const n = pool.length;
-  const byType = { choice: 0, mul: 0, judge: 0, fill: 0, calc: 0, exp: 0 };
+  const byType = { choice: 0, mul: 0, judge: 0, fill: 0, calc: 0, exp: 0, balance: 0 };
   pool.forEach(q => { byType[q.type] = (byType[q.type] || 0) + 1; });
   const chs = qzChapters(QZ.sub, QZ.grade);
   const chOpts = ['<option value="all">全部章节（' + chs.length + ' 个）</option>']
@@ -62,8 +63,8 @@ function viewGen() {
     <div class="qz-row"><label>章节</label><select class="cf-search qz-sel" id="qz-ch">${chOpts}</select></div>
     <div class="qz-row"><label>难度</label><div class="cf-seg" data-qseg="lv">${segAttr([['all', '全部'], [1, '基础'], [2, '理解'], [3, '综合']], QZ.lv, 'qlv')}</div></div>
     <div class="qz-row"><label>题量</label><div class="cf-seg" data-qseg="count">${segAttr([[5, '5 题'], [10, '10 题'], [15, '15 题'], [20, '20 题'], [25, '25 题'], [30, '30 题']], String(QZ.count), 'qcount')}</div></div>
-    <p class="qz-tip">当前条件下可抽题 <b>${n}</b> 道（单选 ${byType.choice || 0} / 多选 ${byType.mul || 0} / 判断 ${byType.judge || 0} / 填空 ${byType.fill || 0} / 计算 ${byType.calc || 0} / 探究 ${byType.exp || 0}）；每题 10 分，满分 = 题量 × 10。
-      客观题全对才得分，填空题按空给分，计算题在容差内算对，实验探究按要点命中比例给分。</p>
+    <p class="qz-tip">当前条件下可抽题 <b>${n}</b> 道（单选 ${byType.choice || 0} / 多选 ${byType.mul || 0} / 判断 ${byType.judge || 0} / 填空 ${byType.fill || 0} / 计算 ${byType.calc || 0} / 探究 ${byType.exp || 0} / 配平 ${byType.balance || 0}）；每题 10 分，满分 = 题量 × 10。
+      客观题全对才得分，填空题按空给分，计算题在容差内算对，实验探究按要点命中比例给分，配平题按最简整数系数判分（比例对但不最简给一半分）。</p>
     <div class="qz-actions"><button class="btn primary" id="qz-gen">生成试卷并开始</button></div>
   </div>`;
 }
@@ -80,6 +81,20 @@ function qzBody(q, mine) {
     const mulMine = Array.isArray(mine) ? mine : [];
     return `<div class="qz-opts mul">${q.opts.map((o, k) => `<label class="${mulMine.indexOf(k) >= 0 ? 'sel' : ''}"><input type="checkbox" data-qid="${id}" data-val="${k}" ${mulMine.indexOf(k) >= 0 ? 'checked' : ''}>${'ABCD'[k]}. ${qesc(o)}</label>`).join('')}</div>
       <div class="qz-mul-tip">多选题：选全且不选错才得分（${q.a.length} 个正确选项）</div>`;
+  }
+  if (q.type === 'balance') {
+    const b = q.bl || { L: [], R: [], ans: [] };
+    const arr = Array.isArray(mine) ? mine : [];
+    const ro = (QZ.paper && QZ.paper.submitted) ? ' readonly' : '';
+    let k = 0;
+    const box = () => {
+      const i = k++;
+      return `<input class="qz-bal-in" type="text" inputmode="numeric" maxlength="3" data-qbal="${id}" data-bk="${i}"${ro} value="${arr[i] == null || arr[i] === '' ? '' : qesc(arr[i])}">`;
+    };
+    const left = b.L.map(f => box() + `<span class="qz-bal-sp">${qesc(BAL_NICE(f))}</span>`).join('<span class="qz-bal-plus">+</span>');
+    const right = b.R.map(f => box() + `<span class="qz-bal-sp">${qesc(BAL_NICE(f))}</span>`).join('<span class="qz-bal-plus">+</span>');
+    return `<div class="qz-bal">${left}<span class="qz-bal-arrow">→</span>${right}</div>
+      <div class="qz-mul-tip">配平题：按顺序填最简整数系数，系数为 1 也要填 1；比例正确但不最简只给一半分</div>`;
   }
   if (q.type === 'fill') {
     const arr = Array.isArray(mine) ? mine : [];
@@ -120,7 +135,7 @@ function viewPaper() {
           <span class="qz-tag lv">${q.grade}·${q.ch}</span>
           <span class="qz-tag lvk${q.lv}">${QZ_LV[q.lv] || ''}</span>${qesc(q.q)}</div>
         ${qzBody(q, mine)}
-        ${p.submitted ? `<div class="qz-ans">${ok ? '✔ 答对' : (rate > 0 ? '◑ 部分正确' : '✘ 答错')}${q.type === 'fill' || q.type === 'calc' || q.type === 'exp' ? ` · 本题 ${(rate * 10).toFixed(1)} / 10 分` : ''} · 参考答案：<b>${qesc(ans)}</b><div class="qz-exp">${qesc(q.exp)}</div></div>` : ''}
+        ${p.submitted ? `<div class="qz-ans">${ok ? '✔ 答对' : (rate > 0 ? '◑ 部分正确' : '✘ 答错')}${q.type === 'fill' || q.type === 'calc' || q.type === 'exp' || q.type === 'balance' ? ` · 本题 ${(rate * 10).toFixed(1)} / 10 分` : ''} · 参考答案：<b>${qesc(ans)}</b><div class="qz-exp">${qesc(q.exp)}</div></div>` : ''}
       </div>`;
     }).join('')}
     <div class="qz-actions">
@@ -421,6 +436,20 @@ export function bindQuiz() {
     }
     if (t.dataset.qcalc) { qzAnswer(t.dataset.qcalc, t.value); return; }
     if (t.dataset.qexp) { qzAnswer(t.dataset.qexp, t.value); return; }
+    if (t.dataset.qbal) {
+      /* 配平题：把同一题的所有系数框读成一个数组 */
+      const id = t.dataset.qbal;
+      const q = QB.find(x => x.id === id);
+      if (!q) return;
+      const n = (q.blanks || []).length;
+      const cur = new Array(n).fill('');
+      Array.prototype.forEach.call(mask.querySelectorAll(`input[data-qbal="${id}"]`), el => {
+        const i = +el.dataset.bk;
+        if (i >= 0 && i < n) cur[i] = el.value.trim();
+      });
+      qzAnswer(id, cur);
+      return;
+    }
   });
   const search = $('#qz-search');
   if (search) search.addEventListener('input', () => { QZ.kw = search.value; if (QZ.tab === 'bank') qzRender(); });

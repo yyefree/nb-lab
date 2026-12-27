@@ -935,6 +935,16 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
 .qz-unit { font-style: normal; font-size: 12.5px; color: #6b7d99; }
 .qz-textarea { width: 100%; min-height: 74px; margin-top: 8px; padding: 9px 11px; border-radius: 9px; border: 1px solid #dbe3f0; background: #fff; color: #16233a; font-size: 13px; line-height: 1.7; font-family: inherit; resize: vertical; outline: none; }
 .qz-textarea:focus { border-color: #6aa4ff; box-shadow: 0 0 0 3px rgba(74,144,255,.14); }
+/* v5.70：配平题的系数框（试卷内联） */
+.qz-bal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 2px; font-size: 15px; color: #1d2c47; }
+.qz-bal-in { width: 44px; height: 32px; text-align: center; padding: 0; border-radius: 8px; border: 1px solid #dbe3f0; background: #fff; color: #16233a; font-size: 14px; font-weight: 700; font-family: inherit; outline: none; transition: border-color .15s, box-shadow .15s; }
+.qz-bal-in:focus { border-color: #6aa4ff; box-shadow: 0 0 0 3px rgba(74,144,255,.14); }
+.qz-bal-sp { font-weight: 600; letter-spacing: .3px; }
+.qz-bal-plus { color: #8b98ad; }
+.qz-bal-arrow { margin: 0 6px; color: #4a89ff; font-weight: 700; }
+.qz-q.ok .qz-bal-in, .qz-q.bad .qz-bal-in, .qz-q.part .qz-bal-in { background: #f7f9fc; }
+.qz-q.ok .qz-bal-in { border-color: #b9e3c8; color: #2f7d4a; }
+.qz-q.bad .qz-bal-in { border-color: #f0b9b5; color: #b0453d; }
 .qz-q.part { border-color: #f0c987; background: #fffdf6; }
 .qz-q.part .qz-ans { color: #a9761d; }
 .qz-bopt { font-size: 12px; color: #55637c; margin: 4px 0 6px; line-height: 1.9; }
@@ -955,7 +965,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-094339</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-095222</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -12356,14 +12366,237 @@ function initConsole() {
 }
 
 
+/* ---- src/exp/balance.js ---- */
+/* exp/balance.js — 化学方程式配平练习（题库 + 原子守恒判定 + 面板） */
+
+/* ===================== 配平题库 ===================== */
+/* L/R 是反应物/生成物的化学式，ans 是最简整数系数（按 L 再 R 的顺序） */
+const BALQ = [
+  { lv: '基础', L: ['Fe', 'O2'], R: ['Fe3O4'], ans: [3, 2, 1], tip: '先看氧：右边 4 个 O，左边氧气成对供给，取 2 个 O₂ 给 4 个 O，再配铁。' },
+  { lv: '基础', L: ['H2', 'O2'], R: ['H2O'], ans: [2, 1, 2], tip: '先把水定成 2 个（氧原子成对），再数氢。' },
+  { lv: '基础', L: ['C', 'O2'], R: ['CO2'], ans: [1, 1, 1], tip: '碳、氧两边都已经相等，这是最简单的"天然配平"。' },
+  { lv: '基础', L: ['Mg', 'O2'], R: ['MgO'], ans: [2, 1, 2], tip: '右边 1 个 O，左边氧气给 2 个 O，所以 MgO 要写 2。' },
+  { lv: '基础', L: ['P', 'O2'], R: ['P2O5'], ans: [4, 5, 2], tip: '氧的最小公倍数：右边 5 个 O、左边 2 个 O → 都凑到 10。' },
+  { lv: '基础', L: ['Al', 'O2'], R: ['Al2O3'], ans: [4, 3, 2], tip: '氧凑 6 个（3 个 O₂、2 个 Al₂O₃），铝再配成 4。' },
+  { lv: '基础', L: ['KClO3'], R: ['KCl', 'O2'], ans: [2, 2, 3], tip: '氧原子 3 与 2 的最小公倍数是 6。' },
+  { lv: '基础', L: ['H2O2'], R: ['H2O', 'O2'], ans: [2, 2, 1], tip: '过氧化氢分解：氢先看，2 个 H₂O₂ 给 4 个 H。' },
+  { lv: '进阶', L: ['KMnO4'], R: ['K2MnO4', 'MnO2', 'O2'], ans: [2, 1, 1, 1], tip: '钾只在右边 K₂MnO₄ 里，所以它必须是 1，倒推出高锰酸钾取 2。' },
+  { lv: '进阶', L: ['NaHCO3'], R: ['Na2CO3', 'H2O', 'CO2'], ans: [2, 1, 1, 1], tip: '钠在右边成对（Na₂CO₃），所以碳酸氢钠取 2。' },
+  { lv: '进阶', L: ['Fe', 'HCl'], R: ['FeCl2', 'H2'], ans: [1, 2, 1, 1], tip: '右边 2 个 Cl，左边盐酸就取 2，氢正好凑成 H₂。' },
+  { lv: '进阶', L: ['Zn', 'H2SO4'], R: ['ZnSO4', 'H2'], ans: [1, 1, 1, 1], tip: '置换反应里常常一看就平，逐个元素核对即可。' },
+  { lv: '进阶', L: ['Fe', 'CuSO4'], R: ['FeSO4', 'Cu'], ans: [1, 1, 1, 1], tip: '单质换单质，硫酸根整体搬家，系数都是 1。' },
+  { lv: '进阶', L: ['NaOH', 'HCl'], R: ['NaCl', 'H2O'], ans: [1, 1, 1, 1], tip: '中和反应：H⁺ 与 OH⁻ 一对一结合成水。' },
+  { lv: '进阶', L: ['Ca(OH)2', 'CO2'], R: ['CaCO3', 'H2O'], ans: [1, 1, 1, 1], tip: '石灰水变浑浊的反应，钙、碳、氧、氢都刚好对上。' },
+  { lv: '进阶', L: ['CaCO3', 'HCl'], R: ['CaCl2', 'H2O', 'CO2'], ans: [1, 2, 1, 1, 1], tip: '右边 2 个 Cl，盐酸取 2；再看氢和氧。' },
+  { lv: '进阶', L: ['Na2CO3', 'HCl'], R: ['NaCl', 'H2O', 'CO2'], ans: [1, 2, 2, 1, 1], tip: '钠有 2 个 → NaCl 取 2；氯随之确定盐酸取 2。' },
+  { lv: '进阶', L: ['CuO', 'H2'], R: ['Cu', 'H2O'], ans: [1, 1, 1, 1], tip: '氢气还原氧化铜，氢氧一对一来。' },
+  { lv: '进阶', L: ['CH4', 'O2'], R: ['CO2', 'H2O'], ans: [1, 2, 1, 2], tip: '甲烷燃烧：先定碳 1，再数氢 4 → 水取 2，最后数氧。' },
+  { lv: '挑战', L: ['C2H5OH', 'O2'], R: ['CO2', 'H2O'], ans: [1, 3, 2, 3], tip: '乙醇燃烧：碳 2 → CO₂ 取 2；氢 6 → H₂O 取 3；最后数氧（左边已有 1 个）。' },
+  { lv: '挑战', L: ['Fe2O3', 'CO'], R: ['Fe', 'CO2'], ans: [1, 3, 2, 3], tip: '炼铁：1 个 Fe₂O₃ 带 3 个 O，需要 3 个 CO 各夺一个氧。' },
+  { lv: '挑战', L: ['Fe3O4', 'CO'], R: ['Fe', 'CO2'], ans: [1, 4, 3, 4], tip: '四氧化三铁有 4 个 O，所以 CO 取 4。' },
+  { lv: '挑战', L: ['C2H2', 'O2'], R: ['CO2', 'H2O'], ans: [2, 5, 4, 2], tip: '乙炔燃烧：碳取 4 → CO₂ 取 4，氢 4 → H₂O 取 2，氧共需 10 → O₂ 取 5。' },
+  { lv: '挑战', L: ['NH3', 'O2'], R: ['NO', 'H2O'], ans: [4, 5, 4, 6], tip: '氨的催化氧化：先配氮（4 个 NH₃ → 4 个 NO），再配氢 12 → 6 个 H₂O，最后氧 10 → 5 个 O₂。' }
+];
+
+const BAL = { i: 0, right: new Set(), tried: 0, showAns: false };
+const BAL_EL = { H: 1, He: 4, C: 12, N: 14, O: 16, F: 19, Na: 23, Mg: 24, Al: 27, Si: 28, P: 31, S: 32, Cl: 35.5, K: 39, Ca: 40, Mn: 55, Fe: 56, Cu: 64, Zn: 65, Ag: 108, Ba: 137 };
+
+/* 化学式 → 各元素原子个数：支持括号与下角标，如 Ca(OH)2 / Cu(NO3)2 / Fe2O3 */
+function balFormula(f) {
+  const st = [];
+  let i = 0;
+  const push = (ch, n) => {
+    const t = st[st.length - 1];
+    t[ch] = (t[ch] || 0) + n;
+  };
+  st.push({});
+  while (i < f.length) {
+    const c = f[i];
+    if (c === '(') { st.push({}); i++; continue; }
+    if (c === ')') {
+      const grp = st.pop();
+      i++;
+      let num = '';
+      while (i < f.length && /\d/.test(f[i])) num += f[i++];
+      const k = num ? +num : 1;
+      Object.keys(grp).forEach(el => push(el, grp[el] * k));
+      continue;
+    }
+    if (/[A-Z]/.test(c)) {
+      let sym = c;
+      i++;
+      while (i < f.length && /[a-z]/.test(f[i])) sym += f[i++];
+      let num = '';
+      while (i < f.length && /\d/.test(f[i])) num += f[i++];
+      push(sym, num ? +num : 1);
+      continue;
+    }
+    i++;
+  }
+  return st[0];
+}
+/* 化学式里的数字变下角标（显示用） */
+function balPretty(f) {
+  return f.replace(/(\d+)/g, '<sub>$1</sub>');
+}
+function balGcd(a, b) { return b ? balGcd(b, a % b) : a; }
+
+/* 判定：系数是否让两边原子数守恒，且是最简整数比 */
+function balCheck(q, coefs) {
+  const bad = coefs.some(c => !Number.isInteger(c) || c <= 0);
+  if (bad) return { ok: false, why: '系数必须是正整数（1 可以不写，但不能填 0）', rows: [] };
+  const side = (list, off) => {
+    const tot = {};
+    list.forEach((f, k) => {
+      const a = balFormula(f);
+      Object.keys(a).forEach(el => { tot[el] = (tot[el] || 0) + a[el] * coefs[off + k]; });
+    });
+    return tot;
+  };
+  const L = side(q.L, 0), R = side(q.R, q.L.length);
+  const els = [...new Set([...Object.keys(L), ...Object.keys(R)])];
+  const rows = els.map(el => ({ el, l: L[el] || 0, r: R[el] || 0 }));
+  const off = rows.filter(r => r.l !== r.r);
+  if (off.length) {
+    return { ok: false, why: '两边原子数还不相等：' + off.map(r => `${r.el}（左 ${r.l} / 右 ${r.r}）`).join('、'), rows };
+  }
+  const g = coefs.reduce((a, b) => balGcd(a, b), 0);
+  if (g > 1) return { ok: false, why: `原子已经守恒，但系数还能同时除以 ${g} —— 要写最简整数比`, rows };
+  return { ok: true, why: '两边每种元素的原子数都相等，而且是最简整数比 —— 配平正确！', rows };
+}
+
+/* ===================== 面板 ===================== */
+function balCur() { return BALQ[BAL.i]; }
+function balInputsVals() {
+  return Array.from(document.querySelectorAll('#bal-eq .bal-in')).map(el => {
+    const v = el.value.trim();
+    if (v === '') return 1;
+    return /^\d+$/.test(v) ? +v : NaN;
+  });
+}
+function balRenderEq() {
+  const q = balCur();
+  const total = q.L.length + q.R.length;
+  let k = 0;
+  const box = n => {
+    const idx = k++;
+    return `<input class="bal-in" data-k="${idx}" inputmode="numeric" maxlength="3" value="">`;
+  };
+  const left = q.L.map(f => `${box()}<span class="bal-sp">${balPretty(f)}</span>`).join('<span class="bal-plus">+</span>');
+  const right = q.R.map(f => `${box()}<span class="bal-sp">${balPretty(f)}</span>`).join('<span class="bal-plus">+</span>');
+  $('#bal-eq').innerHTML = `${left}<span class="bal-arrow">→</span>${right}`;
+  $('#bal-lv').innerHTML = `<span class="bal-tag">${q.lv}</span>
+    <span class="bal-idx">第 ${BAL.i + 1} / ${BALQ.length} 题</span>
+    ${BAL.right.has(BAL.i) ? '<span class="bal-ok">已配平 ✓</span>' : ''}`;
+  $('#bal-fb').innerHTML = '';
+  $('#bal-fb').className = 'bal-fb';
+  $('#bal-ans').textContent = '看答案';
+  BAL.showAns = false;
+  const f0 = document.querySelector('#bal-eq .bal-in');
+  if (f0) f0.focus();
+  $('#bal-prog').textContent = `已配平 ${BAL.right.size} / ${BALQ.length}`;
+  void total;
+}
+function balFeedback(html, cls) {
+  const el = $('#bal-fb');
+  el.innerHTML = html;
+  el.className = 'bal-fb ' + (cls || '');
+}
+function balDoCheck() {
+  const q = balCur();
+  const vals = balInputsVals();
+  if (vals.some(v => Number.isNaN(v))) { balFeedback('系数只能填阿拉伯数字', 'warn'); return { ok: false }; }
+  BAL.tried++;
+  const r = balCheck(q, vals);
+  if (r.ok) {
+    BAL.right.add(BAL.i);
+    const rows = r.rows.map(x => `<span>${x.el} ${x.l}=${x.r}</span>`).join('');
+    balFeedback(`✓ ${r.why}<div class="bal-atoms">${rows}</div>`, 'good');
+    $('#bal-prog').textContent = `已配平 ${BAL.right.size} / ${BALQ.length}`;
+  } else {
+    const rows = r.rows.map(x => `<span class="${x.l === x.r ? '' : 'bad'}">${x.el} ${x.l}=${x.r}</span>`).join('');
+    balFeedback(`✗ ${r.why}<div class="bal-atoms">${rows}</div>`, 'bad');
+  }
+  return r;
+}
+function balOpen() {
+  $('#bal-modal').classList.add('on');
+  balRenderEq();
+}
+function balClose() { $('#bal-modal').classList.remove('on'); }
+function balNext() {
+  BAL.i = (BAL.i + 1) % BALQ.length;
+  balRenderEq();
+}
+function balPrev() {
+  BAL.i = (BAL.i - 1 + BALQ.length) % BALQ.length;
+  balRenderEq();
+}
+function balHint() {
+  const q = balCur();
+  balFeedback('提示：' + q.tip, 'hint');
+}
+function balAnswer() {
+  const q = balCur();
+  const ins = Array.from(document.querySelectorAll('#bal-eq .bal-in'));
+  if (!BAL.showAns) {
+    ins.forEach((el, k) => { el.value = q.ans[k] === 1 ? '1' : String(q.ans[k]); });
+    BAL.showAns = true;
+    $('#bal-ans').textContent = '收起答案';
+    balFeedback('正确系数已填入，按 Ctrl/⌘+Enter 或「检查」验证一遍', 'hint');
+  } else {
+    ins.forEach(el => { el.value = ''; });
+    BAL.showAns = false;
+    $('#bal-ans').textContent = '看答案';
+    balFeedback('', '');
+  }
+}
+function balJump(i) {
+  BAL.i = clampInt(i, 0, BALQ.length - 1);
+  balRenderEq();
+}
+function clampInt(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function bindBalance() {
+  const t = $('#chem-bal');
+  if (t) t.addEventListener('click', balOpen);
+  const c = $('#bal-close');
+  if (c) c.addEventListener('click', balClose);
+  const m = $('#bal-modal');
+  if (m) m.addEventListener('click', e => { if (e.target.id === 'bal-modal') balClose(); });
+  $('#bal-check').addEventListener('click', balDoCheck);
+  $('#bal-hint').addEventListener('click', balHint);
+  $('#bal-ans').addEventListener('click', balAnswer);
+  $('#bal-next').addEventListener('click', balNext);
+  const p = $('#bal-prev');
+  if (p) p.addEventListener('click', balPrev);
+  $('#bal-eq').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); balDoCheck(); }
+  });
+  $('#bal-eq').addEventListener('input', e => {
+    /* 只允许数字，最多 3 位；填满自动跳下一个空框 */
+    const el = e.target;
+    if (!el.classList || !el.classList.contains('bal-in')) return;
+    el.value = el.value.replace(/[^\d]/g, '').slice(0, 3);
+    if (el.value.length >= 1) {
+      const all = Array.from(document.querySelectorAll('#bal-eq .bal-in'));
+      const nx = all[all.indexOf(el) + 1];
+      if (nx && !nx.value) nx.focus();
+    }
+  });
+}
+
+
 /* ---- src/exp/quiz.js ---- */
 /* exp/quiz.js — 习题试卷与班级管理（本地版）
    题库人工编写：化学 60 + 物理电学 60 的客观题（单选/多选/判断），
    加 v5.23 新增的 填空 10、计算 10、实验探究 8（化学 14 + 物理 14），共 148 题；
+   v5.70 起再把 balance.js 的 24 道方程式配平并入题库（type 'balance'，按最简整数系数判分），共 172 题；
    每题满分 10：客观题全对才得分，填空按空计部分分，计算按数值容差判，实验探究按要点命中比例给分；
    试卷按学科 / 学段 / 章节 / 难度 / 题量抽题；班级与学生成绩存本机 localStorage（键 nbQuiz.v1）。
    难度 lv（1 基础 / 2 理解 / 3 综合）是按题型与学段给的启发式标注，不是命题难度系数。 */
 const QZ_KEY = 'nbQuiz.v1';
+
 
 
 const QB = [
@@ -12530,8 +12763,37 @@ const QB = [
   { id: 'p74', sub: 'phy', grade: '初中', ch: '额定功率', type: 'exp', q: '怎样测量小灯泡的额定功率？写出主要步骤与计算公式。', keys: [['额定电压', '2.5'], ['电流表', '读'], ['P=UI', 'UI', '相乘', '乘积']], need: 3, exp: '按电路图连接（滑动变阻器一上一下、电流表串联、电压表并联在灯两端），调节滑片使电压表示数等于额定电压，读出此时电流表的示数 I，用 P = UI 算出额定功率。' }
 ];
 
-const QZ = {
-  sub: 'chem', grade: '初中', count: 10, ch: 'all', lv: 'all',
+/* ---------- 配平题并入题库（v5.70）：balance.js 的 24 道方程式配平，按系数向量判分 ---------- */
+/* 化学式里紧跟字母/右括号的数字转成下角标（Fe2O3 → Fe₂O₃，Ca(OH)2 → Ca(OH)₂） */
+const BAL_NICE = f => String(f).replace(/([A-Za-z)])(\d+)/g, (m, a, n) => a + n.replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[+d]));
+BALQ.forEach((b, i) => {
+  const eqL = b.L.map(BAL_NICE).join(' + '), eqR = b.R.map(BAL_NICE).join(' + ');
+  const n = b.L.length + b.R.length;
+  QB.push({
+    id: 'b' + i, sub: 'chem', grade: '初中', ch: '化学方程式配平', type: 'balance',
+    lv: b.lv === '挑战' ? 3 : (b.lv === '进阶' ? 2 : 1),
+    q: `配平化学方程式：${eqL} → ${eqR}`,
+    bl: { L: b.L.slice(), R: b.R.slice(), ans: b.ans.slice() },
+    blanks: Array.from({ length: n }, (_, k) => (k < b.L.length ? BAL_NICE(b.L[k]) : BAL_NICE(b.R[k - b.L.length]))),
+    exp: b.tip
+  });
+});
+
+/* 配平判分：系数个数对、全部为正整数、且恰好等于最简整数比才算满分；
+   成比例但不是最简（如 2,4,2 对 1,2,1）给一半分，个数不对或空缺记 0 */
+function qzBalRate(q, mine) {
+  const ans = (q.bl && q.bl.ans) || [];
+  const arr = (Array.isArray(mine) ? mine : String(mine == null ? '' : mine).split(/[,，\s]+/))
+    .map(v => +String(v).trim());
+  if (!ans.length || arr.length !== ans.length) return 0;
+  if (arr.some(v => !isFinite(v) || v <= 0 || Math.round(v) !== v)) return 0;
+  if (ans.every((v, i) => v === arr[i])) return 1;
+  const g = arr.reduce((a, b) => (b ? (function gcd(x, y) { return y ? gcd(y, x % y) : x; })(a, b) : a), arr[0]);
+  if (g > 1 && ans.every((v, i) => v === arr[i] / g)) return 0.5;
+  return 0;
+}
+
+const QZ = {  sub: 'chem', grade: '初中', count: 10, ch: 'all', lv: 'all',
   paper: null, papers: [], classes: [], cid: 0, pid: 0, tab: 'gen',
   bsub: 'all', bgrade: 'all', btype: 'all', bch: 'all', blv: 'all', kw: ''
 };
@@ -12580,6 +12842,7 @@ function qzNum(v) {
 /* 得分率 0~1：客观题 0/1；填空按空；计算按容差；实验探究按要点命中比例 */
 function qzScoreRate(q, mine) {
   if (!q || mine === undefined || mine === null || mine === '') return 0;
+  if (q.type === 'balance') return qzBalRate(q, mine);
   if (q.type === 'fill') {
     const arr = Array.isArray(mine) ? mine : [mine];
     const n = (q.a || []).length || 1;
@@ -12617,6 +12880,13 @@ const qzOk = (q, mine) => qzScoreRate(q, mine) >= 0.999;
 /* 正确答案的可读文本：单选 A. 选项 / 判断 正确|错误 / 多选 A、C / 填空逐空 / 计算给值与容差 / 探究给要点 */
 function qzAnsText(q) {
   if (!q) return '';
+  if (q.type === 'balance') {
+    const b = q.bl || { L: [], R: [], ans: [] };
+    const co = (n) => (n === 1 ? '' : n);   /* 系数 1 在方程式里省略，但下面的系数串仍写全 */
+    const L = b.L.map((f, i) => `${co(b.ans[i])}${BAL_NICE(f)}`).join(' + ');
+    const R = b.R.map((f, i) => `${co(b.ans[b.L.length + i])}${BAL_NICE(f)}`).join(' + ');
+    return `${L} → ${R}（系数 ${b.ans.join('、')}）`;
+  }
   if (q.type === 'fill') return (q.a || []).map((alts, i) => `${(q.blanks && q.blanks[i]) || '第' + (i + 1) + '空'}：${alts[0]}`).join('；');
   if (q.type === 'calc') return `${q.a}${q.unit ? ' ' + q.unit : ''}（容差 ±${q.tol != null ? q.tol : 0.02}）`;
   if (q.type === 'exp') return '要点：' + (q.keys || []).map(k => k[0]).join('、') + `（答出 ${q.need} 个即可满分）`;
@@ -12625,7 +12895,7 @@ function qzAnsText(q) {
   return 'ABCD'[q.a] + '. ' + q.opts[q.a];
 }
 /* 题型中文名 */
-const QZ_TYPE = { choice: '单选', mul: '多选', judge: '判断', fill: '填空', calc: '计算', exp: '实验探究' };
+const QZ_TYPE = { choice: '单选', mul: '多选', judge: '判断', fill: '填空', calc: '计算', exp: '实验探究', balance: '配平' };
 
 /* 组卷/题库的通用筛选器：学科、学段、章节、难度 */
 function qzMatch(q, sub, grade, ch, lv) {
@@ -12943,7 +13213,7 @@ const qesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g
 function segAttr(list, cur, attr) {
   return list.map(([v, t]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-${attr}="${v}">${t}</button>`).join('');
 }
-const TYPE_LIST = [['all', '全部'], ['choice', '单选'], ['mul', '多选'], ['judge', '判断'], ['fill', '填空'], ['calc', '计算'], ['exp', '探究']];
+const TYPE_LIST = [['all', '全部'], ['choice', '单选'], ['mul', '多选'], ['judge', '判断'], ['fill', '填空'], ['calc', '计算'], ['exp', '探究'], ['balance', '配平']];
 
 function qzOpen(tab) {
   qzLoadLocal();
@@ -12969,6 +13239,7 @@ function qzRender() {
       <span class="qz-chip">填空 ${QB.filter(q => q.type === 'fill').length}</span>
       <span class="qz-chip">计算 ${QB.filter(q => q.type === 'calc').length}</span>
       <span class="qz-chip">探究 ${QB.filter(q => q.type === 'exp').length}</span>
+      <span class="qz-chip">配平 ${QB.filter(q => q.type === 'balance').length}</span>
       <span class="qz-chip">已存试卷 ${QZ.papers.length}</span>
       <span class="qz-chip">班级 ${QZ.classes.length}</span>`;
   }
@@ -12983,7 +13254,7 @@ function qzRender() {
 function viewGen() {
   const pool = qzPool();
   const n = pool.length;
-  const byType = { choice: 0, mul: 0, judge: 0, fill: 0, calc: 0, exp: 0 };
+  const byType = { choice: 0, mul: 0, judge: 0, fill: 0, calc: 0, exp: 0, balance: 0 };
   pool.forEach(q => { byType[q.type] = (byType[q.type] || 0) + 1; });
   const chs = qzChapters(QZ.sub, QZ.grade);
   const chOpts = ['<option value="all">全部章节（' + chs.length + ' 个）</option>']
@@ -12995,8 +13266,8 @@ function viewGen() {
     <div class="qz-row"><label>章节</label><select class="cf-search qz-sel" id="qz-ch">${chOpts}</select></div>
     <div class="qz-row"><label>难度</label><div class="cf-seg" data-qseg="lv">${segAttr([['all', '全部'], [1, '基础'], [2, '理解'], [3, '综合']], QZ.lv, 'qlv')}</div></div>
     <div class="qz-row"><label>题量</label><div class="cf-seg" data-qseg="count">${segAttr([[5, '5 题'], [10, '10 题'], [15, '15 题'], [20, '20 题'], [25, '25 题'], [30, '30 题']], String(QZ.count), 'qcount')}</div></div>
-    <p class="qz-tip">当前条件下可抽题 <b>${n}</b> 道（单选 ${byType.choice || 0} / 多选 ${byType.mul || 0} / 判断 ${byType.judge || 0} / 填空 ${byType.fill || 0} / 计算 ${byType.calc || 0} / 探究 ${byType.exp || 0}）；每题 10 分，满分 = 题量 × 10。
-      客观题全对才得分，填空题按空给分，计算题在容差内算对，实验探究按要点命中比例给分。</p>
+    <p class="qz-tip">当前条件下可抽题 <b>${n}</b> 道（单选 ${byType.choice || 0} / 多选 ${byType.mul || 0} / 判断 ${byType.judge || 0} / 填空 ${byType.fill || 0} / 计算 ${byType.calc || 0} / 探究 ${byType.exp || 0} / 配平 ${byType.balance || 0}）；每题 10 分，满分 = 题量 × 10。
+      客观题全对才得分，填空题按空给分，计算题在容差内算对，实验探究按要点命中比例给分，配平题按最简整数系数判分（比例对但不最简给一半分）。</p>
     <div class="qz-actions"><button class="btn primary" id="qz-gen">生成试卷并开始</button></div>
   </div>`;
 }
@@ -13013,6 +13284,20 @@ function qzBody(q, mine) {
     const mulMine = Array.isArray(mine) ? mine : [];
     return `<div class="qz-opts mul">${q.opts.map((o, k) => `<label class="${mulMine.indexOf(k) >= 0 ? 'sel' : ''}"><input type="checkbox" data-qid="${id}" data-val="${k}" ${mulMine.indexOf(k) >= 0 ? 'checked' : ''}>${'ABCD'[k]}. ${qesc(o)}</label>`).join('')}</div>
       <div class="qz-mul-tip">多选题：选全且不选错才得分（${q.a.length} 个正确选项）</div>`;
+  }
+  if (q.type === 'balance') {
+    const b = q.bl || { L: [], R: [], ans: [] };
+    const arr = Array.isArray(mine) ? mine : [];
+    const ro = (QZ.paper && QZ.paper.submitted) ? ' readonly' : '';
+    let k = 0;
+    const box = () => {
+      const i = k++;
+      return `<input class="qz-bal-in" type="text" inputmode="numeric" maxlength="3" data-qbal="${id}" data-bk="${i}"${ro} value="${arr[i] == null || arr[i] === '' ? '' : qesc(arr[i])}">`;
+    };
+    const left = b.L.map(f => box() + `<span class="qz-bal-sp">${qesc(BAL_NICE(f))}</span>`).join('<span class="qz-bal-plus">+</span>');
+    const right = b.R.map(f => box() + `<span class="qz-bal-sp">${qesc(BAL_NICE(f))}</span>`).join('<span class="qz-bal-plus">+</span>');
+    return `<div class="qz-bal">${left}<span class="qz-bal-arrow">→</span>${right}</div>
+      <div class="qz-mul-tip">配平题：按顺序填最简整数系数，系数为 1 也要填 1；比例正确但不最简只给一半分</div>`;
   }
   if (q.type === 'fill') {
     const arr = Array.isArray(mine) ? mine : [];
@@ -13053,7 +13338,7 @@ function viewPaper() {
           <span class="qz-tag lv">${q.grade}·${q.ch}</span>
           <span class="qz-tag lvk${q.lv}">${QZ_LV[q.lv] || ''}</span>${qesc(q.q)}</div>
         ${qzBody(q, mine)}
-        ${p.submitted ? `<div class="qz-ans">${ok ? '✔ 答对' : (rate > 0 ? '◑ 部分正确' : '✘ 答错')}${q.type === 'fill' || q.type === 'calc' || q.type === 'exp' ? ` · 本题 ${(rate * 10).toFixed(1)} / 10 分` : ''} · 参考答案：<b>${qesc(ans)}</b><div class="qz-exp">${qesc(q.exp)}</div></div>` : ''}
+        ${p.submitted ? `<div class="qz-ans">${ok ? '✔ 答对' : (rate > 0 ? '◑ 部分正确' : '✘ 答错')}${q.type === 'fill' || q.type === 'calc' || q.type === 'exp' || q.type === 'balance' ? ` · 本题 ${(rate * 10).toFixed(1)} / 10 分` : ''} · 参考答案：<b>${qesc(ans)}</b><div class="qz-exp">${qesc(q.exp)}</div></div>` : ''}
       </div>`;
     }).join('')}
     <div class="qz-actions">
@@ -13354,6 +13639,20 @@ function bindQuiz() {
     }
     if (t.dataset.qcalc) { qzAnswer(t.dataset.qcalc, t.value); return; }
     if (t.dataset.qexp) { qzAnswer(t.dataset.qexp, t.value); return; }
+    if (t.dataset.qbal) {
+      /* 配平题：把同一题的所有系数框读成一个数组 */
+      const id = t.dataset.qbal;
+      const q = QB.find(x => x.id === id);
+      if (!q) return;
+      const n = (q.blanks || []).length;
+      const cur = new Array(n).fill('');
+      Array.prototype.forEach.call(mask.querySelectorAll(`input[data-qbal="${id}"]`), el => {
+        const i = +el.dataset.bk;
+        if (i >= 0 && i < n) cur[i] = el.value.trim();
+      });
+      qzAnswer(id, cur);
+      return;
+    }
   });
   const search = $('#qz-search');
   if (search) search.addEventListener('input', () => { QZ.kw = search.value; if (QZ.tab === 'bank') qzRender(); });
@@ -13369,227 +13668,6 @@ function bindQuiz() {
   });
   qzLoadLocal();
 }
-
-/* ---- src/exp/balance.js ---- */
-/* exp/balance.js — 化学方程式配平练习（题库 + 原子守恒判定 + 面板） */
-
-/* ===================== 配平题库 ===================== */
-/* L/R 是反应物/生成物的化学式，ans 是最简整数系数（按 L 再 R 的顺序） */
-const BALQ = [
-  { lv: '基础', L: ['Fe', 'O2'], R: ['Fe3O4'], ans: [3, 2, 1], tip: '先看氧：右边 4 个 O，左边氧气成对供给，取 2 个 O₂ 给 4 个 O，再配铁。' },
-  { lv: '基础', L: ['H2', 'O2'], R: ['H2O'], ans: [2, 1, 2], tip: '先把水定成 2 个（氧原子成对），再数氢。' },
-  { lv: '基础', L: ['C', 'O2'], R: ['CO2'], ans: [1, 1, 1], tip: '碳、氧两边都已经相等，这是最简单的"天然配平"。' },
-  { lv: '基础', L: ['Mg', 'O2'], R: ['MgO'], ans: [2, 1, 2], tip: '右边 1 个 O，左边氧气给 2 个 O，所以 MgO 要写 2。' },
-  { lv: '基础', L: ['P', 'O2'], R: ['P2O5'], ans: [4, 5, 2], tip: '氧的最小公倍数：右边 5 个 O、左边 2 个 O → 都凑到 10。' },
-  { lv: '基础', L: ['Al', 'O2'], R: ['Al2O3'], ans: [4, 3, 2], tip: '氧凑 6 个（3 个 O₂、2 个 Al₂O₃），铝再配成 4。' },
-  { lv: '基础', L: ['KClO3'], R: ['KCl', 'O2'], ans: [2, 2, 3], tip: '氧原子 3 与 2 的最小公倍数是 6。' },
-  { lv: '基础', L: ['H2O2'], R: ['H2O', 'O2'], ans: [2, 2, 1], tip: '过氧化氢分解：氢先看，2 个 H₂O₂ 给 4 个 H。' },
-  { lv: '进阶', L: ['KMnO4'], R: ['K2MnO4', 'MnO2', 'O2'], ans: [2, 1, 1, 1], tip: '钾只在右边 K₂MnO₄ 里，所以它必须是 1，倒推出高锰酸钾取 2。' },
-  { lv: '进阶', L: ['NaHCO3'], R: ['Na2CO3', 'H2O', 'CO2'], ans: [2, 1, 1, 1], tip: '钠在右边成对（Na₂CO₃），所以碳酸氢钠取 2。' },
-  { lv: '进阶', L: ['Fe', 'HCl'], R: ['FeCl2', 'H2'], ans: [1, 2, 1, 1], tip: '右边 2 个 Cl，左边盐酸就取 2，氢正好凑成 H₂。' },
-  { lv: '进阶', L: ['Zn', 'H2SO4'], R: ['ZnSO4', 'H2'], ans: [1, 1, 1, 1], tip: '置换反应里常常一看就平，逐个元素核对即可。' },
-  { lv: '进阶', L: ['Fe', 'CuSO4'], R: ['FeSO4', 'Cu'], ans: [1, 1, 1, 1], tip: '单质换单质，硫酸根整体搬家，系数都是 1。' },
-  { lv: '进阶', L: ['NaOH', 'HCl'], R: ['NaCl', 'H2O'], ans: [1, 1, 1, 1], tip: '中和反应：H⁺ 与 OH⁻ 一对一结合成水。' },
-  { lv: '进阶', L: ['Ca(OH)2', 'CO2'], R: ['CaCO3', 'H2O'], ans: [1, 1, 1, 1], tip: '石灰水变浑浊的反应，钙、碳、氧、氢都刚好对上。' },
-  { lv: '进阶', L: ['CaCO3', 'HCl'], R: ['CaCl2', 'H2O', 'CO2'], ans: [1, 2, 1, 1, 1], tip: '右边 2 个 Cl，盐酸取 2；再看氢和氧。' },
-  { lv: '进阶', L: ['Na2CO3', 'HCl'], R: ['NaCl', 'H2O', 'CO2'], ans: [1, 2, 2, 1, 1], tip: '钠有 2 个 → NaCl 取 2；氯随之确定盐酸取 2。' },
-  { lv: '进阶', L: ['CuO', 'H2'], R: ['Cu', 'H2O'], ans: [1, 1, 1, 1], tip: '氢气还原氧化铜，氢氧一对一来。' },
-  { lv: '进阶', L: ['CH4', 'O2'], R: ['CO2', 'H2O'], ans: [1, 2, 1, 2], tip: '甲烷燃烧：先定碳 1，再数氢 4 → 水取 2，最后数氧。' },
-  { lv: '挑战', L: ['C2H5OH', 'O2'], R: ['CO2', 'H2O'], ans: [1, 3, 2, 3], tip: '乙醇燃烧：碳 2 → CO₂ 取 2；氢 6 → H₂O 取 3；最后数氧（左边已有 1 个）。' },
-  { lv: '挑战', L: ['Fe2O3', 'CO'], R: ['Fe', 'CO2'], ans: [1, 3, 2, 3], tip: '炼铁：1 个 Fe₂O₃ 带 3 个 O，需要 3 个 CO 各夺一个氧。' },
-  { lv: '挑战', L: ['Fe3O4', 'CO'], R: ['Fe', 'CO2'], ans: [1, 4, 3, 4], tip: '四氧化三铁有 4 个 O，所以 CO 取 4。' },
-  { lv: '挑战', L: ['C2H2', 'O2'], R: ['CO2', 'H2O'], ans: [2, 5, 4, 2], tip: '乙炔燃烧：碳取 4 → CO₂ 取 4，氢 4 → H₂O 取 2，氧共需 10 → O₂ 取 5。' },
-  { lv: '挑战', L: ['NH3', 'O2'], R: ['NO', 'H2O'], ans: [4, 5, 4, 6], tip: '氨的催化氧化：先配氮（4 个 NH₃ → 4 个 NO），再配氢 12 → 6 个 H₂O，最后氧 10 → 5 个 O₂。' }
-];
-
-const BAL = { i: 0, right: new Set(), tried: 0, showAns: false };
-const BAL_EL = { H: 1, He: 4, C: 12, N: 14, O: 16, F: 19, Na: 23, Mg: 24, Al: 27, Si: 28, P: 31, S: 32, Cl: 35.5, K: 39, Ca: 40, Mn: 55, Fe: 56, Cu: 64, Zn: 65, Ag: 108, Ba: 137 };
-
-/* 化学式 → 各元素原子个数：支持括号与下角标，如 Ca(OH)2 / Cu(NO3)2 / Fe2O3 */
-function balFormula(f) {
-  const st = [];
-  let i = 0;
-  const push = (ch, n) => {
-    const t = st[st.length - 1];
-    t[ch] = (t[ch] || 0) + n;
-  };
-  st.push({});
-  while (i < f.length) {
-    const c = f[i];
-    if (c === '(') { st.push({}); i++; continue; }
-    if (c === ')') {
-      const grp = st.pop();
-      i++;
-      let num = '';
-      while (i < f.length && /\d/.test(f[i])) num += f[i++];
-      const k = num ? +num : 1;
-      Object.keys(grp).forEach(el => push(el, grp[el] * k));
-      continue;
-    }
-    if (/[A-Z]/.test(c)) {
-      let sym = c;
-      i++;
-      while (i < f.length && /[a-z]/.test(f[i])) sym += f[i++];
-      let num = '';
-      while (i < f.length && /\d/.test(f[i])) num += f[i++];
-      push(sym, num ? +num : 1);
-      continue;
-    }
-    i++;
-  }
-  return st[0];
-}
-/* 化学式里的数字变下角标（显示用） */
-function balPretty(f) {
-  return f.replace(/(\d+)/g, '<sub>$1</sub>');
-}
-function balGcd(a, b) { return b ? balGcd(b, a % b) : a; }
-
-/* 判定：系数是否让两边原子数守恒，且是最简整数比 */
-function balCheck(q, coefs) {
-  const bad = coefs.some(c => !Number.isInteger(c) || c <= 0);
-  if (bad) return { ok: false, why: '系数必须是正整数（1 可以不写，但不能填 0）', rows: [] };
-  const side = (list, off) => {
-    const tot = {};
-    list.forEach((f, k) => {
-      const a = balFormula(f);
-      Object.keys(a).forEach(el => { tot[el] = (tot[el] || 0) + a[el] * coefs[off + k]; });
-    });
-    return tot;
-  };
-  const L = side(q.L, 0), R = side(q.R, q.L.length);
-  const els = [...new Set([...Object.keys(L), ...Object.keys(R)])];
-  const rows = els.map(el => ({ el, l: L[el] || 0, r: R[el] || 0 }));
-  const off = rows.filter(r => r.l !== r.r);
-  if (off.length) {
-    return { ok: false, why: '两边原子数还不相等：' + off.map(r => `${r.el}（左 ${r.l} / 右 ${r.r}）`).join('、'), rows };
-  }
-  const g = coefs.reduce((a, b) => balGcd(a, b), 0);
-  if (g > 1) return { ok: false, why: `原子已经守恒，但系数还能同时除以 ${g} —— 要写最简整数比`, rows };
-  return { ok: true, why: '两边每种元素的原子数都相等，而且是最简整数比 —— 配平正确！', rows };
-}
-
-/* ===================== 面板 ===================== */
-function balCur() { return BALQ[BAL.i]; }
-function balInputsVals() {
-  return Array.from(document.querySelectorAll('#bal-eq .bal-in')).map(el => {
-    const v = el.value.trim();
-    if (v === '') return 1;
-    return /^\d+$/.test(v) ? +v : NaN;
-  });
-}
-function balRenderEq() {
-  const q = balCur();
-  const total = q.L.length + q.R.length;
-  let k = 0;
-  const box = n => {
-    const idx = k++;
-    return `<input class="bal-in" data-k="${idx}" inputmode="numeric" maxlength="3" value="">`;
-  };
-  const left = q.L.map(f => `${box()}<span class="bal-sp">${balPretty(f)}</span>`).join('<span class="bal-plus">+</span>');
-  const right = q.R.map(f => `${box()}<span class="bal-sp">${balPretty(f)}</span>`).join('<span class="bal-plus">+</span>');
-  $('#bal-eq').innerHTML = `${left}<span class="bal-arrow">→</span>${right}`;
-  $('#bal-lv').innerHTML = `<span class="bal-tag">${q.lv}</span>
-    <span class="bal-idx">第 ${BAL.i + 1} / ${BALQ.length} 题</span>
-    ${BAL.right.has(BAL.i) ? '<span class="bal-ok">已配平 ✓</span>' : ''}`;
-  $('#bal-fb').innerHTML = '';
-  $('#bal-fb').className = 'bal-fb';
-  $('#bal-ans').textContent = '看答案';
-  BAL.showAns = false;
-  const f0 = document.querySelector('#bal-eq .bal-in');
-  if (f0) f0.focus();
-  $('#bal-prog').textContent = `已配平 ${BAL.right.size} / ${BALQ.length}`;
-  void total;
-}
-function balFeedback(html, cls) {
-  const el = $('#bal-fb');
-  el.innerHTML = html;
-  el.className = 'bal-fb ' + (cls || '');
-}
-function balDoCheck() {
-  const q = balCur();
-  const vals = balInputsVals();
-  if (vals.some(v => Number.isNaN(v))) { balFeedback('系数只能填阿拉伯数字', 'warn'); return { ok: false }; }
-  BAL.tried++;
-  const r = balCheck(q, vals);
-  if (r.ok) {
-    BAL.right.add(BAL.i);
-    const rows = r.rows.map(x => `<span>${x.el} ${x.l}=${x.r}</span>`).join('');
-    balFeedback(`✓ ${r.why}<div class="bal-atoms">${rows}</div>`, 'good');
-    $('#bal-prog').textContent = `已配平 ${BAL.right.size} / ${BALQ.length}`;
-  } else {
-    const rows = r.rows.map(x => `<span class="${x.l === x.r ? '' : 'bad'}">${x.el} ${x.l}=${x.r}</span>`).join('');
-    balFeedback(`✗ ${r.why}<div class="bal-atoms">${rows}</div>`, 'bad');
-  }
-  return r;
-}
-function balOpen() {
-  $('#bal-modal').classList.add('on');
-  balRenderEq();
-}
-function balClose() { $('#bal-modal').classList.remove('on'); }
-function balNext() {
-  BAL.i = (BAL.i + 1) % BALQ.length;
-  balRenderEq();
-}
-function balPrev() {
-  BAL.i = (BAL.i - 1 + BALQ.length) % BALQ.length;
-  balRenderEq();
-}
-function balHint() {
-  const q = balCur();
-  balFeedback('提示：' + q.tip, 'hint');
-}
-function balAnswer() {
-  const q = balCur();
-  const ins = Array.from(document.querySelectorAll('#bal-eq .bal-in'));
-  if (!BAL.showAns) {
-    ins.forEach((el, k) => { el.value = q.ans[k] === 1 ? '1' : String(q.ans[k]); });
-    BAL.showAns = true;
-    $('#bal-ans').textContent = '收起答案';
-    balFeedback('正确系数已填入，按 Ctrl/⌘+Enter 或「检查」验证一遍', 'hint');
-  } else {
-    ins.forEach(el => { el.value = ''; });
-    BAL.showAns = false;
-    $('#bal-ans').textContent = '看答案';
-    balFeedback('', '');
-  }
-}
-function balJump(i) {
-  BAL.i = clampInt(i, 0, BALQ.length - 1);
-  balRenderEq();
-}
-function clampInt(v, a, b) { return Math.max(a, Math.min(b, v)); }
-
-function bindBalance() {
-  const t = $('#chem-bal');
-  if (t) t.addEventListener('click', balOpen);
-  const c = $('#bal-close');
-  if (c) c.addEventListener('click', balClose);
-  const m = $('#bal-modal');
-  if (m) m.addEventListener('click', e => { if (e.target.id === 'bal-modal') balClose(); });
-  $('#bal-check').addEventListener('click', balDoCheck);
-  $('#bal-hint').addEventListener('click', balHint);
-  $('#bal-ans').addEventListener('click', balAnswer);
-  $('#bal-next').addEventListener('click', balNext);
-  const p = $('#bal-prev');
-  if (p) p.addEventListener('click', balPrev);
-  $('#bal-eq').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); balDoCheck(); }
-  });
-  $('#bal-eq').addEventListener('input', e => {
-    /* 只允许数字，最多 3 位；填满自动跳下一个空框 */
-    const el = e.target;
-    if (!el.classList || !el.classList.contains('bal-in')) return;
-    el.value = el.value.replace(/[^\d]/g, '').slice(0, 3);
-    if (el.value.length >= 1) {
-      const all = Array.from(document.querySelectorAll('#bal-eq .bal-in'));
-      const nx = all[all.indexOf(el) + 1];
-      if (nx && !nx.value) nx.focus();
-    }
-  });
-}
-
 
 /* ---- src/ui/ref.js ---- */
 /* ui/ref.js — 实验资料面板（原子质量/溶解性/元素周期表/规则） */
@@ -15548,7 +15626,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-094339',
+  version: 'v20261227-095222',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

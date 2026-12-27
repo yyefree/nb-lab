@@ -1,12 +1,14 @@
 /* exp/quiz.js — 习题试卷与班级管理（本地版）
    题库人工编写：化学 60 + 物理电学 60 的客观题（单选/多选/判断），
    加 v5.23 新增的 填空 10、计算 10、实验探究 8（化学 14 + 物理 14），共 148 题；
+   v5.70 起再把 balance.js 的 24 道方程式配平并入题库（type 'balance'，按最简整数系数判分），共 172 题；
    每题满分 10：客观题全对才得分，填空按空计部分分，计算按数值容差判，实验探究按要点命中比例给分；
    试卷按学科 / 学段 / 章节 / 难度 / 题量抽题；班级与学生成绩存本机 localStorage（键 nbQuiz.v1）。
    难度 lv（1 基础 / 2 理解 / 3 综合）是按题型与学段给的启发式标注，不是命题难度系数。 */
 export const QZ_KEY = 'nbQuiz.v1';
 
 import { toast } from '../core/util.js';
+import { BALQ } from './balance.js';
 
 export const QB = [
   /* ---------- 化学 ---------- */
@@ -172,8 +174,37 @@ export const QB = [
   { id: 'p74', sub: 'phy', grade: '初中', ch: '额定功率', type: 'exp', q: '怎样测量小灯泡的额定功率？写出主要步骤与计算公式。', keys: [['额定电压', '2.5'], ['电流表', '读'], ['P=UI', 'UI', '相乘', '乘积']], need: 3, exp: '按电路图连接（滑动变阻器一上一下、电流表串联、电压表并联在灯两端），调节滑片使电压表示数等于额定电压，读出此时电流表的示数 I，用 P = UI 算出额定功率。' }
 ];
 
-export const QZ = {
-  sub: 'chem', grade: '初中', count: 10, ch: 'all', lv: 'all',
+/* ---------- 配平题并入题库（v5.70）：balance.js 的 24 道方程式配平，按系数向量判分 ---------- */
+/* 化学式里紧跟字母/右括号的数字转成下角标（Fe2O3 → Fe₂O₃，Ca(OH)2 → Ca(OH)₂） */
+export const BAL_NICE = f => String(f).replace(/([A-Za-z)])(\d+)/g, (m, a, n) => a + n.replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[+d]));
+BALQ.forEach((b, i) => {
+  const eqL = b.L.map(BAL_NICE).join(' + '), eqR = b.R.map(BAL_NICE).join(' + ');
+  const n = b.L.length + b.R.length;
+  QB.push({
+    id: 'b' + i, sub: 'chem', grade: '初中', ch: '化学方程式配平', type: 'balance',
+    lv: b.lv === '挑战' ? 3 : (b.lv === '进阶' ? 2 : 1),
+    q: `配平化学方程式：${eqL} → ${eqR}`,
+    bl: { L: b.L.slice(), R: b.R.slice(), ans: b.ans.slice() },
+    blanks: Array.from({ length: n }, (_, k) => (k < b.L.length ? BAL_NICE(b.L[k]) : BAL_NICE(b.R[k - b.L.length]))),
+    exp: b.tip
+  });
+});
+
+/* 配平判分：系数个数对、全部为正整数、且恰好等于最简整数比才算满分；
+   成比例但不是最简（如 2,4,2 对 1,2,1）给一半分，个数不对或空缺记 0 */
+function qzBalRate(q, mine) {
+  const ans = (q.bl && q.bl.ans) || [];
+  const arr = (Array.isArray(mine) ? mine : String(mine == null ? '' : mine).split(/[,，\s]+/))
+    .map(v => +String(v).trim());
+  if (!ans.length || arr.length !== ans.length) return 0;
+  if (arr.some(v => !isFinite(v) || v <= 0 || Math.round(v) !== v)) return 0;
+  if (ans.every((v, i) => v === arr[i])) return 1;
+  const g = arr.reduce((a, b) => (b ? (function gcd(x, y) { return y ? gcd(y, x % y) : x; })(a, b) : a), arr[0]);
+  if (g > 1 && ans.every((v, i) => v === arr[i] / g)) return 0.5;
+  return 0;
+}
+
+export const QZ = {  sub: 'chem', grade: '初中', count: 10, ch: 'all', lv: 'all',
   paper: null, papers: [], classes: [], cid: 0, pid: 0, tab: 'gen',
   bsub: 'all', bgrade: 'all', btype: 'all', bch: 'all', blv: 'all', kw: ''
 };
@@ -222,6 +253,7 @@ export function qzNum(v) {
 /* 得分率 0~1：客观题 0/1；填空按空；计算按容差；实验探究按要点命中比例 */
 export function qzScoreRate(q, mine) {
   if (!q || mine === undefined || mine === null || mine === '') return 0;
+  if (q.type === 'balance') return qzBalRate(q, mine);
   if (q.type === 'fill') {
     const arr = Array.isArray(mine) ? mine : [mine];
     const n = (q.a || []).length || 1;
@@ -259,6 +291,13 @@ export const qzOk = (q, mine) => qzScoreRate(q, mine) >= 0.999;
 /* 正确答案的可读文本：单选 A. 选项 / 判断 正确|错误 / 多选 A、C / 填空逐空 / 计算给值与容差 / 探究给要点 */
 export function qzAnsText(q) {
   if (!q) return '';
+  if (q.type === 'balance') {
+    const b = q.bl || { L: [], R: [], ans: [] };
+    const co = (n) => (n === 1 ? '' : n);   /* 系数 1 在方程式里省略，但下面的系数串仍写全 */
+    const L = b.L.map((f, i) => `${co(b.ans[i])}${BAL_NICE(f)}`).join(' + ');
+    const R = b.R.map((f, i) => `${co(b.ans[b.L.length + i])}${BAL_NICE(f)}`).join(' + ');
+    return `${L} → ${R}（系数 ${b.ans.join('、')}）`;
+  }
   if (q.type === 'fill') return (q.a || []).map((alts, i) => `${(q.blanks && q.blanks[i]) || '第' + (i + 1) + '空'}：${alts[0]}`).join('；');
   if (q.type === 'calc') return `${q.a}${q.unit ? ' ' + q.unit : ''}（容差 ±${q.tol != null ? q.tol : 0.02}）`;
   if (q.type === 'exp') return '要点：' + (q.keys || []).map(k => k[0]).join('、') + `（答出 ${q.need} 个即可满分）`;
@@ -267,7 +306,7 @@ export function qzAnsText(q) {
   return 'ABCD'[q.a] + '. ' + q.opts[q.a];
 }
 /* 题型中文名 */
-export const QZ_TYPE = { choice: '单选', mul: '多选', judge: '判断', fill: '填空', calc: '计算', exp: '实验探究' };
+export const QZ_TYPE = { choice: '单选', mul: '多选', judge: '判断', fill: '填空', calc: '计算', exp: '实验探究', balance: '配平' };
 
 /* 组卷/题库的通用筛选器：学科、学段、章节、难度 */
 function qzMatch(q, sub, grade, ch, lv) {
