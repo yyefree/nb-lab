@@ -28,10 +28,25 @@ function gauzeUnder(v) {
 }
 
 let heatLoopOn = false;
+let heatRaf = 0, heatPrev = 0;
+const HEAT_STEP_MS = 900;   /* 一节拍 900ms：仿真步长按节拍算，不按墙钟时间 */
+
+/* 用 requestAnimationFrame 驱动 + 900ms 节流：页面切到后台/息屏时浏览器自动停帧，
+   加热与反应自然暂停，平板上不再空转耗电（原来 setInterval 在后台仍会跑） */
 function startHeatLoop() {
 if (heatLoopOn) return;   /* 幂等：重复调用不会叠出第二条加热循环 */
 heatLoopOn = true;
-setInterval(() => {
+const tick = (now) => {
+  heatRaf = requestAnimationFrame(tick);
+  if (!heatPrev) { heatPrev = now; return; }
+  if (now - heatPrev < HEAT_STEP_MS) return;
+  heatPrev = now;
+  try { heatStep(); } catch (e) { /* 单帧异常不打断加热节拍 */ }
+};
+heatRaf = requestAnimationFrame(tick);
+}
+
+function heatStep() {
   if (CLOCK.paused) return;
   let need = false, hotV = null;
   C.items.forEach(v => {
@@ -271,7 +286,6 @@ setInterval(() => {
     if (C.series.length > 260) C.series.shift();
     if (!$('#chem-logwrap').classList.contains('collapsed')) renderChemChart();
   }
-}, 900);
 }
 
 export { lampUnder, startHeatLoop };

@@ -23,6 +23,7 @@ import { buildOptUI, optCurrent, optPick, optRender, optStatus } from './opt/ui.
 import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
 import { initActionMore } from './ui/actionmore.js';
+import { initDragSheet } from './ui/dragsheet.js';
 import { SU, suAt, suFrac, suSetTemp } from './chem/solub.js';
 import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './chem/massfrac.js';
 import { initHistory, redo, undo } from './core/history.js';
@@ -235,9 +236,12 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', appl
 /* 窄屏顶栏动作行：放不下的按钮收进「⋯ 更多」面板（v5.89） */
 initActionMore();
 
+/* 手机竖屏：属性面板改成可拖拽抽屉（v5.93） */
+initDragSheet();
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-180659',
+  version: 'v20261227-185500',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

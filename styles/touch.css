@@ -154,9 +154,16 @@ body.act-more-on .act-more{display:flex}
   .meter .lb{font-size:9.5px}
   .meter .vl{font-size:14px}
   .status-bar{font-size:11px;padding:7px 9px;margin-bottom:7px}
-  /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部 */
+  /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部（v5.93 起可拖拽收缩） */
   .float-card{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
-    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9}
+    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9;padding-top:20px}
+  /* 顶部把手：拖动改高度、轻点收起（逻辑在 src/ui/dragsheet.js） */
+  .float-card> .ins-grip{position:absolute;left:0;right:0;top:0;height:22px;z-index:3;
+    touch-action:none;cursor:grab;background:transparent}
+  .float-card> .ins-grip::after{content:'';position:absolute;left:50%;top:8px;transform:translateX(-50%);
+    width:46px;height:5px;border-radius:3px;background:rgba(150,175,205,.5)}
+  .float-card> .ins-grip:active::after{background:rgba(120,180,255,.95);width:60px}
+  .float-card{transition:height .18s ease,max-height .18s ease}
   /* 数据记录浮层同样贴底，高度上限留给标题条与缩放芯片 */
   .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}

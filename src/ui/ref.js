@@ -4,7 +4,7 @@ import { P } from '../phy/core.js';
 import { SU, suHTML, suWire } from '../chem/solub.js';
 import { MF, mfHTML, mfWire } from '../chem/massfrac.js';
 import { gearHTML, gearWire } from '../phy/gear.js';
-import { $ } from '../core/util.js';
+import { $, toast } from '../core/util.js';
 
 /* 实验资料面板 */
 const AR_LIST = [['H',1],['He',4],['C',12],['N',14],['O',16],['F',19],['Na',23],['Mg',24],['Al',27],
@@ -55,8 +55,79 @@ const KB_HTML = {
   /* 质量分数：配制与稀释两个计算器，输入即出 ω */
   frac(){ return mfHTML(); },
   /* 电路计算：串并联等效电阻、功率分配、两挡加热 */
-  gear(){ return gearHTML(); }
+  gear(){ return gearHTML(); },
+  /* 诊断信息：本机版本、视口、已记录的运行时异常（NB.errors），可一键复制 / 清空 */
+  diag(){ return diagHTML(); }
 };
+/* ---------------- 诊断信息（课堂现场排障用） ---------------- */
+const diagEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function diagRows() {
+  const errs = (window.NB && Array.isArray(NB.errors)) ? NB.errors : [];
+  const landscape = window.innerWidth > window.innerHeight;
+  const rows = [
+    ['网页版本', (window.NB && NB.version) || '—'],
+    ['视口', `${window.innerWidth}×${window.innerHeight} · DPR ${(window.devicePixelRatio || 1).toFixed(2)} · ${landscape ? '横屏' : '竖屏'}`],
+    ['画布高度变量', (getComputedStyle(document.documentElement).getPropertyValue('--appvh') || '未设置').trim()],
+    ['可见区高度', String(document.documentElement.clientHeight)],
+    ['外壳', window.NBAndroid ? 'Android App' : '浏览器'],
+    ['已记录异常', errs.length ? errs.length + ' 条' : '无']
+  ];
+  let html = '<table><tbody>' + rows.map((r) =>
+    '<tr><td style="width:96px;color:#8d99a7">' + diagEsc(r[0]) + '</td><td style="font-family:inherit;word-break:break-all">' + diagEsc(r[1]) + '</td></tr>').join('') + '</tbody></table>';
+  if (errs.length) {
+    html += '<div class="diag-list">' + errs.slice().reverse().map((e) => {
+      const t = new Date(e.at || Date.now());
+      const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0');
+      return `<div class="diag-item"><b>${hh}</b> <span>${diagEsc(e.kind || '')}</span> ${diagEsc(e.msg)}</div>`;
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="modal-note">运行正常：没有记录到未捕获异常。若某个按钮点了没反应，先点下面的「复制诊断」把信息发给老师或开发者。</div>';
+  }
+  html += '<div class="diag-ops"><button class="btn sm" id="diag-copy">复制诊断</button>' +
+    '<button class="btn sm" id="diag-clear"' + (errs.length ? '' : ' disabled') + '>清空记录</button>' +
+    '<button class="btn sm" id="diag-reload">重新加载</button></div>';
+  return html;
+}
+
+function diagHTML() { return diagRows(); }
+
+function diagText() {
+  const errs = (window.NB && Array.isArray(NB.errors)) ? NB.errors : [];
+  return ['物化实验室 ' + ((window.NB && NB.version) || '?'),
+    '视口 ' + window.innerWidth + '×' + window.innerHeight + ' DPR ' + (window.devicePixelRatio || 1),
+    '可见区 ' + document.documentElement.clientHeight + ' UA ' + navigator.userAgent,
+    errs.length ? '异常：\n' + errs.map((e) => '· [' + e.kind + '] ' + e.msg).join('\n') : '异常：无'
+  ].join('\n');
+}
+
+function diagWire(box) {
+  if (!box) return;
+  const cp = box.querySelector('#diag-copy');
+  if (cp) cp.addEventListener('click', () => {
+    const txt = diagText();
+    const done = () => toast('诊断信息已复制，直接粘贴发给老师即可');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, () => fallback());
+    } else fallback();
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请截图本页'); }
+      ta.remove();
+    }
+  });
+  const cl = box.querySelector('#diag-clear');
+  if (cl) cl.addEventListener('click', () => {
+    if (window.NB && Array.isArray(NB.errors)) NB.errors.length = 0;
+    toast('异常记录已清空');
+    kbShow('diag');
+  });
+  const rl = box.querySelector('#diag-reload');
+  if (rl) rl.addEventListener('click', () => { location.reload(); });
+}
+
 function chunk(arr, n){
   const out = [];
   for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
@@ -70,6 +141,7 @@ function kbShow(tab){
   if (tab === 'curve') suWire($('#kb-body'));
   if (tab === 'frac') mfWire($('#kb-body'));
   if (tab === 'gear') gearWire($('#kb-body'));
+  if (tab === 'diag') diagWire($('#kb-body'));
 }
 
 export { AR_LIST, EL_LIST, KB_HTML, MF, SOL_ROWS, SU, chunk, kbShow };

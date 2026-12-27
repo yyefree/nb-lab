@@ -320,13 +320,20 @@ function tickKinetics(now) {
   }
 }
 
-let timer = null;
+let timer = null, kinPrev = 0;
+/* 同样改用 requestAnimationFrame + KDT 节流：后台/息屏自动停帧，不再空转；
+   tickKinetics 自己按真实时间步进，所以节流不会改变反应速率 */
 function startKinetics() {
   if (timer) return;
-  timer = setInterval(() => {
+  const tick = (now) => {
+    timer = requestAnimationFrame(tick);
+    if (!kinPrev) { kinPrev = now; return; }
+    if (now - kinPrev < KDT * 1000) return;
+    kinPrev = now;
     if (CLOCK.paused) return;
     try { tickKinetics(performance.now()); } catch (e) { /* 引擎自愈：单帧异常不打断实验 */ }
-  }, KDT * 1000);
+  };
+  timer = requestAnimationFrame(tick);
 }
 
 function resetKinetics() {

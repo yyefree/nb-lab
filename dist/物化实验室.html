@@ -311,6 +311,15 @@ main{flex:1;min-height:0;position:relative}
 .modal-body .ys{color:#82dcaa}.modal-body .ws{color:#9dc2ff}.modal-body .nys{color:#f0c67c}
 .modal-note{font-size:10.5px;color:#7d8896;line-height:1.7;margin-top:10px}
 
+/* 诊断信息页（v5.93）：异常环形缓冲 + 三个操作按钮 */
+.diag-list{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto}
+.diag-item{font-size:11px;line-height:1.6;color:#d8e2ee;background:rgba(240,120,120,.08);
+  border:1px solid rgba(240,120,120,.24);border-radius:8px;padding:7px 9px;word-break:break-all}
+.diag-item b{color:#f0a0a0;font-weight:600;margin-right:6px}
+.diag-item span{color:#9fb0c2;margin-right:4px}
+.diag-ops{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.diag-ops .btn.sm{min-height:34px}
+
 /* 提示 */
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:100;background:#eef3fa;
   color:#161b22;font-size:12.5px;padding:10px 18px;border-radius:22px;
@@ -1431,9 +1440,16 @@ body.act-more-on .act-more{display:flex}
   .meter .lb{font-size:9.5px}
   .meter .vl{font-size:14px}
   .status-bar{font-size:11px;padding:7px 9px;margin-bottom:7px}
-  /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部 */
+  /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部（v5.93 起可拖拽收缩） */
   .float-card{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
-    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9}
+    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9;padding-top:20px}
+  /* 顶部把手：拖动改高度、轻点收起（逻辑在 src/ui/dragsheet.js） */
+  .float-card> .ins-grip{position:absolute;left:0;right:0;top:0;height:22px;z-index:3;
+    touch-action:none;cursor:grab;background:transparent}
+  .float-card> .ins-grip::after{content:'';position:absolute;left:50%;top:8px;transform:translateX(-50%);
+    width:46px;height:5px;border-radius:3px;background:rgba(150,175,205,.5)}
+  .float-card> .ins-grip:active::after{background:rgba(120,180,255,.95);width:60px}
+  .float-card{transition:height .18s ease,max-height .18s ease}
   /* 数据记录浮层同样贴底，高度上限留给标题条与缩放芯片 */
   .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
@@ -1572,7 +1588,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-180659</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-185500</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1938,6 +1954,7 @@ body.act-more-on .act-more{display:flex}
       <button data-tab="gear">电路计算</button>
       <button data-tab="el">元素周期表</button>
       <button data-tab="rule">取用规则</button>
+      <button data-tab="diag">诊断信息</button>
     </div>
     <div class="modal-body" id="kb-body"></div>
   </div>
@@ -6134,10 +6151,25 @@ function gauzeUnder(v) {
 }
 
 let heatLoopOn = false;
+let heatRaf = 0, heatPrev = 0;
+const HEAT_STEP_MS = 900;   /* 一节拍 900ms：仿真步长按节拍算，不按墙钟时间 */
+
+/* 用 requestAnimationFrame 驱动 + 900ms 节流：页面切到后台/息屏时浏览器自动停帧，
+   加热与反应自然暂停，平板上不再空转耗电（原来 setInterval 在后台仍会跑） */
 function startHeatLoop() {
 if (heatLoopOn) return;   /* 幂等：重复调用不会叠出第二条加热循环 */
 heatLoopOn = true;
-setInterval(() => {
+const tick = (now) => {
+  heatRaf = requestAnimationFrame(tick);
+  if (!heatPrev) { heatPrev = now; return; }
+  if (now - heatPrev < HEAT_STEP_MS) return;
+  heatPrev = now;
+  try { heatStep(); } catch (e) { /* 单帧异常不打断加热节拍 */ }
+};
+heatRaf = requestAnimationFrame(tick);
+}
+
+function heatStep() {
   if (CLOCK.paused) return;
   let need = false, hotV = null;
   C.items.forEach(v => {
@@ -6377,7 +6409,6 @@ setInterval(() => {
     if (C.series.length > 260) C.series.shift();
     if (!$('#chem-logwrap').classList.contains('collapsed')) renderChemChart();
   }
-}, 900);
 }
 
 
@@ -12943,13 +12974,20 @@ function tickKinetics(now) {
   }
 }
 
-let timer = null;
+let timer = null, kinPrev = 0;
+/* 同样改用 requestAnimationFrame + KDT 节流：后台/息屏自动停帧，不再空转；
+   tickKinetics 自己按真实时间步进，所以节流不会改变反应速率 */
 function startKinetics() {
   if (timer) return;
-  timer = setInterval(() => {
+  const tick = (now) => {
+    timer = requestAnimationFrame(tick);
+    if (!kinPrev) { kinPrev = now; return; }
+    if (now - kinPrev < KDT * 1000) return;
+    kinPrev = now;
     if (CLOCK.paused) return;
     try { tickKinetics(performance.now()); } catch (e) { /* 引擎自愈：单帧异常不打断实验 */ }
-  }, KDT * 1000);
+  };
+  timer = requestAnimationFrame(tick);
 }
 
 function resetKinetics() {
@@ -13396,8 +13434,79 @@ const KB_HTML = {
   /* 质量分数：配制与稀释两个计算器，输入即出 ω */
   frac(){ return mfHTML(); },
   /* 电路计算：串并联等效电阻、功率分配、两挡加热 */
-  gear(){ return gearHTML(); }
+  gear(){ return gearHTML(); },
+  /* 诊断信息：本机版本、视口、已记录的运行时异常（NB.errors），可一键复制 / 清空 */
+  diag(){ return diagHTML(); }
 };
+/* ---------------- 诊断信息（课堂现场排障用） ---------------- */
+const diagEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function diagRows() {
+  const errs = (window.NB && Array.isArray(NB.errors)) ? NB.errors : [];
+  const landscape = window.innerWidth > window.innerHeight;
+  const rows = [
+    ['网页版本', (window.NB && NB.version) || '—'],
+    ['视口', `${window.innerWidth}×${window.innerHeight} · DPR ${(window.devicePixelRatio || 1).toFixed(2)} · ${landscape ? '横屏' : '竖屏'}`],
+    ['画布高度变量', (getComputedStyle(document.documentElement).getPropertyValue('--appvh') || '未设置').trim()],
+    ['可见区高度', String(document.documentElement.clientHeight)],
+    ['外壳', window.NBAndroid ? 'Android App' : '浏览器'],
+    ['已记录异常', errs.length ? errs.length + ' 条' : '无']
+  ];
+  let html = '<table><tbody>' + rows.map((r) =>
+    '<tr><td style="width:96px;color:#8d99a7">' + diagEsc(r[0]) + '</td><td style="font-family:inherit;word-break:break-all">' + diagEsc(r[1]) + '</td></tr>').join('') + '</tbody></table>';
+  if (errs.length) {
+    html += '<div class="diag-list">' + errs.slice().reverse().map((e) => {
+      const t = new Date(e.at || Date.now());
+      const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0');
+      return `<div class="diag-item"><b>${hh}</b> <span>${diagEsc(e.kind || '')}</span> ${diagEsc(e.msg)}</div>`;
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="modal-note">运行正常：没有记录到未捕获异常。若某个按钮点了没反应，先点下面的「复制诊断」把信息发给老师或开发者。</div>';
+  }
+  html += '<div class="diag-ops"><button class="btn sm" id="diag-copy">复制诊断</button>' +
+    '<button class="btn sm" id="diag-clear"' + (errs.length ? '' : ' disabled') + '>清空记录</button>' +
+    '<button class="btn sm" id="diag-reload">重新加载</button></div>';
+  return html;
+}
+
+function diagHTML() { return diagRows(); }
+
+function diagText() {
+  const errs = (window.NB && Array.isArray(NB.errors)) ? NB.errors : [];
+  return ['物化实验室 ' + ((window.NB && NB.version) || '?'),
+    '视口 ' + window.innerWidth + '×' + window.innerHeight + ' DPR ' + (window.devicePixelRatio || 1),
+    '可见区 ' + document.documentElement.clientHeight + ' UA ' + navigator.userAgent,
+    errs.length ? '异常：\n' + errs.map((e) => '· [' + e.kind + '] ' + e.msg).join('\n') : '异常：无'
+  ].join('\n');
+}
+
+function diagWire(box) {
+  if (!box) return;
+  const cp = box.querySelector('#diag-copy');
+  if (cp) cp.addEventListener('click', () => {
+    const txt = diagText();
+    const done = () => toast('诊断信息已复制，直接粘贴发给老师即可');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, () => fallback());
+    } else fallback();
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请截图本页'); }
+      ta.remove();
+    }
+  });
+  const cl = box.querySelector('#diag-clear');
+  if (cl) cl.addEventListener('click', () => {
+    if (window.NB && Array.isArray(NB.errors)) NB.errors.length = 0;
+    toast('异常记录已清空');
+    kbShow('diag');
+  });
+  const rl = box.querySelector('#diag-reload');
+  if (rl) rl.addEventListener('click', () => { location.reload(); });
+}
+
 function chunk(arr, n){
   const out = [];
   for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
@@ -13411,6 +13520,7 @@ function kbShow(tab){
   if (tab === 'curve') suWire($('#kb-body'));
   if (tab === 'frac') mfWire($('#kb-body'));
   if (tab === 'gear') gearWire($('#kb-body'));
+  if (tab === 'diag') diagWire($('#kb-body'));
 }
 
 
@@ -18610,6 +18720,129 @@ function initActionMore() {
 }
 
 
+/* ---- src/ui/dragsheet.js ---- */
+/* ui/dragsheet.js — 手机竖屏把「属性面板」变成可拖拽的底部抽屉（v5.93）
+   原来 ≤560px 时 #chem-inspector / #phy-inspector 固定贴底、最高 72%，
+   只要选中器材就盖住半个画布，而且收不起来。现在：
+   · 顶部 22px 把手（真实 DOM 节点，面板重绘后自动补回）上下拖，高度连续可调
+   · 轻点把手在「收起」与「中段」之间切换
+   · 高度按视图记住（只存内存，不写 localStorage）
+
+   高度上限按「卡片所在的画布容器」算，而不是按视口算：手机竖屏画布是 4:3，
+   只有约 290px 高，按 72% 视口算会顶到画布外被 overflow 裁掉，把手也一起被裁。
+
+   实现注意（踩过的坑）：拖拽全程不给卡片增删 class、不调 preventDefault、不用
+   setPointerCapture，只改内联 style.height —— 卡片上挂着 MutationObserver（用于
+   重绘后补回把手），拖拽中频繁改 class 会反复触发观察回调，移动端触摸模拟下会把
+   渲染进程拖死（CDP 目标直接失联）。把手上的 pointerdown / click 都要
+   stopPropagation，否则会冒泡到画布，被当成「点空白」把面板关掉。 */
+
+const DS = { on: false, h: { chem: 0, phy: 0 }, MIN: 96 };
+const SELECTORS = ['#chem-inspector', '#phy-inspector'];
+const narrow = () => window.matchMedia('(max-width: 560px)').matches;
+
+function cardKey(el) { return el.id === 'phy-inspector' ? 'phy' : 'chem'; }
+
+/* 卡片所在容器的可用高度（画布区），拿不到就退回视口 */
+function boxH(el) {
+  const p = el.parentElement;
+  const h = p ? p.clientHeight : 0;
+  return h > 120 ? h : Math.round(window.innerHeight * 0.9);
+}
+function minH(el) { return Math.min(DS.MIN, Math.max(64, Math.round(boxH(el) * 0.3))); }
+function maxH(el) { return Math.max(minH(el) + 32, Math.min(Math.round(window.innerHeight * 0.72), boxH(el) - 6)); }
+
+function setH(el, px, animate) {
+  const h = Math.max(minH(el), Math.min(maxH(el), Math.round(px)));
+  el.style.transition = animate ? '' : 'none';
+  el.style.height = h + 'px';
+  el.style.maxHeight = h + 'px';
+  DS.h[cardKey(el)] = h;
+  if (animate) el.style.transition = '';
+  return h;
+}
+
+function clearH(el) {
+  el.style.height = '';
+  el.style.maxHeight = '';
+  el.style.transition = '';
+}
+
+function makeGrip(el) {
+  const g = document.createElement('div');
+  g.className = 'ins-grip';
+  g.setAttribute('role', 'slider');
+  g.setAttribute('aria-label', '拖动调整属性面板高度');
+  /* 把手上的事件都不许冒泡到画布（画布把「点空白」当取消选中） */
+  g.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (!narrow()) return;
+    const h0 = el.getBoundingClientRect().height;
+    const y0 = e.clientY;
+    let moved = 0;
+    const move = (ev) => {
+      const dy = y0 - ev.clientY;                 /* 往上拖 → 变高 */
+      moved = Math.max(moved, Math.abs(dy));
+      setH(el, h0 + dy, false);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      el.style.transition = '';
+      if (moved >= 5) return;
+      /* 轻点把手：高的 → 收起；矮的 → 中段 */
+      const mid = Math.round(Math.min(boxH(el) * 0.7, window.innerHeight * 0.42));
+      setH(el, h0 > minH(el) + 40 ? minH(el) : mid, true);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  });
+  g.addEventListener('click', (e) => e.stopPropagation());
+  return g;
+}
+
+function ensureGrip(el) {
+  const old = el.querySelector(':scope > .ins-grip');
+  if (old) return old;
+  const g = makeGrip(el);
+  el.insertBefore(g, el.firstChild);
+  return g;
+}
+
+function bindCard(el) {
+  ensureGrip(el);
+  /* 面板内容每次重绘都会换掉子节点：把把手补回来，并按记住的高度还原 */
+  const mo = new MutationObserver(() => {
+    ensureGrip(el);
+    const saved = DS.h[cardKey(el)];
+    if (saved && narrow() && el.classList.contains('on') && !el.style.height) setH(el, saved, false);
+  });
+  mo.observe(el, { childList: true });
+  const saved = DS.h[cardKey(el)];
+  if (saved && narrow()) setH(el, saved, false);
+}
+
+function initDragSheet() {
+  if (DS.on) return;
+  DS.on = true;
+  SELECTORS.forEach((sel) => { const el = $(sel); if (el) bindCard(el); });
+  /* 转屏 / 改窗口大小：宽屏撤掉内联高度，窄屏把高度夹回合法范围 */
+  const clampAll = () => {
+    SELECTORS.forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      if (!narrow()) { clearH(el); return; }
+      const cur = parseFloat(el.style.height);
+      if (cur) setH(el, cur, false);
+    });
+  };
+  window.addEventListener('resize', clampAll);
+  window.addEventListener('orientationchange', () => setTimeout(clampAll, 80));
+}
+
+
 /* ---- src/core/history.js ---- */
 /* core/history.js — 撤销 / 重做（Ctrl+Z / Ctrl+Y）
    判定是否变化用轻量签名（结构 + 试剂类别），入栈保存完整快照（含体积、沉淀），
@@ -20421,6 +20654,7 @@ const P3 = { cam: p3cam, hand: p3hand, stat: p3stat };
 
 
 
+
 /* ---------------- 视图切换 ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.tab').forEach(x => x.classList.toggle('active', x === t));
@@ -20626,9 +20860,12 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', appl
 /* 窄屏顶栏动作行：放不下的按钮收进「⋯ 更多」面板（v5.89） */
 initActionMore();
 
+/* 手机竖屏：属性面板改成可拖拽抽屉（v5.93） */
+initDragSheet();
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-180659',
+  version: 'v20261227-185500',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
