@@ -1591,6 +1591,9 @@ body.act-more-on .act-more{display:flex}
 #chem-stage > svg{inset:0 0 auto 0;height:calc(100% - 50px)}
 #phy-svg{inset:0 0 auto 0;height:calc(100% - 50px)}
 #mech-svg,#opt-svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+/* v5.99：力学 / 光学场景的标题行贴着画布顶部，状态提示条一长（如「未调零（示数偏大约 0.2 N…）」）
+   就会把它压住。整屏统一让出提示条高度，桌面 / 平板横屏也不例外（原来只给 561–1000px 让了 48px） */
+#mech-svg,#opt-svg{inset:44px 0 auto 0;height:calc(100% - 94px)}
 
 /* 平板竖屏（561–1000px）：力学 / 光学场景顶部的说明文字会被状态提示条压住，
    把 svg 整体往下让 48px（放在文件末尾，才能盖住上面那条统一规则） */
@@ -1604,7 +1607,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-231601</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261228-021252</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -21711,7 +21714,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-231601',
+  version: 'v20261228-021252',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
