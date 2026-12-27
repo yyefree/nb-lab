@@ -187,11 +187,12 @@ function depositSVG(v, G, lg) {
     const h = clamp(2.4 + Math.sqrt(total) * 3.4, 2.2, 16);
     rest.forEach((k, i) => {
       const col = (SP[k] && SP[k].c) || '#e9eff6';
+      const dotCol = (SP[k] && SP[k].hi) || col;   /* 深色固体（如铁粉）用更亮的颗粒点勾出轮廓 */
       const w = hw * (rest.length > 1 ? 0.72 : 1);
       const ccx = rest.length > 1 ? cx + (i - (rest.length - 1) / 2) * hw * 0.62 : cx;
       out += `<path d="${moundPath(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8))}"
         fill="${col}" stroke="#b9c6d4" stroke-width=".5" opacity=".95"/>`;
-      out += grainDots(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8), col, clamp(Math.round(v.solids[k] * 4), 3, 12), 0.8);
+      out += grainDots(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8), dotCol, clamp(Math.round(v.solids[k] * 4), 3, 12), 0.9);
     });
   }
   return out;

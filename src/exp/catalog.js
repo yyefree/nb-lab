@@ -795,6 +795,30 @@ const EXPS = {
         { t:'黑色粉末中出现红色的铜', c:()=>anyV(v=>(v.solids.cu||0) > 0.1) },
         { t:'生成的气体使澄清石灰水变浑浊', c:()=>anyV(v=>(v.precip.caco3p||0) >= 0.15 || v.bicStart) }
       ]},
+    { name:'一氧化碳还原氧化铁：红棕色变黑', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'把一氧化碳通入装有红棕色氧化铁粉末的试管里并加热，红棕色粉末渐渐变成黑色（铁），生成的气体使澄清石灰水变浑浊——这就是工业炼铁的原理。一氧化碳有毒，实验要在通风处进行，尾气必须点燃或用气球收集。',
+      build(){
+        const t = addItem('tube'); t.x = 230; t.y = 468 - VESSELS.tube.baseY;
+        t.solids = { fe2o3: 4 };
+        addReagent(t, 'co'); addReagent(t, 'co'); addReagent(t, 'co'); addReagent(t, 'co');
+        const tb = addItem('tube'); tb.x = 470; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2');
+        const ho = addItem('hose'); ho.a = t.id; ho.b = tb.id;
+        lampPlace(t.id);
+        renderChem();
+        setStatus('一氧化碳通过灼热的氧化铁，观察粉末颜色变化与石灰水');
+      },
+      warns:[
+        { m:'一氧化碳<b>有毒</b>（无色无味，容易与血红蛋白结合），必须在通风处操作，<b>尾气要点燃或收集</b>', w:()=>false },
+        { m:'实验结束要先<b>停止通一氧化碳</b>再熄灭酒精灯，防止空气进入把新生成的铁重新氧化', w:()=>false }
+      ],
+      steps:[
+        { t:'试管里装入红棕色的氧化铁粉末', c:()=>anyV(v=>v.kind==='tube' && (everHad(v,'fe2o3') || (v.solids.fe2o3||0) > 0.05 || (v.solids.fepow||0) > 0.05)) },
+        { t:'向试管中通入一氧化碳', c:()=>anyV(v=>everHad(v,'co')) },
+        { t:'用导管把试管与澄清石灰水连接起来', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'用酒精灯加热，红棕色粉末逐渐变黑（生成铁）', c:()=>anyV(v=>(v.solids.fepow||0) > 0.1) },
+        { t:'生成的气体使澄清石灰水变浑浊（生成二氧化碳）', c:()=>anyV(v=>(v.precip.caco3p||0) >= 0.15 || v.bicStart) }
+      ]},
     { name:'二氧化碳与水：石蕊变红，加热又变紫', tag:'九年级上 · 碳和碳的氧化物',
       desc:'把二氧化碳通入加了紫色石蕊试液的蒸馏水中，溶液由紫变红（二氧化碳与水生成碳酸，显酸性）；再给试管加热，红色又褪回紫色——碳酸不稳定，受热就分解。',
       build(){

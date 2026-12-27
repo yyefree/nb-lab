@@ -518,7 +518,7 @@ function liquidStyleRaw(v) {
     const k = Math.min(1, p.caco3p / 1.2);
     return {
       fill: '#eef2f5',
-      alpha: (.28 + .56 * k).toFixed(2),
+      alpha: (.36 + .5 * k).toFixed(2),
       note: k < .34 ? '开始变浑浊（出现少量白色沉淀）' : k < .72 ? '明显变浑浊（白色沉淀增多）' : '白色浑浊（悬浊液）'
     };
   }

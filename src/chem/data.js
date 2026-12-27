@@ -62,9 +62,13 @@ const SP = {
   fe3o4:    { n: '四氧化三铁',   f: 'Fe₃O₄',    c: '#2b2f36', s: 1, hidden: 1, g: '固体' },
   /* 置换出来的银：银白色金属光泽，附在铜片表面 */
   ag:       { n: '银',           f: 'Ag',       c: '#e3e8ee', s: 1, hidden: 1, g: '固体' },
+  /* 一氧化碳还原氧化铁得到的铁：细铁粉是黑色的，不是银白色 */
+  fepow:    { n: '铁粉',         f: 'Fe',       c: '#464c55', hi: '#9aa4b0', s: 1, hidden: 1, g: '固体' },
   // 气体药品
   o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
   co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
+  /* 一氧化碳：无色无味、有毒（与血红蛋白结合），只能用排水法收集，尾气必须处理 */
+  co:       { n: '一氧化碳',     f: 'CO',       c: null, gas: 1, g: '气体' },
   h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
   so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' },
   /* 电解产物气体（不入库，只在容器里出现） */
@@ -93,6 +97,7 @@ const RULES = [
   { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
   /* 木炭还原氧化铜：高温下碳夺走氧化铜里的氧，黑色粉末变红、生成的气体使石灰水变浑浊 */
   { a: 'carbon', b: 'cuo',   need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'cu', eq: 'C + 2CuO —高温→ 2Cu + CO₂↑', tx: '黑色粉末中逐渐出现<b>红色的铜</b>，生成的气体使澄清石灰水变浑浊' },
+  { a: 'co',     b: 'fe2o3', need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'fepow', eq: '3CO + Fe₂O₃ —高温→ 2Fe + 3CO₂', tx: '红棕色粉末逐渐变成<b>黑色</b>，生成的气体使澄清石灰水变浑浊——一氧化碳夺走了氧化铁里的氧，表现出<b>还原性</b>' },
   { a: 'cuo',   b: 'h2so4',  solid: 1, eq: 'CuO + H₂SO₄ → CuSO₄ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝色' },
   { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
   { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },

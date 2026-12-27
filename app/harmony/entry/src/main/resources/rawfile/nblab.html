@@ -955,7 +955,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-093920</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-094339</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1306,9 +1306,13 @@ const SP = {
   fe3o4:    { n: '四氧化三铁',   f: 'Fe₃O₄',    c: '#2b2f36', s: 1, hidden: 1, g: '固体' },
   /* 置换出来的银：银白色金属光泽，附在铜片表面 */
   ag:       { n: '银',           f: 'Ag',       c: '#e3e8ee', s: 1, hidden: 1, g: '固体' },
+  /* 一氧化碳还原氧化铁得到的铁：细铁粉是黑色的，不是银白色 */
+  fepow:    { n: '铁粉',         f: 'Fe',       c: '#464c55', hi: '#9aa4b0', s: 1, hidden: 1, g: '固体' },
   // 气体药品
   o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
   co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
+  /* 一氧化碳：无色无味、有毒（与血红蛋白结合），只能用排水法收集，尾气必须处理 */
+  co:       { n: '一氧化碳',     f: 'CO',       c: null, gas: 1, g: '气体' },
   h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
   so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' },
   /* 电解产物气体（不入库，只在容器里出现） */
@@ -1337,6 +1341,7 @@ const RULES = [
   { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
   /* 木炭还原氧化铜：高温下碳夺走氧化铜里的氧，黑色粉末变红、生成的气体使石灰水变浑浊 */
   { a: 'carbon', b: 'cuo',   need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'cu', eq: 'C + 2CuO —高温→ 2Cu + CO₂↑', tx: '黑色粉末中逐渐出现<b>红色的铜</b>，生成的气体使澄清石灰水变浑浊' },
+  { a: 'co',     b: 'fe2o3', need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'fepow', eq: '3CO + Fe₂O₃ —高温→ 2Fe + 3CO₂', tx: '红棕色粉末逐渐变成<b>黑色</b>，生成的气体使澄清石灰水变浑浊——一氧化碳夺走了氧化铁里的氧，表现出<b>还原性</b>' },
   { a: 'cuo',   b: 'h2so4',  solid: 1, eq: 'CuO + H₂SO₄ → CuSO₄ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝色' },
   { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
   { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },
@@ -1602,6 +1607,7 @@ const spCat = k => SP[k].gas ? 'gas' : SP[k].s ? 'solid' : 'liquid';
 const SP_PY = { hcl:'X', h2so4:'X', naoh:'Q', caoh2:'C', cuso4:'L', fecl3:'L', na2co3:'T', agno3:'X',
   h2o2:'G', h2o:'Z', etoh:'J', iwater:'D', ccl4:'S', benzene:'B', litmus:'Z', phenol:'W', zn:'X', fe:'T', caco3:'D', cuo:'Y', mno2:'E', cu:'T',
   o2:'Y', co2:'E', kscn:'L', na2s2o3:'L', kmno4:'G', nahco3:'T', mg:'M', carbon:'M', sulfur:'L', redp:'H', whitep:'B',
+  co:'Y',
   h2:'Q', so2:'E', mgo:'Y', fe3o4:'S', nacl:'L', sand:'H', chips:'F',
   naclaq:'L', na2so4:'L', bacl2:'L', hno3:'X', cucl2:'L', znso4:'L', kclaq:'L' };
 
@@ -1864,11 +1870,12 @@ function depositSVG(v, G, lg) {
     const h = clamp(2.4 + Math.sqrt(total) * 3.4, 2.2, 16);
     rest.forEach((k, i) => {
       const col = (SP[k] && SP[k].c) || '#e9eff6';
+      const dotCol = (SP[k] && SP[k].hi) || col;   /* 深色固体（如铁粉）用更亮的颗粒点勾出轮廓 */
       const w = hw * (rest.length > 1 ? 0.72 : 1);
       const ccx = rest.length > 1 ? cx + (i - (rest.length - 1) / 2) * hw * 0.62 : cx;
       out += `<path d="${moundPath(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8))}"
         fill="${col}" stroke="#b9c6d4" stroke-width=".5" opacity=".95"/>`;
-      out += grainDots(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8), col, clamp(Math.round(v.solids[k] * 4), 3, 12), 0.8);
+      out += grainDots(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8), dotCol, clamp(Math.round(v.solids[k] * 4), 3, 12), 0.9);
     });
   }
   return out;
@@ -4213,7 +4220,7 @@ function liquidStyleRaw(v) {
     const k = Math.min(1, p.caco3p / 1.2);
     return {
       fill: '#eef2f5',
-      alpha: (.28 + .56 * k).toFixed(2),
+      alpha: (.36 + .5 * k).toFixed(2),
       note: k < .34 ? '开始变浑浊（出现少量白色沉淀）' : k < .72 ? '明显变浑浊（白色沉淀增多）' : '白色浑浊（悬浊液）'
     };
   }
@@ -11095,6 +11102,30 @@ const EXPS = {
         { t:'黑色粉末中出现红色的铜', c:()=>anyV(v=>(v.solids.cu||0) > 0.1) },
         { t:'生成的气体使澄清石灰水变浑浊', c:()=>anyV(v=>(v.precip.caco3p||0) >= 0.15 || v.bicStart) }
       ]},
+    { name:'一氧化碳还原氧化铁：红棕色变黑', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'把一氧化碳通入装有红棕色氧化铁粉末的试管里并加热，红棕色粉末渐渐变成黑色（铁），生成的气体使澄清石灰水变浑浊——这就是工业炼铁的原理。一氧化碳有毒，实验要在通风处进行，尾气必须点燃或用气球收集。',
+      build(){
+        const t = addItem('tube'); t.x = 230; t.y = 468 - VESSELS.tube.baseY;
+        t.solids = { fe2o3: 4 };
+        addReagent(t, 'co'); addReagent(t, 'co'); addReagent(t, 'co'); addReagent(t, 'co');
+        const tb = addItem('tube'); tb.x = 470; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2');
+        const ho = addItem('hose'); ho.a = t.id; ho.b = tb.id;
+        lampPlace(t.id);
+        renderChem();
+        setStatus('一氧化碳通过灼热的氧化铁，观察粉末颜色变化与石灰水');
+      },
+      warns:[
+        { m:'一氧化碳<b>有毒</b>（无色无味，容易与血红蛋白结合），必须在通风处操作，<b>尾气要点燃或收集</b>', w:()=>false },
+        { m:'实验结束要先<b>停止通一氧化碳</b>再熄灭酒精灯，防止空气进入把新生成的铁重新氧化', w:()=>false }
+      ],
+      steps:[
+        { t:'试管里装入红棕色的氧化铁粉末', c:()=>anyV(v=>v.kind==='tube' && (everHad(v,'fe2o3') || (v.solids.fe2o3||0) > 0.05 || (v.solids.fepow||0) > 0.05)) },
+        { t:'向试管中通入一氧化碳', c:()=>anyV(v=>everHad(v,'co')) },
+        { t:'用导管把试管与澄清石灰水连接起来', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'用酒精灯加热，红棕色粉末逐渐变黑（生成铁）', c:()=>anyV(v=>(v.solids.fepow||0) > 0.1) },
+        { t:'生成的气体使澄清石灰水变浑浊（生成二氧化碳）', c:()=>anyV(v=>(v.precip.caco3p||0) >= 0.15 || v.bicStart) }
+      ]},
     { name:'二氧化碳与水：石蕊变红，加热又变紫', tag:'九年级上 · 碳和碳的氧化物',
       desc:'把二氧化碳通入加了紫色石蕊试液的蒸馏水中，溶液由紫变红（二氧化碳与水生成碳酸，显酸性）；再给试管加热，红色又褪回紫色——碳酸不稳定，受热就分解。',
       build(){
@@ -15517,7 +15548,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-093920',
+  version: 'v20261227-094339',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
