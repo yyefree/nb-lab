@@ -23,6 +23,9 @@ export function mechStatus(txt) {
   if (M.model === 'lever') extra = c.bal && M.act.place ? ' · 平衡' : (M.act.place ? ' · 不平衡' : '');
   if (M.model === 'friction') extra = M.act.pull ? (c.F >= c.f ? ' · 匀速' : ' · 静止') : '';
   if (M.model === 'buoy' && M.act.hang) extra = ' · 示数 ' + c.shown + ' N';
+  if (M.model === 'incline' && M.act.pull) extra = c.pullable ? ' · η = ' + c.eta + '%' : ' · 拉不动（F < mg·h/L）';
+  if (M.model === 'pressure' && M.act.press) extra = ' · p = ' + c.kPa + ' kPa';
+  if (M.model === 'liquid' && M.act.lower) extra = ' · p = ' + c.kPa + ' kPa';
   el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
 }
 function mechRenderReads() {
@@ -89,7 +92,10 @@ function rowText(r) {
   if (r.model === 'lever') return r.n1 + '个×' + r.l1 + ' vs ' + r.n2 + '个×' + r.l2 + ' · ' + (r.bal ? '平衡' : '不平衡');
   if (r.model === 'pulley') return 'G=' + r.G + 'N · n=' + r.n + ' · F=' + r.F + 'N';
   if (r.model === 'buoy') return 'G=' + r.G + 'N · V排=' + r.sub + '% · F浮=' + r.Ff + 'N · 示数 ' + r.F + 'N';
-  return 'N=' + r.N + 'N · f=' + r.f + 'N · 示数 ' + r.F + 'N';
+  if (r.model === 'friction') return 'N=' + r.N + 'N · f=' + r.f + 'N · 示数 ' + r.F + 'N';
+  if (r.model === 'incline') return 'h=' + r.h + 'm · L=' + r.L + 'm · W有=' + r.Wh + 'J · W总=' + r.Wt + 'J · η=' + r.eta + '%';
+  if (r.model === 'pressure') return 'F=' + r.N + 'N · S=' + r.S + 'cm² · p=' + r.p + 'kPa';
+  return 'ρ=' + r.rho + 'g/cm³ · h=' + r.h + 'm · p=' + r.p + 'kPa';
 }
 
 /* 模型切换（顶部分类按钮 + 实验库入口都走这里） */

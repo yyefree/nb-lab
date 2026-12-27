@@ -84,6 +84,48 @@ export const MECH = {
       { id: 'pull', label: '水平匀速拉动' },
       { id: 'rec', label: '记录数据', rec: true }
     ]
+  },
+  /* ---------- v5.85 第二批：斜面 / 压强 / 液体压强 ---------- */
+  incline: {
+    name: '斜面与机械效率', tag: '八年级下 · 简单机械',
+    desc: '沿斜面把物体匀速拉上去：W有 = Gh、W总 = FL、η = W有/W总，斜面越陡效率越高，但都不省功。',
+    params: [
+      { k: 'm', label: '物体质量', unit: 'kg', min: 0.2, max: 2, step: 0.1, def: 1 },
+      { k: 'h', label: '斜面高 h', unit: 'm', min: 0.2, max: 0.8, step: 0.05, def: 0.4 },
+      { k: 'L', label: '斜面长 L', unit: 'm', min: 0.8, max: 2, step: 0.1, def: 1.2 },
+      { k: 'F', label: '沿斜面拉力 F', unit: 'N', min: 0, max: 20, step: 0.2, def: 4 }
+    ],
+    ops: [
+      { id: 'place', label: '把物体放上斜面' },
+      { id: 'pull', label: '沿斜面匀速拉上顶端' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  pressure: {
+    name: '固体压强', tag: '八年级下 · 压强',
+    desc: '同一物体正放与侧放，压力不变但受力面积变小，压强变大：p = F/S。',
+    params: [
+      { k: 'm', label: '物体质量', unit: 'kg', min: 0.5, max: 10, step: 0.5, def: 2 },
+      { k: 'S', label: '受力面积 S', unit: 'cm²', min: 10, max: 200, step: 10, def: 50 }
+    ],
+    ops: [
+      { id: 'place', label: '把物体放到沙面上' },
+      { id: 'press', label: '读出压痕深度' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
+  },
+  liquid: {
+    name: '液体压强', tag: '八年级下 · 压强',
+    desc: '用压强计测液体内部压强：同一深度各方向相等，深度越深、密度越大压强越大，p = ρgh。',
+    params: [
+      { k: 'rho', label: '液体密度', unit: 'g/cm³', min: 0.8, max: 1.4, step: 0.1, def: 1 },
+      { k: 'h', label: '探头深度 h', unit: 'm', min: 0.05, max: 0.5, step: 0.05, def: 0.2 }
+    ],
+    ops: [
+      { id: 'lower', label: '把探头放入液体' },
+      { id: 'side', label: '转动探头朝向' },
+      { id: 'rec', label: '记录读数', rec: true }
+    ]
   }
 };
 
@@ -103,9 +145,12 @@ export function mechSet(model, patch) {
 }
 export function mechParam(k, v) {
   if (!(k in M.p)) return;
-  const spec = Object.values(MECH).find(s => s.params.some(o => o.k === k));
-  const o = spec && spec.params.find(x => x.k === k);
+  /* 必须先在本模型的参数表里找：不同模型的同名参数（如 m）上下限不同，
+     若先全局搜会把压力模型的 m 按测力计模型的 max=2 截断 */
+  const cur = MECH[M.model] || MECH.hook;
+  const o = cur.params.find(x => x.k === k);
   let val = Number(v);
+  if (!isFinite(val)) return;
   if (o) val = Math.min(o.max, Math.max(o.min, val));
   M.p[k] = val;
   RENDER();
@@ -160,6 +205,36 @@ export function mechCalc() {
     const moving = F >= f - 1e-9 && F > 0;
     return { N: r2(N), f: r2(f), F: r2(F), moving, shown: a.pull ? r2(Math.min(F, f)) : 0 };
   }
+  if (m === 'incline') {
+    const G = (p.m || 0) * G0;
+    const h = p.h || 0, L = p.L || 1;
+    const F = p.F || 0;
+    const Wh = G * h;                                        /* 有用功 */
+    const Wt = F * L;                                        /* 总功 */
+    const Wf = Math.max(0, Wt - Wh);                         /* 额外功 */
+    const need = G * h / L;                                  /* 理想（无摩擦）拉力 */
+    const eta = Wt > 0 ? Math.min(100, Wh / Wt * 100) : 0;
+    const f = L > 0 ? Wf / L : 0;                            /* 折算成斜面上的摩擦阻力 */
+    const pullable = F > need + 1e-9;                        /* 拉力必须大于 mg sinθ 才拉得动 */
+    const slope = Math.round(Math.asin(Math.min(1, h / L)) * 180 / Math.PI);
+    return {
+      G: r2(G), h: r2(h), L: r2(L), F: r2(F), Wh: r2(Wh), Wt: r2(Wt), Wf: r2(Wf),
+      need: r2(need), eta: r2(eta), f: r2(f), pullable, slope,
+      /* 拉得动时总功取 FL（含摩擦）；拉不动时物体不动，功都为 0 */
+      ok: a.pull ? pullable : false
+    };
+  }
+  if (m === 'pressure') {
+    const N = (p.m || 0) * G0;
+    const S = Math.max(1, (p.S || 0)) / 1e4;                 /* cm² → m² */
+    const pa = N / S;
+    return { N: r2(N), S: r2(p.S), p: Math.round(pa), kPa: r2(pa / 1000), deep: r2(pa / 1000 * 0.8) };
+  }
+  if (m === 'liquid') {
+    const rho = (p.rho || 1) * 1000, h = p.h || 0;
+    const pa = rho * G0 * h;
+    return { rho: r2(p.rho), h: r2(h), p: Math.round(pa), kPa: r2(pa / 1000), side: a.side ? 1 : 0 };
+  }
   return {};
 }
 
@@ -186,11 +261,33 @@ export function mechReadout() {
     { label: '浮力 F浮', v: c.Ff, u: 'N' },
     { label: '测力计示数', v: c.shown, u: 'N', hi: true }
   ];
+  const r2out = readout2(c, m);
+  if (r2out) return r2out;
   return [
     { label: '压力 N', v: c.N, u: 'N' },
     { label: '滑动摩擦 f', v: c.f, u: 'N' },
     { label: '测力计示数', v: c.shown, u: 'N', hi: true }
   ];
+}
+
+/* v5.85 读数：斜面 / 固体压强 / 液体压强 */
+function readout2(c, m) {
+  if (m === 'incline') return [
+    { label: '有用功 W有 = Gh', v: c.Wh, u: 'J' },
+    { label: '总功 W总 = FL', v: c.Wt, u: 'J' },
+    { label: '机械效率 η', v: c.eta, u: '%', hi: true }
+  ];
+  if (m === 'pressure') return [
+    { label: '压力 F = G', v: c.N, u: 'N' },
+    { label: '受力面积 S', v: c.S, u: 'cm²' },
+    { label: '压强 p = F/S', v: c.kPa, u: 'kPa', hi: true }
+  ];
+  if (m === 'liquid') return [
+    { label: '液体密度 ρ', v: c.rho, u: 'g/cm³' },
+    { label: '深度 h', v: c.h, u: 'm' },
+    { label: '压强 p = ρgh', v: c.kPa, u: 'kPa', hi: true }
+  ];
+  return null;
 }
 
 /* ---------------- 数据记录 ---------------- */
@@ -201,7 +298,10 @@ export function mechRecord() {
   else if (m === 'lever') Object.assign(row, { n1: M.p.n1, l1: M.p.l1, n2: M.p.n2, l2: M.p.l2, t1: c.t1, t2: c.t2, bal: c.bal });
   else if (m === 'pulley') Object.assign(row, { m: M.p.m, n: c.n, G: c.G, F: c.F });
   else if (m === 'buoy') Object.assign(row, { m: M.p.m, rho: M.p.rho, sub: c.subRatio, G: c.G, Ff: c.Ff, F: c.shown });
-  else Object.assign(row, { m: M.p.m, mu: M.p.mu, N: c.N, f: c.f, F: c.shown });
+  else if (m === 'friction') Object.assign(row, { m: M.p.m, mu: M.p.mu, N: c.N, f: c.f, F: c.shown });
+  else if (m === 'incline') Object.assign(row, { m: M.p.m, h: c.h, L: c.L, F: c.F, Wh: c.Wh, Wt: c.Wt, eta: c.eta, slope: c.slope });
+  else if (m === 'pressure') Object.assign(row, { m: M.p.m, N: c.N, S: c.S, p: c.kPa });
+  else Object.assign(row, { rho: c.rho, h: c.h, p: c.kPa, side: c.side });
   M.rows.push(row);
   if (M.rows.length > 30) M.rows.shift();
   RENDER();
@@ -218,7 +318,10 @@ export function mechCSV() {
     else if (r.model === 'lever') { ps = r.n1 + '个×' + r.l1 + '格 / ' + r.n2 + '个×' + r.l2 + '格'; rs = 'F1L1=' + r.t1 + ',F2L2=' + r.t2 + ',' + (r.bal ? '平衡' : '不平衡'); }
     else if (r.model === 'pulley') { ps = 'm=' + r.m + 'kg,n=' + r.n; rs = 'G=' + r.G + 'N,F=' + r.F + 'N'; }
     else if (r.model === 'buoy') { ps = 'm=' + r.m + 'kg,ρ=' + r.rho + ',V排=' + r.sub + '%'; rs = 'G=' + r.G + ',F浮=' + r.Ff + ',示数=' + r.F; }
-    else { ps = 'm=' + r.m + 'kg,μ=' + r.mu; rs = 'N=' + r.N + 'N,f=' + r.f + 'N,示数=' + r.F + 'N'; }
+    else if (r.model === 'friction') { ps = 'm=' + r.m + 'kg,μ=' + r.mu; rs = 'N=' + r.N + 'N,f=' + r.f + 'N,示数=' + r.F + 'N'; }
+    else if (r.model === 'incline') { ps = 'm=' + r.m + 'kg,h=' + r.h + 'm,L=' + r.L + 'm,F=' + r.F + 'N'; rs = 'W有=' + r.Wh + 'J,W总=' + r.Wt + 'J,η=' + r.eta + '%'; }
+    else if (r.model === 'pressure') { ps = 'm=' + r.m + 'kg,S=' + r.S + 'cm²'; rs = 'F=' + r.N + 'N,p=' + r.p + 'kPa'; }
+    else { ps = 'ρ=' + r.rho + 'g/cm³,h=' + r.h + 'm'; rs = 'p=' + r.p + 'kPa'; }
     return [i + 1, r.name, ps, rs];
   });
   return [head].concat(lines).map(a => a.join(',')).join('\n');
@@ -398,12 +501,121 @@ function frictionScene(c) {
   return s;
 }
 
+/* ---------- v5.85 场景：斜面 / 固体压强 / 液体压强 ---------- */
+function inclineScene(c) {
+  /* 直角三角形斜面（高在右侧）：底边 280，高随 h/L 变化 */
+  const bx = 140, by = 420, base = 280;
+  const ratio = Math.max(0.12, Math.min(0.9, (c.h || 0.4) / (c.L || 1)));
+  const topY = by - base * ratio;
+  const ang = Math.atan(ratio);
+  const deg = -Math.round(ang * 180 / Math.PI);
+  let s = `<polygon points="${bx},${by} ${bx + base},${by} ${bx + base},${topY}" fill="#dfe9f4" stroke="#7fa8c9" stroke-width="2"/>`;
+  s += `<line x1="${bx - 24}" y1="${by}" x2="${bx + base + 34}" y2="${by}" stroke="#8aa6bf" stroke-width="3"/>`;
+  s += `<line x1="${bx + base + 16}" y1="${by}" x2="${bx + base + 16}" y2="${topY}" stroke="#94aec7" stroke-dasharray="4 3"/>`;
+  s += `<text x="${bx + base + 22}" y="${(by + topY) / 2}" font-size="11" fill="#5c7288">h = ${c.h} m</text>`;
+  s += `<text x="${bx + base / 2}" y="${by + 20}" text-anchor="middle" font-size="11" fill="#5c7288">L = ${c.L} m · 倾角 ${c.slope}°</text>`;
+  /* 物体：底面贴在斜面上，拉动后停在中上部 */
+  const t = M.act.pull && c.pullable ? 0.64 : 0.16;
+  const px = bx + base * t;
+  const py = by - base * ratio * t + 2;
+  s += `<g transform="translate(${px},${py}) rotate(${deg})">`
+    + `<rect x="-30" y="-34" width="60" height="34" rx="4" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.6"/>`
+    + `<text x="0" y="-11" text-anchor="middle" font-size="11" fill="#5b4630">${M.p.m} kg</text></g>`;
+  /* 拉力沿斜面向上（画在物体上方，不压住质量标注） */
+  const ux = Math.cos(ang), uy = -Math.sin(ang);
+  const len = Math.min(110, 26 + (c.F || 0) * 6);
+  const fx = px + 6, fy = py - 60;
+  s += ARROW(fx + 34, fy, fx + 34 + ux * len, fy + uy * len, '#2f6fed');
+  s += `<text x="${fx + 28}" y="${fy + 4}" text-anchor="end" font-size="11" fill="#2f6fed">F = ${c.F} N</text>`;
+  /* 右下角：有用功 / 总功柱状对比 */
+  const barX = 486, barBase = 470, barMax = 140;
+  const maxV = Math.max(c.Wt, c.Wh, 0.001);
+  const hh = v => Math.max(3, v / maxV * barMax);
+  s += `<line x1="${barX - 8}" y1="${barBase}" x2="${barX + 82}" y2="${barBase}" stroke="#c9d8e6"/>`;
+  s += `<rect x="${barX}" y="${barBase - hh(c.Wh)}" width="30" height="${hh(c.Wh)}" fill="#7fc98f" stroke="#3f9d5a"/>`;
+  s += `<text x="${barX + 15}" y="${barBase + 16}" text-anchor="middle" font-size="10.5" fill="#3f9d5a">W有</text>`;
+  s += `<rect x="${barX + 48}" y="${barBase - hh(c.Wt)}" width="30" height="${hh(c.Wt)}" fill="#9fc2ea" stroke="#3f7fd0"/>`;
+  s += `<text x="${barX + 63}" y="${barBase + 16}" text-anchor="middle" font-size="10.5" fill="#3f7fd0">W总</text>`;
+  s += `<text x="${barX + 39}" y="${barBase - barMax - 16}" text-anchor="middle" font-size="11.5" fill="#5c7288">η = ${c.eta}%</text>`;
+  s += `<text x="310" y="${by + 52}" text-anchor="middle" font-size="12" fill="${c.ok ? '#1f9d55' : (M.act.pull ? '#c47f00' : '#9aa8bc')}">` +
+    (M.act.pull
+      ? (c.pullable
+        ? ('拉上顶端：W有 = Gh = ' + c.Wh + ' J，W总 = FL = ' + c.Wt + ' J，η = ' + c.eta + '%')
+        : ('拉不动：F = ' + c.F + ' N 小于需要的 ' + c.need + ' N（mg·h/L）'))
+      : '点右侧「沿斜面匀速拉上顶端」') + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">斜面不省功：W总 = W有 + W额，η = W有/W总</text>`;
+  return s;
+}
+
+function pressureScene(c) {
+  const gx = 90, gy = 340, gw = 440;
+  /* 沙面 */
+  let s = `<rect x="${gx}" y="${gy}" width="${gw}" height="80" fill="#efe3cf" stroke="#c8b394"/>`;
+  for (let x = gx + 16; x < gx + gw - 8; x += 26) s += `<circle cx="${x}" cy="${gy + 14}" r="1.6" fill="#c8b394"/>`;
+  const side = Math.min(1.1, Math.max(0.45, Math.sqrt((c.S || 50) / 120)));   /* 受力面积 → 视觉宽度 */
+  const bw = 60 + side * 90, bh = 80;
+  const cx2 = gx + gw / 2;
+  const sink = Math.min(40, (c.kPa || 0) * 5 + 6);                             /* 压强越大陷得越深 */
+  const byTop = gy - bh + sink;
+  s += `<rect x="${cx2 - bw / 2}" y="${byTop}" width="${bw}" height="${bh}" rx="5" fill="#c2b49b" stroke="#8b6f4e" stroke-width="1.8"/>`;
+  /* 块陷进沙里的部分用沙色盖住，形成压痕 */
+  s += `<rect x="${cx2 - bw / 2 + 1}" y="${gy}" width="${bw - 2}" height="${80}" fill="#efe3cf" opacity=".92"/>`;
+  s += `<line x1="${cx2 - bw / 2}" y1="${gy}" x2="${cx2 + bw / 2}" y2="${gy}" stroke="#c8b394"/>`;
+  /* 质量写在块左侧、压力箭头在右侧，避免互相遮挡 */
+  s += `<text x="${cx2 - bw / 2 + 10}" y="${byTop + 22}" font-size="12" fill="#5b4630">${M.p.m} kg</text>`;
+  s += ARROW(cx2 + bw / 2 - 18, byTop - 46, cx2 + bw / 2 - 18, byTop + 30, '#2f6fed');
+  s += `<text x="${cx2 + bw / 2 - 12}" y="${byTop - 52}" font-size="11" fill="#2f6fed">F = G = ${c.N} N</text>`;
+  s += `<line x1="${cx2 - bw / 2}" y1="${gy + 92}" x2="${cx2 + bw / 2}" y2="${gy + 92}" stroke="#7b8ba4"/>`;
+  s += `<text x="${cx2}" y="${gy + 108}" text-anchor="middle" font-size="11" fill="#7b8ba4">S = ${c.S} cm²</text>`;
+  s += `<text x="310" y="${gy + 128}" text-anchor="middle" font-size="13" fill="#2f6fed">p = F / S = ${c.kPa} kPa</text>`;
+  s += `<text x="310" y="${gy + 152}" text-anchor="middle" font-size="12" fill="#566a86">压痕深度 ${c.deep} cm（示意：压强越大陷得越深）</text>`;
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">压力一定时，受力面积越小压强越大（p = F/S）</text>`;
+  return s;
+}
+
+function liquidScene(c) {
+  const bx = 170, byy = 180, bw = 230, bh = 270;
+  const surfY = byy + 26;
+  let s = `<rect x="${bx}" y="${byy}" width="${bw}" height="${bh}" rx="8" fill="#ffffff" stroke="#7fa8c9" stroke-width="2"/>`;
+  s += `<rect x="${bx + 3}" y="${surfY}" width="${bw - 6}" height="${byy + bh - surfY - 3}" fill="#a9d6f0"/>`;
+  s += `<line x1="${bx + 3}" y1="${surfY}" x2="${bx + bw - 3}" y2="${surfY}" stroke="#6fb0d8" stroke-width="2"/>`;
+  s += `<text x="${bx + 8}" y="${surfY - 8}" font-size="11" fill="#4d7f9e">ρ = ${c.rho} g/cm³</text>`;
+  /* 深度刻度 */
+  for (let i = 1; i <= 5; i++) {
+    const y = surfY + i * (bh - 60) / 5;
+    s += `<line x1="${bx + 3}" y1="${y}" x2="${bx + 16}" y2="${y}" stroke="#a9c6db"/>`;
+  }
+  const dp = Math.min(bh - 70, (c.h || 0.2) / 0.5 * (bh - 80));
+  const py = surfY + dp;
+  /* U 形压强计 */
+  const mx = bx + bw + 60, my = byy + 60;
+  const dh = Math.min(60, (c.kPa || 0) * 6 + 4);
+  s += `<path d="M ${mx} ${my} v 90 a 16 16 0 0 0 32 0 v -90" fill="none" stroke="#7fa8c9" stroke-width="3"/>`;
+  s += `<line x1="${mx}" y1="${my + 90 - dh}" x2="${mx}" y2="${my + 90}" stroke="#8cc9e8" stroke-width="5" opacity=".9"/>`;
+  s += `<line x1="${mx + 32}" y1="${my + 90 - dh * 0.7}" x2="${mx + 32}" y2="${my + 90}" stroke="#8cc9e8" stroke-width="5" opacity=".9"/>`;
+  s += `<text x="${mx + 40}" y="${my + 30}" font-size="11" fill="#4d7f9e">液面差 ${c.kPa} kPa</text>`;
+  s += `<line x1="${mx}" y1="${my}" x2="${bx + bw - 20}" y2="${py}" stroke="#8aa6bf" stroke-width="2"/>`;
+  /* 探头 */
+  s += `<circle cx="${bx + bw - 20}" cy="${py}" r="8" fill="#f7fbff" stroke="#4a6b8a" stroke-width="2"/>`;
+  if (M.act.side) s += ARROW(bx + bw - 20, py, bx + bw - 60, py, '#e0557a', 2);
+  else s += ARROW(bx + bw - 20, py, bx + bw - 20, py + 30, '#e0557a', 2);
+  s += `<text x="${bx + 26}" y="${py + 4}" font-size="11" fill="#4d7f9e">h = ${c.h} m</text>`;
+  s += `<text x="310" y="${byy + bh + 40}" text-anchor="middle" font-size="13" fill="#2f6fed">p = ρgh = ${c.kPa} kPa</text>`;
+  s += `<text x="310" y="${byy + bh + 64}" text-anchor="middle" font-size="12" fill="#566a86">` +
+    (M.act.lower ? (M.act.side ? '同一深度各方向压强相等' : '深度越深，压强越大') : '点右侧「把探头放入液体」') + '</text>';
+  s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">液体压强只与液体密度和深度有关：p = ρgh</text>`;
+  return s;
+}
+
 export function mechSVG() {
   const c = mechCalc();
   const scene = M.model === 'hook' ? hookScene(c)
     : M.model === 'lever' ? leverScene(c)
       : M.model === 'pulley' ? pulleyScene(c)
         : M.model === 'buoy' ? buoyScene(c)
-          : frictionScene(c);
+          : M.model === 'friction' ? frictionScene(c)
+            : M.model === 'incline' ? inclineScene(c)
+              : M.model === 'pressure' ? pressureScene(c)
+                : liquidScene(c);
   return `<rect x="0" y="0" width="620" height="520" fill="none"/>` + scene;
 }

@@ -68,7 +68,10 @@ export function rpData() {
     else if (r.model === 'lever') { ps = r.n1 + ' 个 × ' + r.l1 + ' 格 ／ ' + r.n2 + ' 个 × ' + r.l2 + ' 格'; rs = 'F₁L₁ = ' + fmt(r.t1) + '，F₂L₂ = ' + fmt(r.t2) + '，' + (r.bal ? '平衡' : '不平衡'); }
     else if (r.model === 'pulley') { ps = 'm = ' + r.m + ' kg，n = ' + r.n + ' 段'; rs = 'G = ' + fmt(r.G) + ' N，F = ' + fmt(r.F) + ' N'; }
     else if (r.model === 'buoy') { ps = 'm = ' + r.m + ' kg，ρ = ' + r.rho + ' g/cm³，浸入 ' + r.sub + '%'; rs = 'G = ' + fmt(r.G) + ' N，F浮 = ' + fmt(r.Ff) + ' N，示数 = ' + fmt(r.F) + ' N'; }
-    else { ps = 'm = ' + r.m + ' kg，μ = ' + r.mu; rs = 'N = ' + fmt(r.N) + ' N，f = ' + fmt(r.f) + ' N，示数 = ' + fmt(r.F) + ' N'; }
+    else if (r.model === 'friction') { ps = 'm = ' + r.m + ' kg，μ = ' + r.mu; rs = 'N = ' + fmt(r.N) + ' N，f = ' + fmt(r.f) + ' N，示数 = ' + fmt(r.F) + ' N'; }
+    else if (r.model === 'incline') { ps = 'm = ' + r.m + ' kg，h = ' + r.h + ' m，L = ' + r.L + ' m，F = ' + r.F + ' N'; rs = 'W有 = ' + fmt(r.Wh) + ' J，W总 = ' + fmt(r.Wt) + ' J，η = ' + fmt(r.eta) + '%'; }
+    else if (r.model === 'pressure') { ps = 'm = ' + r.m + ' kg，S = ' + r.S + ' cm²'; rs = 'F = ' + fmt(r.N) + ' N，p = ' + fmt(r.p) + ' kPa'; }
+    else { ps = 'ρ = ' + r.rho + ' g/cm³，h = ' + r.h + ' m'; rs = 'p = ' + fmt(r.p) + ' kPa'; }
     return { i: i + 1, name: r.name, ps, rs };
   });
   const res = P.res || {};
@@ -91,7 +94,7 @@ function autoConclusion(d) {
       const last = d.mechRows[d.mechRows.length - 1];
       out.push('力学数据共记录 ' + d.mechRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
     } else out.push('还没有力学数据（在右侧点「记录」按钮）。');
-    out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数。');
+    out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数、斜面要拉得动（F > mg·h/L）、液体压强要探头已在液体中。');
   } else if (d.view === 'phy') {
     if (d.rows.length) {
       const last = d.rows[d.rows.length - 1];

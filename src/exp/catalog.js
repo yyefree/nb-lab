@@ -2219,6 +2219,83 @@ const EXPS = {
         { t: '把 μ 调到 <b>0.6</b>（更粗糙）：f = 0.6 × 5 = <b>3 N</b>', c: () => M.p.mu >= 0.55 && Math.abs(mechCalc().f - 3) < 0.02 },
         { t: '记录两组数据：压力不变时，接触面越粗糙摩擦力越大', c: () => M.rows.length >= 2 }
       ]
+    },
+    /* ---------- v5.85 力学第二批：斜面 / 压强 / 液体压强 ---------- */
+    {
+      name: '斜面省力但不省功', tag: '八年级下 · 简单机械', desc: '1 kg 物体、斜面高 0.4 m、长 1.2 m：不用斜面直接举高要 4 J，用斜面沿 1.2 m 拉上去总要 4.8 J——省了力，多做了功。',
+      build() { mechPick('incline', { m: 1, h: 0.4, L: 1.2, F: 4 }); mechRender(); },
+      warns: [{ m: 'incline', w: 'F < mg·h/L 时拉不动，先把拉力调大' }],
+      steps: [
+        { t: '看清装置：h = <b>0.4 m</b>、L = <b>1.2 m</b>，物体 G = mg = <b>10 N</b>', c: () => Math.abs(mechCalc().G - 10) < 0.01 && Math.abs(mechCalc().L - 1.2) < 0.01 },
+        { t: '把物体放上斜面，用 <b>4 N</b> 的力沿斜面匀速拉上顶端', c: () => !!M.act.pull && mechCalc().pullable },
+        { t: '算出 W有 = Gh = <b>4 J</b>，W总 = FL = <b>4.8 J</b>：斜面不省功', c: () => Math.abs(mechCalc().Wh - 4) < 0.05 && Math.abs(mechCalc().Wt - 4.8) < 0.05 },
+        { t: '记录数据，体会"省力但费距离"', c: () => M.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '斜面的机械效率', tag: '八年级下 · 简单机械', desc: '同一斜面、同一物体，拉力越大（摩擦越大）机械效率越低：η = W有/W总。',
+      build() { mechPick('incline', { m: 1, h: 0.4, L: 1.2, F: 4 }); mechRender(); },
+      warns: [{ m: 'incline', w: '拉力过小会拉不动，η 无意义' }],
+      steps: [
+        { t: '以 F = 4 N 拉上顶端，算出 η = <b>83.33%</b>', c: () => !!M.act.pull && Math.abs(mechCalc().eta - 83.33) < 0.6 },
+        { t: '把拉力调到 <b>6 N</b>（摩擦更大）：W总变大、η 降到 <b>55.56%</b>', c: () => M.p.F >= 5.9 && Math.abs(mechCalc().eta - 55.56) < 0.8 },
+        { t: '记录两组数据：额外功越多，机械效率越低', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '斜面倾斜程度对机械效率的影响', tag: '八年级下 · 简单机械', desc: '把斜面高度从 0.2 m 抬到 0.6 m（长度不变），倾斜程度变大，机械效率升高。',
+      build() { mechPick('incline', { m: 1, h: 0.2, L: 1.2, F: 4 }); mechRender(); },
+      steps: [
+        { t: 'h = <b>0.2 m</b> 时拉上去：W有 = 2 J、W总 = 4.8 J、η = <b>41.67%</b>', c: () => !!M.act.pull && M.p.h <= 0.25 && Math.abs(mechCalc().eta - 41.67) < 0.8 },
+        { t: '把 h 调到 <b>0.6 m</b> 并把拉力调到 <b>6 N</b>（否则拉不动）：η 升到 <b>83.33%</b>', c: () => M.p.h >= 0.55 && M.p.F >= 5.9 && Math.abs(mechCalc().eta - 83.33) < 0.8 },
+        { t: '记录数据：斜面越陡，机械效率越高', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '压强与压力大小有关', tag: '八年级下 · 压强', desc: '受力面积都是 50 cm²，把质量从 2 kg 加到 4 kg，压力翻倍，压强从 4 kPa 变 8 kPa，压痕变深。',
+      build() { mechPick('pressure', { m: 2, S: 50 }); mechRender(); },
+      steps: [
+        { t: '2 kg 物体放在 50 cm² 沙面上：p = 20 N / 0.005 m² = <b>4 kPa</b>', c: () => Math.abs(mechCalc().kPa - 4) < 0.05 },
+        { t: '把质量加到 <b>4 kg</b>：p = <b>8 kPa</b>，压痕更深', c: () => M.p.m >= 3.9 && Math.abs(mechCalc().kPa - 8) < 0.1 },
+        { t: '记录数据：受力面积不变，压力越大压强越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '压强与受力面积有关', tag: '八年级下 · 压强', desc: '同一 2 kg 物体，受力面积从 50 cm² 换成 200 cm²（平放），压强从 4 kPa 降到 1 kPa。',
+      build() { mechPick('pressure', { m: 2, S: 50 }); mechRender(); },
+      steps: [
+        { t: '侧放：S = 50 cm²，p = <b>4 kPa</b>', c: () => Math.abs(mechCalc().kPa - 4) < 0.05 },
+        { t: '平放：S 调到 <b>200 cm²</b>，p 降到 <b>1 kPa</b>', c: () => M.p.S >= 195 && Math.abs(mechCalc().kPa - 1) < 0.05 },
+        { t: '记录数据：压力不变时，受力面积越大压强越小', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '液体压强与深度有关', tag: '八年级下 · 压强', desc: '水中探头从 0.1 m 下潜到 0.4 m，压强计液面差从 1 kPa 增到 4 kPa。',
+      build() { mechPick('liquid', { rho: 1, h: 0.1 }); mechRender(); },
+      steps: [
+        { t: '探头放到 h = <b>0.1 m</b>：p = ρgh = <b>1 kPa</b>', c: () => !!M.act.lower && Math.abs(mechCalc().kPa - 1) < 0.05 },
+        { t: '下潜到 h = <b>0.4 m</b>：p = <b>4 kPa</b>', c: () => M.p.h >= 0.35 && Math.abs(mechCalc().kPa - 4) < 0.15 },
+        { t: '转动探头朝向，同一深度各方向压强相等', c: () => !!M.act.side },
+        { t: '记录数据：同种液体，深度越大压强越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '液体压强与液体密度有关', tag: '八年级下 · 压强', desc: '深度都是 0.2 m，水（1.0 g/cm³）1.99 kPa，浓盐水（1.3 g/cm³）2.59 kPa。',
+      build() { mechPick('liquid', { rho: 1, h: 0.2 }); mechRender(); },
+      steps: [
+        { t: '水中 h = 0.2 m：p ≈ <b>2 kPa</b>', c: () => !!M.act.lower && Math.abs(mechCalc().kPa - 2) < 0.1 },
+        { t: 'ρ 调到 <b>1.3 g/cm³</b>：同一深度 p ≈ <b>2.6 kPa</b>', c: () => M.p.rho >= 1.25 && mechCalc().kPa > 2.4 },
+        { t: '记录数据：深度相同时，液体密度越大压强越大', c: () => M.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '液体压强公式 p = ρgh 验证', tag: '八年级下 · 压强', desc: '取 ρ = 1.2 g/cm³、h = 0.3 m，理论 p = 3.6 kPa，与压强计读数比对，验证公式。',
+      build() { mechPick('liquid', { rho: 1.2, h: 0.3 }); mechRender(); },
+      steps: [
+        { t: '把 ρ 设为 <b>1.2 g/cm³</b>、h 设为 <b>0.3 m</b>', c: () => M.p.rho >= 1.15 && M.p.h >= 0.25 },
+        { t: '把探头放入液体，读出 p = <b>3.6 kPa</b>', c: () => !!M.act.lower && Math.abs(mechCalc().kPa - 3.6) < 0.1 },
+        { t: '与理论值 ρgh 对比，误差为零，记录数据', c: () => M.rows.length >= 1 }
+      ]
     }
   ]
 };

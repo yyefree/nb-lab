@@ -109,12 +109,12 @@ check('CSV 导出含表头与读数', rec && rec.csvLines === 3 && rec.hasG === 
 
 /* 10. 力学模板进教材库 */
 const cat = await ev("({mech:(NB.catalog.mech||[]).length, phy:(NB.catalog.phy||[]).length, chem:(NB.catalog.chem||[]).length})");
-check('力学模板 9 个', cat && cat.mech === 9, JSON.stringify(cat));
+check('力学模板 ≥9 个', cat && cat.mech >= 9, JSON.stringify(cat));
 
 /* 11. 力学闯关：3 关 + 力学题库 */
 const qs = await ev("({mech:(NB.api.QUESTS.mech||[]).length, btn:!!document.querySelector('#mech-quest'),"
   + " tab:!!document.querySelector('#qs-tabs [data-qs=mech]'), bank:NB.api.qzCount?NB.api.qzCount():null})");
-check('力学闯关 3 关', qs && qs.mech === 3, JSON.stringify(qs));
+check('力学闯关 ≥3 关', qs && qs.mech >= 3, JSON.stringify(qs));
 check('顶栏力学闯关按钮 + 面板 tab', qs && qs.btn && qs.tab);
 check('题库含力学题（≥210）', qs && qs.bank >= 210, qs && qs.bank);
 const draw = await ev("(function(){NB.api.qsOpen('mech');const one=NB.api.qsDraw('mech',NB.api.QUESTS.mech[0]);"
