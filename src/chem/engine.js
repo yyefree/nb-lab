@@ -278,7 +278,8 @@ function react(v) {
     if (v.fired[tag]) return;
     delete v.warn[tag];
     const ta = amount(v, r.a), tb = amount(v, r.b);
-    const take = Math.min(ta, tb);
+    /* piece：金属片/金属粒被置换时只"变薄"，不会整块消失（视觉上保持金属体存在） */
+    const take = Math.min(r.piece ? ta * 0.55 : ta, tb);
     if (take < 0.05) return;
     if (!r.keep) {
       if (v.solids[r.a] !== undefined) v.solids[r.a] = Math.max(0, v.solids[r.a] - take);
@@ -555,7 +556,7 @@ function liquidStyleRaw(v) {
   if (has(v, 'fe') && has(v, 'hcl')) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
   /* 过滤得到的滤液：不溶物都留在滤纸上，液体清澈 */
   if (v.filtered) return { fill: '#eaf7ff', alpha: .32, note: '无色澄清的滤液（不溶物留在滤纸上）' };
-  return { fill: '#d5ebfa', alpha: .44, note: '无色溶液' };
+  return { fill: '#cfeafc', alpha: .5, note: '无色溶液' };
 }
 
 /* 浓度包装：只影响外观深浅与描述，不改变反应判定 */

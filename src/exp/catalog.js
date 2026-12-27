@@ -66,7 +66,63 @@ const EXPS = {
         { t:'在其中一支中加入少量食盐并振荡溶解', c:()=>anyV(v=>v.na==='食盐水' && (v.solutes.nacl||0) > 0.3) },
         { t:'静置相同时间，比较两枚铁钉的锈蚀程度', c:()=>anyV(v=>v.na==='水' && (v.rusted||0) > 0.05) },
         { t:'结论：食盐水加快了铁的生锈（加食盐的一组锈得更多）', c:()=>anyV(v=>v.na==='食盐水' && (v.rusted||0) > 0.24) }
-      ]},    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
+      ]},    { name:'金属活动性顺序：铁、铜、银的置换验证', tag:'九年级上 · 金属与金属材料',
+      desc:'三支试管：①铁钉放进硫酸铜溶液——铁钉表面析出红色的铜；②铜片放进硝酸银溶液——铜片表面析出银白色的银；③铜片放进稀盐酸——表面没有任何气泡。三组现象合起来说明活动性 Fe > Cu > Ag，而铜排在氢的后面，所以置换不出酸里的氢。',
+      build(){
+        const a = addItem('tube'); a.x = 140; a.y = 468 - VESSELS.tube.baseY; a.na = '铁+硫酸铜';
+        addReagent(a, 'cuso4'); addReagent(a, 'fe', 1);
+        const b = addItem('tube'); b.x = 290; b.y = 468 - VESSELS.tube.baseY; b.na = '铜+硝酸银';
+        addReagent(b, 'agno3'); addReagent(b, 'cu', 1);
+        const c = addItem('tube'); c.x = 440; c.y = 468 - VESSELS.tube.baseY; c.na = '铜+稀盐酸';
+        addReagent(c, 'hcl'); addReagent(c, 'cu', 1);
+        renderChem();
+        setStatus('左：铁钉浸在硫酸铜里；中：铜片浸在硝酸银里；右：铜片浸在稀盐酸里');
+      },
+      warns:[
+        { m:'置换反应的规律是<b>活泼金属置换不活泼金属</b>，反过来（铜换铁）不行', w:()=>false },
+        { m:'判断活动性靠<b>三组现象的组合</b>：一组只能比出一对金属的强弱', w:()=>false }
+      ],
+      steps:[
+        { t:'三支试管分别加入硫酸铜溶液、硝酸银溶液、稀盐酸',
+          c:()=>anyV(v=>v.na==='铁+硫酸铜' && (v.vol||0) > 0.3) && anyV(v=>v.na==='铜+硝酸银' && (v.vol||0) > 0.3) },
+        { t:'铁钉放进硫酸铜、铜片放进硝酸银、铜片放进稀盐酸',
+          c:()=>anyV(v=>v.na==='铁+硫酸铜' && everHad(v, 'fe')) && anyV(v=>v.na==='铜+硝酸银' && everHad(v, 'cu')) && anyV(v=>v.na==='铜+稀盐酸' && everHad(v, 'cu')) },
+        { t:'铁钉表面析出红色的铜，蓝色溶液变浅绿 —— 铁比铜活泼',
+          c:()=>anyV(v=>v.na==='铁+硫酸铜' && (v.precip.cu||0) > 0.02) },
+        { t:'铜片表面析出银白色的银，溶液变蓝 —— 铜比银活泼',
+          c:()=>anyV(v=>v.na==='铜+硝酸银' && (v.solids.ag||0) > 0.05) },
+        { t:'铜片在稀盐酸里没有气泡 —— 铜排在氢后；结论 Fe > Cu > Ag',
+          c:()=>anyV(v=>v.na==='铜+稀盐酸' && (v.solids.cu||0) > 0 && (v.vol||0) > 0.3 && !v.gas) }
+      ]},
+    { name:'锌、铁、铜与硫酸铜溶液：活动性强弱对比', tag:'九年级上 · 金属与金属材料',
+      desc:'三支试管都装等量的硫酸铜溶液，分别放入锌粒、铁钉、铜片。锌粒表面很快析出红色的铜、溶液迅速变浅；铁钉稍慢一些也析出铜；铜片放进自己的盐溶液里毫无变化。同一条件下对比，活动性 Zn > Fe > Cu，也说明"同种金属不能把自己置换出来"。',
+      build(){
+        const a = addItem('tube'); a.x = 140; a.y = 468 - VESSELS.tube.baseY; a.na = '锌';
+        addReagent(a, 'cuso4'); addReagent(a, 'zn', 1);
+        const b = addItem('tube'); b.x = 290; b.y = 468 - VESSELS.tube.baseY; b.na = '铁';
+        addReagent(b, 'cuso4'); addReagent(b, 'fe', 1);
+        const c = addItem('tube'); c.x = 440; c.y = 468 - VESSELS.tube.baseY; c.na = '铜';
+        addReagent(c, 'cuso4'); addReagent(c, 'cu', 1);
+        renderChem();
+        setStatus('三支试管都装硫酸铜溶液，分别放入锌粒、铁钉、铜片，比一比谁先析出铜');
+      },
+      warns:[
+        { m:'三支试管的<b>硫酸铜溶液要一样多、一样浓</b>，只有金属不同，比较才公平', w:()=>false },
+        { m:'铜放进硫酸铜溶液里不会有现象——<b>同种金属不发生置换</b>', w:()=>false }
+      ],
+      steps:[
+        { t:'三支试管各加入等量硫酸铜溶液',
+          c:()=>['锌','铁','铜'].every(k => anyV(v=>v.na===k && (v.vol||0) > 0.3)) },
+        { t:'分别放入锌粒、铁钉、铜片',
+          c:()=>anyV(v=>v.na==='锌' && everHad(v, 'zn')) && anyV(v=>v.na==='铁' && everHad(v, 'fe')) && anyV(v=>v.na==='铜' && everHad(v, 'cu')) },
+        { t:'锌粒表面迅速析出红色的铜（最活泼）',
+          c:()=>anyV(v=>v.na==='锌' && (v.precip.cu||0) > 0.02) },
+        { t:'铁钉表面也析出红色的铜（比锌慢）',
+          c:()=>anyV(v=>v.na==='铁' && (v.precip.cu||0) > 0.02) },
+        { t:'铜片没有变化；结论 Zn > Fe > Cu',
+          c:()=>anyV(v=>v.na==='铜' && (v.solids.cu||0) > 0 && !(v.precip.cu||0)) }
+      ]},
+    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
       desc:'锥形瓶里装着硫酸铜溶液，铁钉浸在里面，反应正在进行：铁不断溶解、红色的铜不断析出。反应过程中称一次，等反应结束后再称一次——两次示数完全相同，说明化学反应前后物质的总质量不变。',
       build(){
         const bl = addItem('balance');

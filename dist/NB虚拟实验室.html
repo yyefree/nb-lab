@@ -922,7 +922,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-090700</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-091957</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1252,6 +1252,8 @@ const SP = {
   mgo:      { n: '氧化镁',       f: 'MgO',      c: '#f6f8fa', s: 1, hidden: 1, g: '固体' },
   p2o5:     { n: '五氧化二磷（白烟）', f: 'P₂O₅', c: '#f4f7fa', s: 1, hidden: 1, g: '固体' },
   fe3o4:    { n: '四氧化三铁',   f: 'Fe₃O₄',    c: '#2b2f36', s: 1, hidden: 1, g: '固体' },
+  /* 置换出来的银：银白色金属光泽，附在铜片表面 */
+  ag:       { n: '银',           f: 'Ag',       c: '#e3e8ee', s: 1, hidden: 1, g: '固体' },
   // 气体药品
   o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
   co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
@@ -1285,7 +1287,10 @@ const RULES = [
   { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
   { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },
   { a: 'agno3', b: 'hcl',    pre: 'agcl', eq: 'AgNO₃ + HCl → AgCl↓ + HNO₃', tx: '产生白色沉淀，加稀硝酸后沉淀不溶解' },
-  { a: 'fe',    b: 'cuso4',  pre: 'cu', solid: 1, eq: 'Fe + CuSO₄ → FeSO₄ + Cu', tx: '铁钉表面覆盖一层红色的铜，蓝色溶液逐渐变浅绿色' },
+  { a: 'fe',    b: 'cuso4',  pre: 'cu', solid: 1, piece: 1, eq: 'Fe + CuSO₄ → FeSO₄ + Cu', tx: '铁钉表面覆盖一层红色的铜，蓝色溶液逐渐变浅绿色' },
+  /* —— 金属活动性顺序：活泼金属把不活泼金属从它的盐溶液里置换出来 —— */
+  { a: 'zn',    b: 'cuso4',  pre: 'cu', solid: 1, piece: 1, eq: 'Zn + CuSO₄ → ZnSO₄ + Cu', tx: '锌片表面很快析出红色的铜，蓝色逐渐变浅（锌比铁更活泼，反应更剧烈）' },
+  { a: 'cu',    b: 'agno3',  solidOut: 'ag', eq: 'Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag', tx: '铜片表面析出<b>银白色</b>的银，溶液逐渐变成蓝色（铜比银活泼）' },
   { a: 'co2',   b: 'caoh2',  pre: 'caco3p', gasUse: 1, eq: 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O', tx: '澄清石灰水变浑浊，出现白色沉淀' },
   { a: 'co2',   b: 'naoh',   gasUse: 1, eq: 'CO₂ + 2NaOH → Na₂CO₃ + H₂O', tx: '通入的气体被溶液吸收，无明显现象' },
   /* —— 条件反应：need:'heat' 要酒精灯加热，need:'ignite' 要加热到引燃 —— */
@@ -1687,6 +1692,12 @@ const GLASS_DEFS = `
     <stop offset=".28" stop-color="#ffffff" stop-opacity="0"/>
     <stop offset="1" stop-color="#0b2b45" stop-opacity=".16"/>
   </linearGradient>
+  <!-- 液体底部的加深层：让浅色溶液也能看出体积，不再"看不见" -->
+  <linearGradient id="gLiqBot" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset=".55" stop-color="#7fb6d8" stop-opacity=".14"/>
+    <stop offset="1" stop-color="#245a7d" stop-opacity=".42"/>
+  </linearGradient>
 </defs>`;
 
 function solidIcon(kind, G, i) {
@@ -1703,6 +1714,110 @@ function solidIcon(kind, G, i) {
     case 'nacl': return `<g fill="#ffffff" stroke="#8fa6bd" stroke-width="1">${[[-7, 0], [0, -2], [7, 0], [3, 3], [-3, 3]].map(p => `<rect x="${x + p[0] - 2.8}" y="${y + p[1] - 2.8}" width="5.6" height="5.6" rx=".9"/>`).join('')}</g>`;
     default: return `<g fill="#e9eff6" stroke="#c3cedb" stroke-width=".7">${[[-6, 0], [0, -2], [6, 0], [3, 3], [-3, 3]].map(p => `<circle cx="${x + p[0]}" cy="${y + p[1]}" r="2.4"/>`).join('')}</g>`;
   }
+}
+
+/* ============ 容器内物料：沉积层与物件（v5.65 精细绘制） ============ */
+/* 一个扁圆丘的路径：药品堆在容器底部，量越多越高、越宽 */
+function moundPath(cx, y, hw, h) {
+  const w = hw;
+  return `M${(cx - w).toFixed(1)},${y.toFixed(1)}
+    C${(cx - w * .74).toFixed(1)},${(y - h * .62).toFixed(1)} ${(cx - w * .38).toFixed(1)},${(y - h).toFixed(1)} ${cx.toFixed(1)},${(y - h).toFixed(1)}
+    C${(cx + w * .38).toFixed(1)},${(y - h).toFixed(1)} ${(cx + w * .74).toFixed(1)},${(y - h * .62).toFixed(1)} ${(cx + w).toFixed(1)},${y.toFixed(1)} Z`;
+}
+/* 丘上的颗粒：固定伪随机，保证每次渲染位置一致（不影响判定，只是外观） */
+function grainDots(cx, y, hw, h, col, n, r0) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const u = ((i * 37 + 11) % 100) / 100;
+    const v = ((i * 61 + 7) % 100) / 100;
+    const px = cx + (u - .5) * hw * 1.72;
+    const k = 1 - Math.abs(px - cx) / Math.max(1, hw);
+    const py = y - 0.5 - h * Math.max(.12, k) * (0.35 + v * 0.6);
+    const r = (r0 || 0.95) + ((i * 13) % 3) * 0.38;
+    s += `<circle cx="${px.toFixed(1)}" cy="${Math.min(y - 0.4, py).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}"/>`;
+  }
+  return s;
+}
+/* 铁钉：钉子有钉帽、钉身、钉尖；frac 是已经锈蚀的比例，锈斑按比例爬满钉身 */
+function nailSVG(cx, baseY, mass, frac, coat) {
+  const h = clamp(22 + mass * 2.6, 22, 34);
+  let g = `<g transform="translate(${cx.toFixed(1)},${baseY.toFixed(1)}) rotate(-6)">
+    <path d="M-2.1,${(4 - h).toFixed(1)} V-4.5 L0,0 L2.1,-4.5 V${(4 - h).toFixed(1)} Z" fill="url(#gMetal)" stroke="#5b6672" stroke-width=".7" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="${(4 - h).toFixed(1)}" rx="4.3" ry="1.8" fill="#e3eaf1" stroke="#5b6672" stroke-width=".7"/>
+    <rect x="-1.7" y="${(4 - h).toFixed(1)}" width="1" height="${(h - 9).toFixed(1)}" fill="#ffffff" opacity=".5"/>`;
+  if (frac > 0.02) {
+    const n = clamp(Math.round(frac * 7), 1, 7);
+    for (let i = 0; i < n; i++) {
+      const yy = -(5 + (h - 11) * (((i * 41 + 13) % 100) / 100));
+      const side = (i % 2 ? 0.85 : -0.9) * (0.7 + ((i * 29) % 10) / 20);
+      g += `<ellipse cx="${side.toFixed(1)}" cy="${yy.toFixed(1)}" rx="${(1.05 + (i % 3) * .32).toFixed(1)}"
+        ry="${(0.85 + (i % 2) * .38).toFixed(1)}" fill="#a4532a" opacity=".92"/>`;
+    }
+    /* 锈蚀到一半以上：钉帽也发红 */
+    if (frac > 0.4) g += `<ellipse cx="0" cy="${(4 - h).toFixed(1)}" rx="3.6" ry="1.4" fill="#a4532a" opacity=".8"/>`;
+  }
+  /* 置换出来的铜覆盖在钉身上（Fe + CuSO₄ → Cu） */
+  if (coat) {
+    for (let i = 0; i < 5; i++) {
+      const yy = -(6 + (h - 13) * (((i * 53 + 17) % 100) / 100));
+      const side = (i % 2 ? 0.8 : -0.85) * (0.75 + ((i * 19) % 10) / 22);
+      g += `<ellipse cx="${side.toFixed(1)}" cy="${yy.toFixed(1)}" rx="${(1.2 + (i % 3) * .3).toFixed(1)}"
+        ry="${(1 + (i % 2) * .35).toFixed(1)}" fill="${coat}" opacity=".88"/>`;
+    }
+  }
+  return g + '</g>';
+}
+/* 铁锈粉末：红褐色细屑堆在钉下，并溅几粒在器壁上 */
+function rustDust(cx, y, hw, m, wallX) {
+  const h = clamp(1.2 + m * 2.2, 1.2, 7);
+  let s = `<path d="${moundPath(cx, y, hw * .92, h)}" fill="#a4532a" opacity=".78"/>`;
+  s += grainDots(cx, y, hw * .92, h, '#8a3f21', 6, 0.7);
+  if (wallX !== undefined) {
+    s += `<circle cx="${(wallX + 1.2).toFixed(1)}" cy="${(y - h - 5).toFixed(1)}" r="1" fill="#a4532a" opacity=".7"/>
+      <circle cx="${(wallX + 1.9).toFixed(1)}" cy="${(y - h - 11).toFixed(1)}" r=".8" fill="#a4532a" opacity=".55"/>`;
+  }
+  return s;
+}
+/* 容器底部所有物料：沉淀丘 + 固体（铁钉 / 粒堆） */
+function depositSVG(v, G, lg) {
+  const pk = Object.keys(v.precip || {}).filter(k => v.precip[k] > 0.12);
+  const sk = Object.keys(v.solids || {}).filter(k => v.solids[k] > 0.02);
+  if (!pk.length && !sk.length) return '';
+  const f = liquidGeom(v.kind, G.baseY - 6);
+  const cx = (f.x1 + f.x2) / 2;
+  const hw = Math.max(5, (f.x2 - f.x1) / 2 - 1.5);
+  const y = G.baseY - 5;
+  let out = '';
+  /* 沉淀：贴底一层，越厚越高的颜色丘 */
+  pk.forEach((k, i) => {
+    const m = v.precip[k];
+    const col = (PROD[k] && PROD[k].c) || '#dfe7ef';
+    const h = clamp(1.7 + m * 1.4, 1.7, 9 - i * 1.2);
+    out += `<path d="${moundPath(cx, y - i * 0.9, hw, h)}" fill="${col}" opacity=".93"/>`;
+    out += grainDots(cx, y - i * 0.9, hw, h, col, 8, 0.85);
+  });
+  /* 铁钉 / 铁锈 */
+  const feM = v.solids.fe || 0, rustM = v.solids.fe2o3 || 0;
+  if (feM > 0.02 || rustM > 0.02) {
+    const frac = rustM / Math.max(0.001, feM + rustM);
+    if (feM > 0.02) out += nailSVG(cx, y - (pk.length ? 1.2 : 0), feM, frac, (v.precip.cu || 0) > 0.03 ? '#c8773f' : null);
+    if (rustM > 0.05) out += rustDust(cx, y + 0.4, hw, rustM, f.x1);
+  }
+  /* 其余固体：按质量堆成粒丘（颜色取药剂本色） */
+  const rest = sk.filter(k => k !== 'fe' && k !== 'fe2o3');
+  const total = rest.reduce((a, k) => a + v.solids[k], 0);
+  if (total > 0.02) {
+    const h = clamp(1.8 + Math.sqrt(total) * 2.6, 1.8, 11);
+    rest.forEach((k, i) => {
+      const col = (SP[k] && SP[k].c) || '#e9eff6';
+      const w = hw * (rest.length > 1 ? 0.72 : 1);
+      const ccx = rest.length > 1 ? cx + (i - (rest.length - 1) / 2) * hw * 0.62 : cx;
+      out += `<path d="${moundPath(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8))}"
+        fill="${col}" stroke="#b9c6d4" stroke-width=".5" opacity=".95"/>`;
+      out += grainDots(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8), col, clamp(Math.round(v.solids[k] * 4), 3, 12), 0.8);
+    });
+  }
+  return out;
 }
 
 /* 量筒读数：视线决定读到的数值——平视准、仰视偏小、俯视偏大（一格 2 mL，取 ±2.5 mL） */
@@ -1925,14 +2040,18 @@ function vesselSVG(v) {
       return `<circle cx="${39 + p[0]}" cy="${42 + p[1]}" r="2.6" fill="${col}" stroke="#a89373" stroke-width=".5"/>`;
     }).join('')}</g>` : ''}
   </g>` : ''}
-  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : v.kind === 'uwater' ? uwatSVG(v, G) : (lg ? `
+  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : v.kind === 'uwater' ? uwatSVG(v, G) : `
+    ${lg ? `
     <path class="liq" data-fill="${st.note || ''}" d="${lg.d}" fill="${st.fill}" opacity="${st.alpha}"/>
-    <path d="${lg.d}" fill="url(#gLiqShade)"/>
-    <line x1="${(lg.x1 + 2).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(lg.x2 - 2).toFixed(1)}" y2="${topY.toFixed(1)}"
-      stroke="#ffffff" stroke-width="2" opacity=".55"/>
-    ${preKeys.map(k => `<ellipse cx="${G.w / 2}" cy="${G.baseY - 6}" rx="${Math.max(6, (lg.x2 - lg.x1) / 2 - 4).toFixed(1)}" ry="5" fill="${PROD[k].c}" opacity=".95"/>`).join('')}
-    ${solidKeys.map((k, i) => solidIcon(k, G, i)).join('')}
-  ` : solidKeys.map((k, i) => solidIcon(k, G, i)).join(''))}
+    <path d="${lg.d}" fill="url(#gLiqBot)" opacity=".85"/>
+    <path d="${lg.d}" fill="url(#gLiqShade)" opacity=".7"/>
+    <path d="M${(lg.x1 + 1).toFixed(1)},${topY.toFixed(1)} Q${(G.w / 2).toFixed(1)},${(topY + 1.9).toFixed(1)} ${(lg.x2 - 1).toFixed(1)},${topY.toFixed(1)}"
+      fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".8" stroke-linecap="round"/>
+    <rect x="${(lg.x1 + 1.4).toFixed(1)}" y="${(topY + 2).toFixed(1)}" width="1.5"
+      height="${Math.max(0, G.baseY - topY - 8).toFixed(1)}" rx=".75" fill="#ffffff" opacity=".32"/>
+    ` : ''}
+    ${depositSVG(v, G, lg)}
+  `}
   <g class="bubs" style="display:${boily ? 'block' : 'none'}">${bubbles}</g>
   ${hoseIn ? `<g>
     <path d="M${(G.w / 2).toFixed(1)},2 V${(G.baseY - 6).toFixed(1)}" stroke="#cfe0ef" stroke-width="5" stroke-linecap="round" opacity=".95"/>
@@ -3800,7 +3919,8 @@ function react(v) {
     if (v.fired[tag]) return;
     delete v.warn[tag];
     const ta = amount(v, r.a), tb = amount(v, r.b);
-    const take = Math.min(ta, tb);
+    /* piece：金属片/金属粒被置换时只"变薄"，不会整块消失（视觉上保持金属体存在） */
+    const take = Math.min(r.piece ? ta * 0.55 : ta, tb);
     if (take < 0.05) return;
     if (!r.keep) {
       if (v.solids[r.a] !== undefined) v.solids[r.a] = Math.max(0, v.solids[r.a] - take);
@@ -4077,7 +4197,7 @@ function liquidStyleRaw(v) {
   if (has(v, 'fe') && has(v, 'hcl')) return { fill: '#a8d6bc', alpha: .55, note: '浅绿色溶液（FeCl₂）' };
   /* 过滤得到的滤液：不溶物都留在滤纸上，液体清澈 */
   if (v.filtered) return { fill: '#eaf7ff', alpha: .32, note: '无色澄清的滤液（不溶物留在滤纸上）' };
-  return { fill: '#d5ebfa', alpha: .44, note: '无色溶液' };
+  return { fill: '#cfeafc', alpha: .5, note: '无色溶液' };
 }
 
 /* 浓度包装：只影响外观深浅与描述，不改变反应判定 */
@@ -10162,7 +10282,63 @@ const EXPS = {
         { t:'在其中一支中加入少量食盐并振荡溶解', c:()=>anyV(v=>v.na==='食盐水' && (v.solutes.nacl||0) > 0.3) },
         { t:'静置相同时间，比较两枚铁钉的锈蚀程度', c:()=>anyV(v=>v.na==='水' && (v.rusted||0) > 0.05) },
         { t:'结论：食盐水加快了铁的生锈（加食盐的一组锈得更多）', c:()=>anyV(v=>v.na==='食盐水' && (v.rusted||0) > 0.24) }
-      ]},    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
+      ]},    { name:'金属活动性顺序：铁、铜、银的置换验证', tag:'九年级上 · 金属与金属材料',
+      desc:'三支试管：①铁钉放进硫酸铜溶液——铁钉表面析出红色的铜；②铜片放进硝酸银溶液——铜片表面析出银白色的银；③铜片放进稀盐酸——表面没有任何气泡。三组现象合起来说明活动性 Fe > Cu > Ag，而铜排在氢的后面，所以置换不出酸里的氢。',
+      build(){
+        const a = addItem('tube'); a.x = 140; a.y = 468 - VESSELS.tube.baseY; a.na = '铁+硫酸铜';
+        addReagent(a, 'cuso4'); addReagent(a, 'fe', 1);
+        const b = addItem('tube'); b.x = 290; b.y = 468 - VESSELS.tube.baseY; b.na = '铜+硝酸银';
+        addReagent(b, 'agno3'); addReagent(b, 'cu', 1);
+        const c = addItem('tube'); c.x = 440; c.y = 468 - VESSELS.tube.baseY; c.na = '铜+稀盐酸';
+        addReagent(c, 'hcl'); addReagent(c, 'cu', 1);
+        renderChem();
+        setStatus('左：铁钉浸在硫酸铜里；中：铜片浸在硝酸银里；右：铜片浸在稀盐酸里');
+      },
+      warns:[
+        { m:'置换反应的规律是<b>活泼金属置换不活泼金属</b>，反过来（铜换铁）不行', w:()=>false },
+        { m:'判断活动性靠<b>三组现象的组合</b>：一组只能比出一对金属的强弱', w:()=>false }
+      ],
+      steps:[
+        { t:'三支试管分别加入硫酸铜溶液、硝酸银溶液、稀盐酸',
+          c:()=>anyV(v=>v.na==='铁+硫酸铜' && (v.vol||0) > 0.3) && anyV(v=>v.na==='铜+硝酸银' && (v.vol||0) > 0.3) },
+        { t:'铁钉放进硫酸铜、铜片放进硝酸银、铜片放进稀盐酸',
+          c:()=>anyV(v=>v.na==='铁+硫酸铜' && everHad(v, 'fe')) && anyV(v=>v.na==='铜+硝酸银' && everHad(v, 'cu')) && anyV(v=>v.na==='铜+稀盐酸' && everHad(v, 'cu')) },
+        { t:'铁钉表面析出红色的铜，蓝色溶液变浅绿 —— 铁比铜活泼',
+          c:()=>anyV(v=>v.na==='铁+硫酸铜' && (v.precip.cu||0) > 0.02) },
+        { t:'铜片表面析出银白色的银，溶液变蓝 —— 铜比银活泼',
+          c:()=>anyV(v=>v.na==='铜+硝酸银' && (v.solids.ag||0) > 0.05) },
+        { t:'铜片在稀盐酸里没有气泡 —— 铜排在氢后；结论 Fe > Cu > Ag',
+          c:()=>anyV(v=>v.na==='铜+稀盐酸' && (v.solids.cu||0) > 0 && (v.vol||0) > 0.3 && !v.gas) }
+      ]},
+    { name:'锌、铁、铜与硫酸铜溶液：活动性强弱对比', tag:'九年级上 · 金属与金属材料',
+      desc:'三支试管都装等量的硫酸铜溶液，分别放入锌粒、铁钉、铜片。锌粒表面很快析出红色的铜、溶液迅速变浅；铁钉稍慢一些也析出铜；铜片放进自己的盐溶液里毫无变化。同一条件下对比，活动性 Zn > Fe > Cu，也说明"同种金属不能把自己置换出来"。',
+      build(){
+        const a = addItem('tube'); a.x = 140; a.y = 468 - VESSELS.tube.baseY; a.na = '锌';
+        addReagent(a, 'cuso4'); addReagent(a, 'zn', 1);
+        const b = addItem('tube'); b.x = 290; b.y = 468 - VESSELS.tube.baseY; b.na = '铁';
+        addReagent(b, 'cuso4'); addReagent(b, 'fe', 1);
+        const c = addItem('tube'); c.x = 440; c.y = 468 - VESSELS.tube.baseY; c.na = '铜';
+        addReagent(c, 'cuso4'); addReagent(c, 'cu', 1);
+        renderChem();
+        setStatus('三支试管都装硫酸铜溶液，分别放入锌粒、铁钉、铜片，比一比谁先析出铜');
+      },
+      warns:[
+        { m:'三支试管的<b>硫酸铜溶液要一样多、一样浓</b>，只有金属不同，比较才公平', w:()=>false },
+        { m:'铜放进硫酸铜溶液里不会有现象——<b>同种金属不发生置换</b>', w:()=>false }
+      ],
+      steps:[
+        { t:'三支试管各加入等量硫酸铜溶液',
+          c:()=>['锌','铁','铜'].every(k => anyV(v=>v.na===k && (v.vol||0) > 0.3)) },
+        { t:'分别放入锌粒、铁钉、铜片',
+          c:()=>anyV(v=>v.na==='锌' && everHad(v, 'zn')) && anyV(v=>v.na==='铁' && everHad(v, 'fe')) && anyV(v=>v.na==='铜' && everHad(v, 'cu')) },
+        { t:'锌粒表面迅速析出红色的铜（最活泼）',
+          c:()=>anyV(v=>v.na==='锌' && (v.precip.cu||0) > 0.02) },
+        { t:'铁钉表面也析出红色的铜（比锌慢）',
+          c:()=>anyV(v=>v.na==='铁' && (v.precip.cu||0) > 0.02) },
+        { t:'铜片没有变化；结论 Zn > Fe > Cu',
+          c:()=>anyV(v=>v.na==='铜' && (v.solids.cu||0) > 0 && !(v.precip.cu||0)) }
+      ]},
+    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
       desc:'锥形瓶里装着硫酸铜溶液，铁钉浸在里面，反应正在进行：铁不断溶解、红色的铜不断析出。反应过程中称一次，等反应结束后再称一次——两次示数完全相同，说明化学反应前后物质的总质量不变。',
       build(){
         const bl = addItem('balance');
@@ -14987,7 +15163,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-090700',
+  version: 'v20261227-091957',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

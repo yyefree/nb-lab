@@ -60,6 +60,8 @@ const SP = {
   mgo:      { n: '氧化镁',       f: 'MgO',      c: '#f6f8fa', s: 1, hidden: 1, g: '固体' },
   p2o5:     { n: '五氧化二磷（白烟）', f: 'P₂O₅', c: '#f4f7fa', s: 1, hidden: 1, g: '固体' },
   fe3o4:    { n: '四氧化三铁',   f: 'Fe₃O₄',    c: '#2b2f36', s: 1, hidden: 1, g: '固体' },
+  /* 置换出来的银：银白色金属光泽，附在铜片表面 */
+  ag:       { n: '银',           f: 'Ag',       c: '#e3e8ee', s: 1, hidden: 1, g: '固体' },
   // 气体药品
   o2:       { n: '氧气',         f: 'O₂',       c: null, gas: 1, g: '气体' },
   co2:      { n: '二氧化碳',     f: 'CO₂',      c: null, gas: 1, g: '气体' },
@@ -93,7 +95,10 @@ const RULES = [
   { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
   { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },
   { a: 'agno3', b: 'hcl',    pre: 'agcl', eq: 'AgNO₃ + HCl → AgCl↓ + HNO₃', tx: '产生白色沉淀，加稀硝酸后沉淀不溶解' },
-  { a: 'fe',    b: 'cuso4',  pre: 'cu', solid: 1, eq: 'Fe + CuSO₄ → FeSO₄ + Cu', tx: '铁钉表面覆盖一层红色的铜，蓝色溶液逐渐变浅绿色' },
+  { a: 'fe',    b: 'cuso4',  pre: 'cu', solid: 1, piece: 1, eq: 'Fe + CuSO₄ → FeSO₄ + Cu', tx: '铁钉表面覆盖一层红色的铜，蓝色溶液逐渐变浅绿色' },
+  /* —— 金属活动性顺序：活泼金属把不活泼金属从它的盐溶液里置换出来 —— */
+  { a: 'zn',    b: 'cuso4',  pre: 'cu', solid: 1, piece: 1, eq: 'Zn + CuSO₄ → ZnSO₄ + Cu', tx: '锌片表面很快析出红色的铜，蓝色逐渐变浅（锌比铁更活泼，反应更剧烈）' },
+  { a: 'cu',    b: 'agno3',  solidOut: 'ag', eq: 'Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag', tx: '铜片表面析出<b>银白色</b>的银，溶液逐渐变成蓝色（铜比银活泼）' },
   { a: 'co2',   b: 'caoh2',  pre: 'caco3p', gasUse: 1, eq: 'CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O', tx: '澄清石灰水变浑浊，出现白色沉淀' },
   { a: 'co2',   b: 'naoh',   gasUse: 1, eq: 'CO₂ + 2NaOH → Na₂CO₃ + H₂O', tx: '通入的气体被溶液吸收，无明显现象' },
   /* —— 条件反应：need:'heat' 要酒精灯加热，need:'ignite' 要加热到引燃 —— */
@@ -122,3 +127,4 @@ const RULES = [
 
 
 export { PROD, RULES, SP };
+

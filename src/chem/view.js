@@ -69,6 +69,12 @@ const GLASS_DEFS = `
     <stop offset=".28" stop-color="#ffffff" stop-opacity="0"/>
     <stop offset="1" stop-color="#0b2b45" stop-opacity=".16"/>
   </linearGradient>
+  <!-- 液体底部的加深层：让浅色溶液也能看出体积，不再"看不见" -->
+  <linearGradient id="gLiqBot" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+    <stop offset=".55" stop-color="#7fb6d8" stop-opacity=".14"/>
+    <stop offset="1" stop-color="#245a7d" stop-opacity=".42"/>
+  </linearGradient>
 </defs>`;
 
 function solidIcon(kind, G, i) {
@@ -85,6 +91,110 @@ function solidIcon(kind, G, i) {
     case 'nacl': return `<g fill="#ffffff" stroke="#8fa6bd" stroke-width="1">${[[-7, 0], [0, -2], [7, 0], [3, 3], [-3, 3]].map(p => `<rect x="${x + p[0] - 2.8}" y="${y + p[1] - 2.8}" width="5.6" height="5.6" rx=".9"/>`).join('')}</g>`;
     default: return `<g fill="#e9eff6" stroke="#c3cedb" stroke-width=".7">${[[-6, 0], [0, -2], [6, 0], [3, 3], [-3, 3]].map(p => `<circle cx="${x + p[0]}" cy="${y + p[1]}" r="2.4"/>`).join('')}</g>`;
   }
+}
+
+/* ============ 容器内物料：沉积层与物件（v5.65 精细绘制） ============ */
+/* 一个扁圆丘的路径：药品堆在容器底部，量越多越高、越宽 */
+function moundPath(cx, y, hw, h) {
+  const w = hw;
+  return `M${(cx - w).toFixed(1)},${y.toFixed(1)}
+    C${(cx - w * .74).toFixed(1)},${(y - h * .62).toFixed(1)} ${(cx - w * .38).toFixed(1)},${(y - h).toFixed(1)} ${cx.toFixed(1)},${(y - h).toFixed(1)}
+    C${(cx + w * .38).toFixed(1)},${(y - h).toFixed(1)} ${(cx + w * .74).toFixed(1)},${(y - h * .62).toFixed(1)} ${(cx + w).toFixed(1)},${y.toFixed(1)} Z`;
+}
+/* 丘上的颗粒：固定伪随机，保证每次渲染位置一致（不影响判定，只是外观） */
+function grainDots(cx, y, hw, h, col, n, r0) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const u = ((i * 37 + 11) % 100) / 100;
+    const v = ((i * 61 + 7) % 100) / 100;
+    const px = cx + (u - .5) * hw * 1.72;
+    const k = 1 - Math.abs(px - cx) / Math.max(1, hw);
+    const py = y - 0.5 - h * Math.max(.12, k) * (0.35 + v * 0.6);
+    const r = (r0 || 0.95) + ((i * 13) % 3) * 0.38;
+    s += `<circle cx="${px.toFixed(1)}" cy="${Math.min(y - 0.4, py).toFixed(1)}" r="${r.toFixed(1)}" fill="${col}"/>`;
+  }
+  return s;
+}
+/* 铁钉：钉子有钉帽、钉身、钉尖；frac 是已经锈蚀的比例，锈斑按比例爬满钉身 */
+function nailSVG(cx, baseY, mass, frac, coat) {
+  const h = clamp(22 + mass * 2.6, 22, 34);
+  let g = `<g transform="translate(${cx.toFixed(1)},${baseY.toFixed(1)}) rotate(-6)">
+    <path d="M-2.1,${(4 - h).toFixed(1)} V-4.5 L0,0 L2.1,-4.5 V${(4 - h).toFixed(1)} Z" fill="url(#gMetal)" stroke="#5b6672" stroke-width=".7" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="${(4 - h).toFixed(1)}" rx="4.3" ry="1.8" fill="#e3eaf1" stroke="#5b6672" stroke-width=".7"/>
+    <rect x="-1.7" y="${(4 - h).toFixed(1)}" width="1" height="${(h - 9).toFixed(1)}" fill="#ffffff" opacity=".5"/>`;
+  if (frac > 0.02) {
+    const n = clamp(Math.round(frac * 7), 1, 7);
+    for (let i = 0; i < n; i++) {
+      const yy = -(5 + (h - 11) * (((i * 41 + 13) % 100) / 100));
+      const side = (i % 2 ? 0.85 : -0.9) * (0.7 + ((i * 29) % 10) / 20);
+      g += `<ellipse cx="${side.toFixed(1)}" cy="${yy.toFixed(1)}" rx="${(1.05 + (i % 3) * .32).toFixed(1)}"
+        ry="${(0.85 + (i % 2) * .38).toFixed(1)}" fill="#a4532a" opacity=".92"/>`;
+    }
+    /* 锈蚀到一半以上：钉帽也发红 */
+    if (frac > 0.4) g += `<ellipse cx="0" cy="${(4 - h).toFixed(1)}" rx="3.6" ry="1.4" fill="#a4532a" opacity=".8"/>`;
+  }
+  /* 置换出来的铜覆盖在钉身上（Fe + CuSO₄ → Cu） */
+  if (coat) {
+    for (let i = 0; i < 5; i++) {
+      const yy = -(6 + (h - 13) * (((i * 53 + 17) % 100) / 100));
+      const side = (i % 2 ? 0.8 : -0.85) * (0.75 + ((i * 19) % 10) / 22);
+      g += `<ellipse cx="${side.toFixed(1)}" cy="${yy.toFixed(1)}" rx="${(1.2 + (i % 3) * .3).toFixed(1)}"
+        ry="${(1 + (i % 2) * .35).toFixed(1)}" fill="${coat}" opacity=".88"/>`;
+    }
+  }
+  return g + '</g>';
+}
+/* 铁锈粉末：红褐色细屑堆在钉下，并溅几粒在器壁上 */
+function rustDust(cx, y, hw, m, wallX) {
+  const h = clamp(1.2 + m * 2.2, 1.2, 7);
+  let s = `<path d="${moundPath(cx, y, hw * .92, h)}" fill="#a4532a" opacity=".78"/>`;
+  s += grainDots(cx, y, hw * .92, h, '#8a3f21', 6, 0.7);
+  if (wallX !== undefined) {
+    s += `<circle cx="${(wallX + 1.2).toFixed(1)}" cy="${(y - h - 5).toFixed(1)}" r="1" fill="#a4532a" opacity=".7"/>
+      <circle cx="${(wallX + 1.9).toFixed(1)}" cy="${(y - h - 11).toFixed(1)}" r=".8" fill="#a4532a" opacity=".55"/>`;
+  }
+  return s;
+}
+/* 容器底部所有物料：沉淀丘 + 固体（铁钉 / 粒堆） */
+function depositSVG(v, G, lg) {
+  const pk = Object.keys(v.precip || {}).filter(k => v.precip[k] > 0.12);
+  const sk = Object.keys(v.solids || {}).filter(k => v.solids[k] > 0.02);
+  if (!pk.length && !sk.length) return '';
+  const f = liquidGeom(v.kind, G.baseY - 6);
+  const cx = (f.x1 + f.x2) / 2;
+  const hw = Math.max(5, (f.x2 - f.x1) / 2 - 1.5);
+  const y = G.baseY - 5;
+  let out = '';
+  /* 沉淀：贴底一层，越厚越高的颜色丘 */
+  pk.forEach((k, i) => {
+    const m = v.precip[k];
+    const col = (PROD[k] && PROD[k].c) || '#dfe7ef';
+    const h = clamp(1.7 + m * 1.4, 1.7, 9 - i * 1.2);
+    out += `<path d="${moundPath(cx, y - i * 0.9, hw, h)}" fill="${col}" opacity=".93"/>`;
+    out += grainDots(cx, y - i * 0.9, hw, h, col, 8, 0.85);
+  });
+  /* 铁钉 / 铁锈 */
+  const feM = v.solids.fe || 0, rustM = v.solids.fe2o3 || 0;
+  if (feM > 0.02 || rustM > 0.02) {
+    const frac = rustM / Math.max(0.001, feM + rustM);
+    if (feM > 0.02) out += nailSVG(cx, y - (pk.length ? 1.2 : 0), feM, frac, (v.precip.cu || 0) > 0.03 ? '#c8773f' : null);
+    if (rustM > 0.05) out += rustDust(cx, y + 0.4, hw, rustM, f.x1);
+  }
+  /* 其余固体：按质量堆成粒丘（颜色取药剂本色） */
+  const rest = sk.filter(k => k !== 'fe' && k !== 'fe2o3');
+  const total = rest.reduce((a, k) => a + v.solids[k], 0);
+  if (total > 0.02) {
+    const h = clamp(1.8 + Math.sqrt(total) * 2.6, 1.8, 11);
+    rest.forEach((k, i) => {
+      const col = (SP[k] && SP[k].c) || '#e9eff6';
+      const w = hw * (rest.length > 1 ? 0.72 : 1);
+      const ccx = rest.length > 1 ? cx + (i - (rest.length - 1) / 2) * hw * 0.62 : cx;
+      out += `<path d="${moundPath(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8))}"
+        fill="${col}" stroke="#b9c6d4" stroke-width=".5" opacity=".95"/>`;
+      out += grainDots(ccx, y - i * 0.6, w, Math.max(1.2, h - i * 0.8), col, clamp(Math.round(v.solids[k] * 4), 3, 12), 0.8);
+    });
+  }
+  return out;
 }
 
 /* 量筒读数：视线决定读到的数值——平视准、仰视偏小、俯视偏大（一格 2 mL，取 ±2.5 mL） */
@@ -307,14 +417,18 @@ function vesselSVG(v) {
       return `<circle cx="${39 + p[0]}" cy="${42 + p[1]}" r="2.6" fill="${col}" stroke="#a89373" stroke-width=".5"/>`;
     }).join('')}</g>` : ''}
   </g>` : ''}
-  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : v.kind === 'uwater' ? uwatSVG(v, G) : (lg ? `
+  ${v.kind === 'fsep' ? fsepLiquidSVG(v, G) : v.kind === 'cflask' ? cflaskLiquidSVG(v, G) : v.kind === 'uwater' ? uwatSVG(v, G) : `
+    ${lg ? `
     <path class="liq" data-fill="${st.note || ''}" d="${lg.d}" fill="${st.fill}" opacity="${st.alpha}"/>
-    <path d="${lg.d}" fill="url(#gLiqShade)"/>
-    <line x1="${(lg.x1 + 2).toFixed(1)}" y1="${topY.toFixed(1)}" x2="${(lg.x2 - 2).toFixed(1)}" y2="${topY.toFixed(1)}"
-      stroke="#ffffff" stroke-width="2" opacity=".55"/>
-    ${preKeys.map(k => `<ellipse cx="${G.w / 2}" cy="${G.baseY - 6}" rx="${Math.max(6, (lg.x2 - lg.x1) / 2 - 4).toFixed(1)}" ry="5" fill="${PROD[k].c}" opacity=".95"/>`).join('')}
-    ${solidKeys.map((k, i) => solidIcon(k, G, i)).join('')}
-  ` : solidKeys.map((k, i) => solidIcon(k, G, i)).join(''))}
+    <path d="${lg.d}" fill="url(#gLiqBot)" opacity=".85"/>
+    <path d="${lg.d}" fill="url(#gLiqShade)" opacity=".7"/>
+    <path d="M${(lg.x1 + 1).toFixed(1)},${topY.toFixed(1)} Q${(G.w / 2).toFixed(1)},${(topY + 1.9).toFixed(1)} ${(lg.x2 - 1).toFixed(1)},${topY.toFixed(1)}"
+      fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".8" stroke-linecap="round"/>
+    <rect x="${(lg.x1 + 1.4).toFixed(1)}" y="${(topY + 2).toFixed(1)}" width="1.5"
+      height="${Math.max(0, G.baseY - topY - 8).toFixed(1)}" rx=".75" fill="#ffffff" opacity=".32"/>
+    ` : ''}
+    ${depositSVG(v, G, lg)}
+  `}
   <g class="bubs" style="display:${boily ? 'block' : 'none'}">${bubbles}</g>
   ${hoseIn ? `<g>
     <path d="M${(G.w / 2).toFixed(1)},2 V${(G.baseY - 6).toFixed(1)}" stroke="#cfe0ef" stroke-width="5" stroke-linecap="round" opacity=".95"/>
