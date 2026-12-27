@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "NB 虚拟实验室" },
+    { "name": "EntryAbility_desc", "value": "初中化学与初中物理电学虚拟实验室" },
+    { "name": "EntryAbility_label", "value": "NB虚拟实验室" }
+  ]
+}

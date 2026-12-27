@@ -79,6 +79,19 @@ $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') 
 Array.prototype.forEach.call($('#kb-tabs').children, b =>
   b.addEventListener('click', () => kbShow(b.dataset.tab)));
 
+/* 安卓外壳里才有的更新入口（window.NBAndroid 由 MainActivity 注入） */
+(function bindUpdateEntry() {
+  const bridge = window.NBAndroid;
+  const btn = $('#kb-upd');
+  if (!btn) return;
+  if (!bridge || typeof bridge.checkUpdate !== 'function') return;
+  let tag = '';
+  try { tag = bridge.version ? ' · ' + bridge.version() : ''; } catch (e) { tag = ''; }
+  btn.textContent = '检查更新' + tag;
+  btn.style.display = '';
+  btn.addEventListener('click', () => bridge.checkUpdate());
+})();
+
 /* ---------------- 装配与首屏 ---------------- */
 buildChemUI();
 bindChemStage();
@@ -137,7 +150,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-074959',
+  version: 'v20261227-084432',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

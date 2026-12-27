@@ -922,7 +922,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-074959</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-084432</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1141,7 +1141,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   </div>
 </div><div class="modal" id="kb-modal">
   <div class="modal-box">
-    <div class="modal-head"><h3>实验资料</h3><button class="x" id="kb-close">✕</button></div>
+    <div class="modal-head"><h3>实验资料</h3><button id="kb-upd" style="display:none;margin-left:auto;margin-right:12px;font-size:12px;padding:4px 10px;border-radius:8px;background:#16202c;color:#8fb0d0;border:1px solid #2b3a4d;cursor:pointer">检查更新</button><button class="x" id="kb-close">✕</button></div>
     <div class="modal-tabs" id="kb-tabs">
       <button class="on" data-tab="ar">相对原子质量</button>
       <button data-tab="sol">溶解性表</button>
@@ -14635,6 +14635,19 @@ $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') 
 Array.prototype.forEach.call($('#kb-tabs').children, b =>
   b.addEventListener('click', () => kbShow(b.dataset.tab)));
 
+/* 安卓外壳里才有的更新入口（window.NBAndroid 由 MainActivity 注入） */
+(function bindUpdateEntry() {
+  const bridge = window.NBAndroid;
+  const btn = $('#kb-upd');
+  if (!btn) return;
+  if (!bridge || typeof bridge.checkUpdate !== 'function') return;
+  let tag = '';
+  try { tag = bridge.version ? ' · ' + bridge.version() : ''; } catch (e) { tag = ''; }
+  btn.textContent = '检查更新' + tag;
+  btn.style.display = '';
+  btn.addEventListener('click', () => bridge.checkUpdate());
+})();
+
 /* ---------------- 装配与首屏 ---------------- */
 buildChemUI();
 bindChemStage();
@@ -14693,7 +14706,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-074959',
+  version: 'v20261227-084432',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

@@ -7,3 +7,10 @@ _chk*.js
 *.log
 .DS_Store
 Thumbs.db
+# 原生打包产物与签名材料
+app/android/out/
+app/android/assets/
+app/android/nb-debug.keystore
+release/
+.build/
+.push/
