@@ -1,6 +1,6 @@
 /* mkshot_v523 — 截图：①五题型混合卷判分后 ②班级页统计图与 Excel 多表入口 */
 import fs from 'fs';
-const base = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const base = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const paper = `
 <script>

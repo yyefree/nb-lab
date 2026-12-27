@@ -2,7 +2,7 @@
    注意：headless 的 --screenshot 在首帧即抓图，定时器里改的 DOM 抓不到，所以这里全部同步执行。 */
 import fs from 'fs';
 const mode = process.argv[2] || 'res';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

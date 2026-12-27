@@ -1,7 +1,7 @@
 /* mkprobe26 — v4.9 电池内阻：路端电压跌落、U–I 拟合求 E 与 r、模板 9 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe26.html';
 let html = fs.readFileSync(src, 'utf8');
 

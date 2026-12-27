@@ -1,6 +1,6 @@
 /* mkprobe35 — v5.5 电表内阻参数化 + 内外接法误差：数值 + 模板15 逐格计分时间线 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const script = `
 <script>
 setTimeout(async () => {

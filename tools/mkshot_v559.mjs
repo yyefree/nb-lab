@@ -1,6 +1,6 @@
 /* mkshot_v559 — 截图：电解氯化铜溶液（阴极析铜、阳极冒黄绿色氯气、蓝色变浅） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

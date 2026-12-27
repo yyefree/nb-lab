@@ -1,6 +1,6 @@
 /* mkshot_v555 — 截图：分液漏斗两层液体（四氯化碳紫红在下、褪色碘水在上）+ 属性卡分层信息 */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

@@ -1,7 +1,7 @@
 /* mkprobe28 — v5.1 多用电表三挡：直流电压挡（并联、20kΩ/V）、直流电流挡（串联）、接法误接检测、模板 11 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe28.html';
 let html = fs.readFileSync(src, 'utf8');
 

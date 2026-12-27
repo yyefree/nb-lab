@@ -1,7 +1,7 @@
 /* mkprobe22 — v4.5 速率定量分析（半衰期 / ln v₀–ln c₀ 回归 / 级数）+ 物理画布手势 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe22.html';
 let html = fs.readFileSync(src, 'utf8');
 

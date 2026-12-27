@@ -1,7 +1,7 @@
 /* mkshot21 — v4.4 截图页：催化剂产气 / 曲线面板含 CSV 与初速率 */
 import fs from 'fs';
 
-const base = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const base = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 function make(name, wait, body) {
   const html = base.replace('</body>', `<script>

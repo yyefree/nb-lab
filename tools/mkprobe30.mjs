@@ -1,6 +1,6 @@
 /* mkprobe30 — 诊断：通断挡测烧断灯泡时指针坐标与 pos 是否一致 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const script = `
 <script>
 setTimeout(async () => {

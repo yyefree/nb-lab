@@ -1,7 +1,7 @@
 /* mkprobe23 — v4.6 阿伦尼乌斯：温度组 → 活化能回归实测 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe23.html';
 let html = fs.readFileSync(src, 'utf8');
 

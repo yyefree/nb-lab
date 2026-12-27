@@ -1,6 +1,6 @@
 /* mkprobe48 — v5.11：文件控制台（精品资源/我的实验/回收站/筛选/搜索/保存还原） */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

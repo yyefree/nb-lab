@@ -1,7 +1,7 @@
 /* mkshot25a — v4.8 焦耳定律：两电阻通电 12 s，发热量 1:4、温升可见 */
 import fs from 'fs';
 
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

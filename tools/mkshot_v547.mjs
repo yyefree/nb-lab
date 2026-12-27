@@ -1,6 +1,6 @@
 /* mkshot_v547 — 截图：玻璃棒搅拌（饱和食盐溶液）与石灰水变浑浊 */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const mk = (file, mode) => {
   const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>

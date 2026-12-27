@@ -14,7 +14,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 /**
- * NB 虚拟实验室 —— 单 Activity + WebView 外壳。
+ * 物化实验室 —— 单 Activity + WebView 外壳。
  * 页面本体打包在 assets/www/index.html（由 dist 单文件复制而来），完全离线运行。
  * 启动时做一次静默自动更新检查（Updater）。
  */

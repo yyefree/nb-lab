@@ -1,7 +1,7 @@
 /* mkprobe21 — v4.4 催化剂/接触面 + 初速率 + CSV 实测 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe21.html';
 let html = fs.readFileSync(src, 'utf8');
 

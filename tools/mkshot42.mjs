@@ -1,7 +1,7 @@
 /* mkshot42 — 控件工具栏验收截图：面板 + 固定徽标 + 弹簧 + 推力箭头 + 自由绘制 */
 import fs from 'fs';
 const mode = process.argv[2] || 'ctl';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

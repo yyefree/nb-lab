@@ -1,4 +1,4 @@
-# NB 虚拟实验室 · HarmonyOS 工程
+# 物化实验室 · HarmonyOS 工程
 
 Stage 模型 + ArkWeb，网页本体放在 `entry/src/main/resources/rawfile/nblab.html`。
 

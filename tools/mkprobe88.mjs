@@ -1,6 +1,6 @@
 /* mkprobe88.mjs — v5.47 探针：玻璃棒搅拌 / 饱和溶液 / 石灰水变浑浊与过量消失 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

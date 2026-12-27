@@ -1,6 +1,6 @@
 /* mkprobe103.mjs — v5.62 探针：红磷/白磷药品 + 空气 O₂ 含量 + 燃烧条件两模板 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

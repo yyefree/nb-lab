@@ -1,4 +1,4 @@
-/* 打包为单文件：node tools/build.mjs  →  dist/NB虚拟实验室.html（可直接双击打开） */
+/* 打包为单文件：node tools/build.mjs  →  dist/物化实验室.html（可直接双击打开） */
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -56,7 +56,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>NB 虚拟实验室 · 化学 / 物理电学</title>
+<title>物化实验室 · 化学 / 物理电学</title>
 <style>
 ${css}
 </style>
@@ -70,7 +70,7 @@ ${js}
 `;
 
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-const out = path.join(root, 'dist', 'NB虚拟实验室.html');
+const out = path.join(root, 'dist', '物化实验室.html');
 fs.writeFileSync(out, html);
-console.log(`已打包 ${order.length} 个模块 → dist/NB虚拟实验室.html（${(Buffer.byteLength(html) / 1024).toFixed(1)} KB）`);
+console.log(`已打包 ${order.length} 个模块 → dist/物化实验室.html（${(Buffer.byteLength(html) / 1024).toFixed(1)} KB）`);
 console.log('模块顺序：' + order.map(o => o.file).join(' → '));

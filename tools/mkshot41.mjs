@@ -1,7 +1,7 @@
 /* mkshot41 — 器材分组验收截图：group（组框+属性卡）/ dup（复制本组两套并列） */
 import fs from 'fs';
 const mode = process.argv[2] || 'group';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

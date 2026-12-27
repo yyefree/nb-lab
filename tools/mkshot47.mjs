@@ -1,7 +1,7 @@
 /* mkshot47 — 多级组嵌套 / 题库扩容 截图页 */
 import fs from 'fs';
 const mode = process.argv[2] || 'nest';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const nest = `
 <script>
 setTimeout(async () => {

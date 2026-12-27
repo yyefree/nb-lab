@@ -97,6 +97,6 @@ setTimeout(async () => {
 }, 900);
 </script>
 `;
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 fs.writeFileSync('probe72.html', html.replace('</body>', inject + '</body>'));
 console.log('probe72.html 已生成');

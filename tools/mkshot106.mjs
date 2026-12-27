@@ -1,6 +1,6 @@
 /* mkshot106.mjs — 截图：托盘天平 + 质量守恒模板（铁钉/硫酸铜），已称两次 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

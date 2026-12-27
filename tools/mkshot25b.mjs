@@ -1,7 +1,7 @@
 /* mkshot25b — v4.8 测量小灯泡额定功率：滑片调到 2.5 V，数据表带 P 列 */
 import fs from 'fs';
 
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

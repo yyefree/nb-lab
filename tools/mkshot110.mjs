@@ -1,6 +1,6 @@
 /* mkshot110.mjs — 截图：金属活动性顺序（铁/铜/银）+ 新物料绘制 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

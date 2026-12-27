@@ -1,6 +1,6 @@
 /* mkprobe111.mjs — v5.66 探针：化学方程式配平练习（题库/原子守恒/最简整数比/面板） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

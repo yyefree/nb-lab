@@ -1,6 +1,6 @@
 /* mkprobe41 — v5.9：器材旋转/缩放 + 导线四向走向 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

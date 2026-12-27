@@ -1,6 +1,6 @@
 /* mkshot_v554 — 截图：蒸馏装置（沸石 + 石棉网 + 温度计 + 冷凝管），属性卡显示温度计读数 */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

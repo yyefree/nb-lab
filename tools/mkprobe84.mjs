@@ -1,6 +1,6 @@
 /* mkprobe84.mjs — v5.44 探针：燃烧匙 + 空气中燃烧 + 两个新模板 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

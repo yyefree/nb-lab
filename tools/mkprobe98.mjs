@@ -1,6 +1,6 @@
 /* mkprobe98.mjs — v5.57 探针：容量瓶（定容/超刻度/摇匀/浓度）+ 移液管（润洗/吸取/转移）+ 两模板 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

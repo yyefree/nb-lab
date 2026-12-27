@@ -1,5 +1,5 @@
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html','utf8');
+let html = fs.readFileSync('dist/物化实验室.html','utf8');
 const s = `
 <script>
 window.__errs=[];

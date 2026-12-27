@@ -2,7 +2,7 @@
 import fs from 'fs';
 
 const mode = process.argv[2] || 'beep';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const common = `
   A.expStart('phy', 11);

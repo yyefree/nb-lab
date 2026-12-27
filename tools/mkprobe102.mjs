@@ -1,6 +1,6 @@
 /* mkprobe102.mjs — v5.61 探针：电解水（U 形管两腿集气 2:1）+ 气体检验 + 两模板 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

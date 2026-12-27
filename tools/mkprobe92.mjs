@@ -1,6 +1,6 @@
 /* mkprobe92.mjs — v5.51 探针：胶头滴管（吸取 / 逐滴滴加 / 碳酸钠+稀盐酸气泡） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

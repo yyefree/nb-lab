@@ -1,6 +1,6 @@
 /* mkshot_v558 — 截图：离子的检验（左试管 AgCl 白色沉淀不溶于硝酸，右试管碳酸银溶解冒气） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

@@ -70,7 +70,7 @@ setTimeout(async () => {
   document.getElementById('T').textContent = JSON.stringify(out);
 }, 500);
 </script>`;
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 html = html.replace('</body>', inject + '</body>');
 fs.writeFileSync('probe59.html', html);
 console.log('probe59.html 已生成');

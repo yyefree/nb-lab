@@ -1,6 +1,6 @@
 /* mkshot_v561 — 截图：电解水（U 形管两腿集气，H₂:O₂ = 2:1） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

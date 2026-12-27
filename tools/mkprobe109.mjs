@@ -1,6 +1,6 @@
 /* mkprobe109.mjs — v5.65 探针：金属活动性顺序两模板 + 容器内物料精细绘制 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

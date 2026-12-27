@@ -1,6 +1,6 @@
 /* mkshot_v550 — 截图：量筒刻度 + 视线读数（仰视偏小 / 平视正确） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

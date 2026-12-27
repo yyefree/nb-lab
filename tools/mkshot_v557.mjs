@@ -1,6 +1,6 @@
 /* mkshot_v557 — 截图：容量瓶定容到刻度线 + 移液管移取 25.00 mL */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

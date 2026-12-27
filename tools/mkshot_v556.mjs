@@ -1,6 +1,6 @@
 /* mkshot_v556 — 截图：酸碱中和滴定（滴定管 + 锥形瓶酚酞刚变浅红 + 读数） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

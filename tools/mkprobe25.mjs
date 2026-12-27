@@ -1,7 +1,7 @@
 /* mkprobe25 — v4.8 电功率 / 焦耳定律：功率、电能累积、Q=I²Rt 比例、温升、数据表 P 列 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe25.html';
 let html = fs.readFileSync(src, 'utf8');
 

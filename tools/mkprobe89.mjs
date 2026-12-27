@@ -1,6 +1,6 @@
 /* mkprobe89.mjs — v5.48 探针：漏斗 / 滤纸 / 过滤（滤渣留纸上，滤液清澈） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

@@ -1,6 +1,6 @@
 /* mkprobe114.mjs — 调试：木炭还原氧化铜 导管导气为何不到石灰水 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

@@ -14,7 +14,7 @@ setTimeout(async () => {
   await sleep(600);
 }, 500);
 </script>`;
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 html = html.replace('</body>', inject + '</body>');
 fs.writeFileSync('_shot60.html', html);
 console.log('_shot60.html 已生成');

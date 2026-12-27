@@ -1,7 +1,7 @@
 /* mkshot_v528b — 3D 视图里锁定走向的导线（暖黄虚线）
    node tools/mkshot_v528b.mjs */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <script>
 setTimeout(async () => {

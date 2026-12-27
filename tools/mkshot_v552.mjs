@@ -1,6 +1,6 @@
 /* mkshot_v552 — 截图：试管夹夹住试管中上部 + 酒精灯外焰加热 + 属性卡 */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

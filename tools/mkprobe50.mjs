@@ -1,6 +1,6 @@
 /* mkprobe50 — v5.13：测量工具（测距/测角/吸附/删除）+ 暂停-继续 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const early = `<script>window.__err = []; window.addEventListener('error', e => window.__err.push(String(e.message || e.error)));</script>`;
 const script = `

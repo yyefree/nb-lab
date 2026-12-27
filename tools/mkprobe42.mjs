@@ -1,6 +1,6 @@
 /* mkprobe42 — v5.10：画布内表格（插入/填数/增行增列/隐藏列名/撤销/随视图对齐） */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

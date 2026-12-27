@@ -1,6 +1,6 @@
 /* mkprobe37 — v5.7 表笔反接 + 保险丝熔断 + 灯丝电阻随温度变化：数值 + 模板17 逐格计分时间线 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const script = `
 <script>
 setTimeout(async () => {

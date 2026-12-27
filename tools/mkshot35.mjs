@@ -2,7 +2,7 @@
 import fs from 'fs';
 
 const mode = process.argv[2] || 'spdt';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const PHY = `document.querySelector('.tab[data-view="phy"]').click(); await sleep(400);`;
 

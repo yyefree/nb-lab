@@ -1,5 +1,5 @@
 import fs from 'fs';
-const base = fs.readFileSync('dist/NB虚拟实验室.html','utf8');
+const base = fs.readFileSync('dist/物化实验室.html','utf8');
 const html = base.replace('</body>', `<script>
 setTimeout(async () => {
   const NB = window.NB, A = NB.api, C = NB.state.C;

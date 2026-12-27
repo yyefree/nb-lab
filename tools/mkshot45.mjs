@@ -1,7 +1,7 @@
 /* mkshot45 — 导线自由布线（折点手柄 / 属性卡）截图页：node tools/mkshot45.mjs free|way */
 import fs from 'fs';
 const mode = process.argv[2] || 'free';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const body = `
 <script>
 setTimeout(() => {

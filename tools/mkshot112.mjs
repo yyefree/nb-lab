@@ -1,6 +1,6 @@
 /* mkshot112.mjs — 截图：化学方程式配平练习面板（已配平 + 反馈） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

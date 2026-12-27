@@ -1,7 +1,7 @@
 /* mkshot46 — 整组并入 / 班级成绩导出 截图页：node tools/mkshot46.mjs merge|export */
 import fs from 'fs';
 const mode = process.argv[2] || 'merge';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const body = `
 <script>
 setTimeout(() => {

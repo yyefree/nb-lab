@@ -1,7 +1,7 @@
 /* mkshot22 — v4.5 截图页：速率分析页签 / 画布手势放大 */
 import fs from 'fs';
 
-const base = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const base = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const shell = (body, wait) => base.replace('</body>', `<script>
 setTimeout(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));

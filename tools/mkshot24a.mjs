@@ -1,7 +1,7 @@
 /* mkshot24a — v4.7 对照图 A：22 ℃ 平衡（深红，K 大） */
 import fs from 'fs';
 
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

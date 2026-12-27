@@ -1,6 +1,6 @@
 /* mkprobe113.mjs — v5.67 探针：碳的化学性质（木炭还原氧化铜 / 二氧化碳与水·石蕊变红再变紫） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

@@ -1,7 +1,7 @@
 /* mkshot18 — v4.2 截图页：电动机 / 指针表盘 */
 import fs from 'fs';
 
-const src = 'dist/NB虚拟实验室.html';
+const src = 'dist/物化实验室.html';
 const base = fs.readFileSync(src, 'utf8');
 
 function make(name, body) {

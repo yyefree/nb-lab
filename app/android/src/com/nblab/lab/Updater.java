@@ -159,7 +159,7 @@ public final class Updater {
         if (Build.VERSION.SDK_INT >= 26 && !act.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(act)
                     .setTitle("需要允许安装应用")
-                    .setMessage("系统要求先允许「NB虚拟实验室」安装未知来源应用，授权后返回即可继续安装。")
+                    .setMessage("系统要求先允许「物化实验室」安装未知来源应用，授权后返回即可继续安装。")
                     .setPositiveButton("去设置", (d, w) -> {
                         try {
                             Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

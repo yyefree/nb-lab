@@ -1,6 +1,6 @@
 /* mkshot_v553 — 截图：蒸馏装置（蒸馏烧瓶 + 冷凝管 + 接收瓶），属性卡显示馏出量 */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

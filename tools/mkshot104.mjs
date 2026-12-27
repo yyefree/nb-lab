@@ -1,6 +1,6 @@
 /* mkshot104.mjs — 截图：模板「测定空气中氧气的含量」加载后 + 红磷点燃的白烟状态 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

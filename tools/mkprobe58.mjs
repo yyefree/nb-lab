@@ -1,6 +1,6 @@
 /* mkprobe58 — 多级组嵌套（套进/提出/整组操作覆盖子组/防环/复制/撤销/解散） + 题库扩容 120 题与多选判分 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const early = `<script>window.__err = []; window.addEventListener('error', e => window.__err.push(String(e.message || e.error)));</script>`;
 const script = `
 <script>

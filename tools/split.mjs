@@ -1,8 +1,8 @@
-/* 一次性迁移脚本：把单文件 NB虚拟实验室.html 切分为多文件 ES Module 工程 */
+/* 一次性迁移脚本：把单文件 物化实验室.html 切分为多文件 ES Module 工程 */
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SRC = '../NB虚拟实验室.html';
+const SRC = '../物化实验室.html';
 const OUT = '.';
 const src = fs.readFileSync(SRC, 'utf8').split(/\r?\n/);
 const seg = (a, b) => src.slice(a - 1, b).join('\n');

@@ -1,6 +1,6 @@
 /* mkprobe80.mjs — v5.40 化学条件反应的模板探针：新模板能启动、能加热出气、燃烧步骤可判定 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

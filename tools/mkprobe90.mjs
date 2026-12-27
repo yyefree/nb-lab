@@ -1,6 +1,6 @@
 /* mkprobe90.mjs — v5.49 探针：粗盐提纯全流程（溶解→过滤→蒸发结晶） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

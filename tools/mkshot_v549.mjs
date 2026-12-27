@@ -1,6 +1,6 @@
 /* mkshot_v549 — 截图：粗盐提纯全流程（过滤后的滤液倒入蒸发皿、酒精灯就位加热） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

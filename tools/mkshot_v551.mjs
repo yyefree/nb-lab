@@ -1,6 +1,6 @@
 /* mkshot_v551 — 截图：胶头滴管吸取后向试管逐滴滴加（管内液柱 + 属性卡） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

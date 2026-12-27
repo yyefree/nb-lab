@@ -1,6 +1,6 @@
 /* mkprobe81.mjs — v5.41 探针：燃烧按物质配色 + 带火星木条检验氧气 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

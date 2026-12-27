@@ -36,7 +36,7 @@ setTimeout(async () => {
 }, 700);
 </script>
 `;
-  const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+  const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
   fs.writeFileSync(out, html.replace('</body>', inject + '</body>'));
   console.log(out + ' 已生成');
 };

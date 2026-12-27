@@ -1,6 +1,6 @@
 /* mkprobe97.mjs — v5.56 探针：滴定管（装液/旋塞/快放/逐滴/半滴/终点/读数/模板） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

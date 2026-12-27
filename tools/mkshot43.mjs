@@ -1,7 +1,7 @@
 /* mkshot43 — 试卷面板截图页：node tools/mkshot43.mjs paper|cls|bank */
 import fs from 'fs';
 const mode = process.argv[2] || 'paper';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const body = `
 <script>
 setTimeout(() => {

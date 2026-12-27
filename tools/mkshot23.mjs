@@ -1,7 +1,7 @@
 /* mkshot23 — v4.6 截图页：三个温度 → 活化能回归 */
 import fs from 'fs';
 
-const base = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const base = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const shell = (body, wait) => base.replace('</body>', `<script>
 setTimeout(async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));

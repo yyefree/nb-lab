@@ -1,7 +1,7 @@
 /* mkprobe24 — v4.7 平衡常数的温度依赖：升温变浅 / 降温变深 / K(T) 曲线 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe24.html';
 let html = fs.readFileSync(src, 'utf8');
 

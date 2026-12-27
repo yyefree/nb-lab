@@ -1,7 +1,7 @@
 /* mkprobe18 — v4.2 电动机 + 指针表盘实测 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe18.html';
 let html = fs.readFileSync(src, 'utf8');
 

@@ -1,6 +1,6 @@
 /* mkprobe91.mjs — v5.50 探针：量筒 / 视线读数误差（平视准、仰视偏小、俯视偏大） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

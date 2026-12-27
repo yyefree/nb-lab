@@ -1,4 +1,4 @@
-﻿# NB 虚拟实验室 —— Android APK 一键构建（免 Gradle，直接用 build-tools）
+﻿# 物化实验室 —— Android APK 一键构建（免 Gradle，直接用 build-tools）
 # 用法： powershell -ExecutionPolicy Bypass -File app\android\build.ps1
 # 依赖目录（可用环境变量覆盖）：
 #   $env:NB_TOOLS = 工具链根目录，默认 ..\..\.build

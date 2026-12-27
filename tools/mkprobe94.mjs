@@ -1,6 +1,6 @@
 /* mkprobe94.mjs — v5.53 探针：蒸馏（酒精 + 水 → 冷凝收集） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

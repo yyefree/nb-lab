@@ -1,6 +1,6 @@
 /* mkprobe82.mjs — v5.42 探针：pH 试纸测酸碱度 + 稀释 + 新模板 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

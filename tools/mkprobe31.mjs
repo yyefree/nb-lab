@@ -1,7 +1,7 @@
 /* mkprobe31 — v5.3 蜂鸣音模块 + 模板 13「正确选择欧姆挡的倍率」 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe31.html';
 let html = fs.readFileSync(src, 'utf8');
 

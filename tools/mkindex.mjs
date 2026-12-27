@@ -1,7 +1,7 @@
 /* 生成 index.html：复用原单文件的 head 骨架与 body 结构，改为外链样式 + ES Module 入口 */
 import fs from 'node:fs';
 
-const src = fs.readFileSync('../NB虚拟实验室.html', 'utf8').split(/\r?\n/);
+const src = fs.readFileSync('../物化实验室.html', 'utf8').split(/\r?\n/);
 const head = src.slice(0, 6).join('\n');          // <!doctype ... <style>
 const body = src.slice(407, 555).join('\n');      // </style> 之后 ~ </script> 之前
 

@@ -1,9 +1,9 @@
 {
-  "name": "nb-lab",
-  "version": "2026.1227.092935",
+  "name": "wuhua-lab",
+  "version": "2026.1227.093920",
   "private": true,
   "type": "module",
-  "description": "网页版 NB 虚拟实验室（化学 + 物理电学）",
+  "description": "网页版 物化实验室（化学 + 物理电学）",
   "scripts": {
     "start": "node tools/serve.mjs 5173",
     "build": "node tools/build.mjs"

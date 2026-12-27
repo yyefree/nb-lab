@@ -1,6 +1,6 @@
 /* mkprobe36 — v5.6 表笔插孔错接 + hFE 挡测三极管：数值 + 模板16 逐格计分时间线 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const script = `
 <script>
 setTimeout(async () => {

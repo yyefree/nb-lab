@@ -1,7 +1,7 @@
 /* mkshot26 — v4.9 测电源电动势与内阻：U–I 拟合直线 + E / r 结果 */
 import fs from 'fs';
 
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

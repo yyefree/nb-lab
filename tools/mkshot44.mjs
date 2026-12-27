@@ -1,7 +1,7 @@
 /* mkshot44 — 框选多选 / 批量面板 / 组改名 截图页：node tools/mkshot44.mjs marquee|rename */
 import fs from 'fs';
 const mode = process.argv[2] || 'marquee';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const body = `
 <script>
 setTimeout(() => {

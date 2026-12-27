@@ -1,6 +1,6 @@
 /* mkshot_v560 — 截图：铜锌双液原电池 + 盐桥（Zn｜ZnSO₄ ‖ CuSO₄｜Cu） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

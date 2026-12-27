@@ -1,6 +1,6 @@
 /* mkprobe79.mjs — v5.40 化学条件反应探针：加热分解 / 点燃燃烧 / 受热分解沉淀 / 常温显色 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;

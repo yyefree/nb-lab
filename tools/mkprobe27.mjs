@@ -1,7 +1,7 @@
 /* mkprobe27 — v5.0 多用电表欧姆挡：调零、非线性刻度、读数、带电保护、换挡、模板 10 */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe27.html';
 let html = fs.readFileSync(src, 'utf8');
 

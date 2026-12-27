@@ -1,7 +1,7 @@
 /* mkprobe29 — v5.2 通断蜂鸣挡 + 机械调零 + 烧断灯丝（模板 12 用多用电表检查电路故障） */
 import fs from 'fs';
 
-const src = process.argv[2] || 'dist/NB虚拟实验室.html';
+const src = process.argv[2] || 'dist/物化实验室.html';
 const out = process.argv[3] || 'probe29.html';
 let html = fs.readFileSync(src, 'utf8');
 

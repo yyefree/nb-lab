@@ -1,6 +1,6 @@
 /* mkprobe49 — v5.12：器材镜像 + 复制（单件 / 整组） */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const early = `
 <script>window.__err = []; window.addEventListener('error', e => window.__err.push(String(e.message || e.error)));</script>

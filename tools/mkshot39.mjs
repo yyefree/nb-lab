@@ -1,7 +1,7 @@
 /* mkshot39 — v5.12 截图：mirror（器材镜像 + 属性卡）| dup（复制整组） — 同步执行，规避首帧抓图 */
 import fs from 'fs';
 const mode = process.argv[2] || 'mirror';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

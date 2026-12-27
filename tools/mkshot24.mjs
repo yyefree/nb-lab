@@ -1,7 +1,7 @@
 /* mkshot24 — v4.7 温度对平衡的影响：45 ℃ 下血红色变浅 + 曲线下降 + K 值 */
 import fs from 'fs';
 
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 
 const script = `
 <script>

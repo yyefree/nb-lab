@@ -1,6 +1,6 @@
 /* mkprobe33 — v5.4 交流电压挡：电源求解 / 交流挡读数与换挡 / 串并联误接 / 模板14 五步满分 */
 import fs from 'fs';
-let html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+let html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const script = `
 <script>
 setTimeout(async () => {

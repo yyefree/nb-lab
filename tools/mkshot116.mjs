@@ -1,6 +1,6 @@
 /* mkshot116.mjs — 截图：二氧化碳与水（石蕊变红，右侧为加热前状态） */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api;

@@ -1,6 +1,6 @@
 /* mkshot_v548 — 截图：粗盐提纯（漏斗垫滤纸、过滤后泥沙留在纸上、滤液清澈） */
 import fs from 'fs';
-const html = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const html = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const inject = `
 <pre id="T" style="position:fixed;left:-9999px">boot</pre>
 <script>

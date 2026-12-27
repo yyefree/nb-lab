@@ -1,6 +1,6 @@
 /* mkprobe93.mjs — v5.52 探针：试管夹 / 坩埚钳 / 加热规范 */
 import fs from 'fs';
-const dist = fs.readFileSync('dist/NB虚拟实验室.html', 'utf8');
+const dist = fs.readFileSync('dist/物化实验室.html', 'utf8');
 const js = `
 (async () => {
   const A = window.NB.api, S = window.NB.state;
