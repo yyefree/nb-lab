@@ -1,4 +1,4 @@
-# 物化实验室 · 架构说明（v5.95）
+# 物化实验室 · 架构说明（v5.96）
 
 > 这份文档描述 `src/` 的分层、依赖方向与「为什么这么切」。改动前先看一眼第 2 节的允许表，
 > 它和 `tools/audit613.mjs` 里的 `LAYERS / ALLOW` 是同一份规则，体检脚本会用它在 CI 式检查中判红。
@@ -98,14 +98,14 @@ setter `mechParam` / `optParam`）。现在统一调 `renderReads / renderParams
 - **`tools/lib/cdp.mjs` + `tools/lib/assert.mjs`（v5.95 新增）**：`openPage({url,w,h,mobile})` 返回
   `{ ev, waitFor, shot, close, errors }`，统一 `PUT /json/new`、`Runtime.enable`、15s 超时、截图落盘、关标签；
   `createChecks()` 统一 PASS/FAIL 打印、计数与退出码。此前 26 个脚本各抄一遍 CDP 连接样板。
-  新探针请直接用这两个 lib，不要再复制粘贴 20 行 WebSocket。
+  新探针请直接用这两个 lib，不要再复制粘贴 20 行 WebSocket；写完登记进 `runall.mjs` 的 `SUITE`（视口/计时敏感项标 `serial: true`）。
 - 运行时回归：`probe594`（架构/四台视图/端口链路）、`probe603`～`probe613`、`audit598`（教材实验全量）、
   `audit602/604`（多视口布局）、`audit610/611/612`（静态卫生与点击巡检）。
 
 ## 5. 当前状态（v5.95 体检快照）
 
 - 模块 45 个、依赖边 161 条；**循环依赖 0 条、分层越界 0 条、孤儿模块 0 个**、近似重复函数 0 组。
-- 提示项 7 条：1 个未使用导出（`ui/dragsheet.js#dragSheetState`）+ 6 个大文件
+- 提示项 6 条：只剩 6 个大文件建议（未使用导出已在 v5.96 清零）
   （`phy/core.js` 2249、`chem/view.js` 2036、`phy/ui.js` 2011、`phy3d/scene3d.js` 1627、
   `exp/catalog/chem.js` 1572＝77 条实验数据、`chem/engine.js` 1138）。
 - 未使用导出已在 v5.94 收敛一轮（24 个文件、约 60 个名字去掉 export 关键字，函数本体保留）。

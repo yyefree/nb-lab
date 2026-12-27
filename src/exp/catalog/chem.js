@@ -4,7 +4,7 @@
 import { C, addItem, addReagent, buretteFill, buretteRead, electrodesOf, galvanicSetup, has, omegaOf } from '../../chem/engine.js';
 import { LAMP, VESSELS } from '../../chem/geom.js';
 import { lampPlace, renderChem, setStatus } from '../../chem/view.js';
-import { clamp } from '../../core/util.js';
+import { $, clamp } from '../../core/util.js';
 import { P } from '../../phy/core.js';
 import { O } from '../../opt/core.js';
 import { KIN, curveToggle, renderCurve } from '../../chem/kinetics.js';

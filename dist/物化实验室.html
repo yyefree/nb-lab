@@ -1601,7 +1601,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-195849</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-203729</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -14090,6 +14090,7 @@ const CHEM_EXPS = [
 
 
 
+
 const PHY_EXPS = [
     { name:'串联电路电流规律', tag:'九年级 · 电流和电路',
       desc:'串联电路中电流处处相等，移动滑片可改变灯泡亮度。',
@@ -18984,7 +18985,6 @@ function initDragSheet() {
   window.addEventListener('orientationchange', () => setTimeout(clampAll, 80));
 }
 
-
 /* ---- src/app/history.js ---- */
 /* app/history.js — 撤销 / 重做（Ctrl+Z / Ctrl+Y）
    v5.94 从 core/ 移到 app/：它天生要读写化学与物理两套状态（C、P、TB）并触发两边重绘，
@@ -21009,7 +21009,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-195849',
+  version: 'v20261227-203729',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

@@ -5,6 +5,7 @@ import { DT, P, PARTS, TB, key, renderPhy, solveCircuit } from '../../phy/core.j
 import { EN, energyOf, energyReset } from '../../phy/energy.js';
 import { dtRender, fitCurve, fitEMF, fitR, preset, renderPhyInspector, setStatus2 } from '../../phy/ui.js';
 import { GEAR } from '../../domain/gear.js';
+import { $ } from '../../core/util.js';
 import { rmOf } from './shared.js';
 
 export const PHY_EXPS = [

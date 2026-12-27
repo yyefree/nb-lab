@@ -25,7 +25,7 @@ const DIST_URL = 'http://127.0.0.1:5199/dist/%E7%89%A9%E5%8C%96%E5%AE%9E%E9%AA%8
 const SUITE = [
   { key: 'audit613', title: '架构体检（分层/环/重复/未用导出）', cmd: 'tools/audit613.mjs' },
   { key: 'audit610', title: '静态卫生（console/TODO/大文件）', cmd: 'tools/audit610.mjs' },
-  { key: 'audit612', title: '静态 4 类 + 运行时 10 项', cmd: 'tools/audit612.mjs' },
+  { key: 'audit612', title: '静态 4 类 + 运行时 10 项（含监听计数）', cmd: 'tools/audit612.mjs', serial: true },
   { key: 'probe594dev', title: '端口链路/四台视图/撤销（dev）', cmd: 'tools/probe594.mjs' },
   { key: 'probe603', title: '知识闯关 + 实验报告', cmd: 'tools/probe603.mjs' },
   { key: 'probe604', title: '实验库/抽屉/步骤推进', cmd: 'tools/probe604.mjs' },
@@ -38,7 +38,9 @@ const SUITE = [
   { key: 'audit602', title: '六视口溢出', cmd: 'tools/audit602.mjs', serial: true },
   { key: 'audit604', title: '五视口布局', cmd: 'tools/audit604.mjs', serial: true },
   { key: 'audit611', title: '168 次点击巡检', cmd: 'tools/audit611.mjs' },
+  { key: 'probe595dev', title: '实验目录四科结构（dev）', cmd: 'tools/probe595.mjs' },
   { key: 'probe594dist', title: '端口链路（dist 单文件）', cmd: 'tools/probe594.mjs', args: ['dist'] },
+  { key: 'probe595dist', title: '实验目录四科结构（dist）', cmd: 'tools/probe595.mjs', args: ['dist'], opt: 'dist' },
   { key: 'probe613dist', title: '属性面板拖拽/诊断页（dist）', cmd: 'tools/probe613.mjs', args: [DIST_URL], opt: 'dist' },
 ];
 

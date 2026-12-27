@@ -119,5 +119,3 @@ export function initDragSheet() {
   window.addEventListener('resize', clampAll);
   window.addEventListener('orientationchange', () => setTimeout(clampAll, 80));
 }
-
-export { DS as dragSheetState };
