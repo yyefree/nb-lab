@@ -22,6 +22,8 @@ export function mechStatus(txt) {
   const n = (MECH[M.model] || {}).name || '';
   let extra = '';
   if (M.model === 'lever') extra = c.bal && M.act.place ? ' · 平衡' : (M.act.place ? ' · 不平衡' : '');
+  if (M.model === 'hook') extra = !M.act.zero ? ' · 未调零（示数偏大约 0.2 N，先点「调零」）'
+    : (M.act.hang ? ' · 示数 ' + c.shown + ' N' : '');
   if (M.model === 'friction') extra = M.act.pull ? (c.F >= c.f ? ' · 匀速' : ' · 静止') : '';
   if (M.model === 'buoy' && M.act.hang) extra = ' · 示数 ' + c.shown + ' N';
   if (M.model === 'incline' && M.act.pull) extra = c.pullable ? ' · η = ' + c.eta + '%' : ' · 拉不动（F < mg·h/L）';

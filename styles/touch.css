@@ -64,6 +64,9 @@ input[type=range]{height:34px}
 /* 动作行允许被压缩：宽度不够时先横滑，仍然不够就把按钮交给「⋯」（桌面/平板横屏也适用） */
 .top-actions{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
 .top-actions::-webkit-scrollbar{display:none}
+/* v5.98：动作按钮一律不压缩（原来是 flex-shrink:1，平板横屏 1280dp 下「浓度曲…」「光的色散：…」被切掉半截），
+   一行放不下就由 actionmore.js 整体搬进「⋯ 更多」，文字永远完整 */
+.top-actions>*{flex:0 0 auto}
 .act-more{display:none;flex:0 0 auto;min-width:44px;padding:8px 10px;justify-content:center}
 body.act-more-on .act-more{display:flex}
 .act-pop{position:fixed;z-index:46;top:calc(var(--tb-h) - 2px);right:max(8px,env(safe-area-inset-right,0px));

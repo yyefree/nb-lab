@@ -300,7 +300,9 @@ export function mechReadout() {
   if (m === 'hook') return [
     { label: '砝码重力 G', v: c.G, u: 'N' },
     { label: '弹簧伸长 x', v: c.ext, u: 'cm' },
-    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true },
+    /* v5.98：把「没调零 → 示数偏大 0.2 N」明写出来，避免 5.20 N 被当成算错 */
+    { label: '调零状态', v: c.zeroErr ? '未调零（偏大 0.2 N）' : '已调零', u: '' }
   ];
   if (m === 'lever') return [
     { label: '左 F₁L₁', v: c.t1, u: 'N·格' },

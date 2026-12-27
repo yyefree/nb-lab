@@ -108,7 +108,8 @@ function relayoutActions() {
 
   const grp = bar.querySelector('.grp.on');
   if (!grp) return;
-  const budget = (bar.clientWidth || window.innerWidth - 62) - 6;
+  /* v5.98：给「⋯ 更多」按钮自己也留出位置（44px + 间距），否则搬完之后那一个按钮仍会被裁 */
+  const budget = (bar.clientWidth || window.innerWidth - 62) - 6 - 50;
   let acc = 0;
   let cut = false;
   Array.prototype.forEach.call(grp.children, el => {

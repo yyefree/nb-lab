@@ -1363,6 +1363,9 @@ input[type=range]{height:34px}
 /* 动作行允许被压缩：宽度不够时先横滑，仍然不够就把按钮交给「⋯」（桌面/平板横屏也适用） */
 .top-actions{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
 .top-actions::-webkit-scrollbar{display:none}
+/* v5.98：动作按钮一律不压缩（原来是 flex-shrink:1，平板横屏 1280dp 下「浓度曲…」「光的色散：…」被切掉半截），
+   一行放不下就由 actionmore.js 整体搬进「⋯ 更多」，文字永远完整 */
+.top-actions>*{flex:0 0 auto}
 .act-more{display:none;flex:0 0 auto;min-width:44px;padding:8px 10px;justify-content:center}
 body.act-more-on .act-more{display:flex}
 .act-pop{position:fixed;z-index:46;top:calc(var(--tb-h) - 2px);right:max(8px,env(safe-area-inset-right,0px));
@@ -1601,7 +1604,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-221017</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-231601</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -11342,6 +11345,14 @@ function optAct(id) {
   if (id === 'look' && !O.act.place) O.act.place = 1;
   if (id === 'adjust' && !O.act.place) O.act.place = 1;
   if (id === 'observe' && !O.act.light) O.act.light = 1;
+  /* v5.98：熔化 / 沸腾的「加热」按钮要真正推进加热时间 t（每次 +0.5 min，与滑条步长一致），
+     原来只点亮酒精灯、t 一直停在 0，学生连点十几次温度也不动，被判成按钮失效 */
+  if (id === 'heat' && (O.model === 'melt' || O.model === 'boil')) {
+    const sp = spec.params.find(x => x.k === 'tt');
+    const step = sp ? sp.step : 0.5, mx = sp ? sp.max : 12;
+    const cur = Number(O.p.tt) || 0;
+    O.p.tt = Math.min(mx, Math.max(0, Math.round((cur + step) * 100) / 100));
+  }
   ORENDER();
   return true;
 }
@@ -15473,7 +15484,9 @@ function mechReadout() {
   if (m === 'hook') return [
     { label: '砝码重力 G', v: c.G, u: 'N' },
     { label: '弹簧伸长 x', v: c.ext, u: 'cm' },
-    { label: '测力计示数', v: c.shown, u: 'N', hi: true }
+    { label: '测力计示数', v: c.shown, u: 'N', hi: true },
+    /* v5.98：把「没调零 → 示数偏大 0.2 N」明写出来，避免 5.20 N 被当成算错 */
+    { label: '调零状态', v: c.zeroErr ? '未调零（偏大 0.2 N）' : '已调零', u: '' }
   ];
   if (m === 'lever') return [
     { label: '左 F₁L₁', v: c.t1, u: 'N·格' },
@@ -16071,6 +16084,8 @@ function mechStatus(txt) {
   const n = (MECH[M.model] || {}).name || '';
   let extra = '';
   if (M.model === 'lever') extra = c.bal && M.act.place ? ' · 平衡' : (M.act.place ? ' · 不平衡' : '');
+  if (M.model === 'hook') extra = !M.act.zero ? ' · 未调零（示数偏大约 0.2 N，先点「调零」）'
+    : (M.act.hang ? ' · 示数 ' + c.shown + ' N' : '');
   if (M.model === 'friction') extra = M.act.pull ? (c.F >= c.f ? ' · 匀速' : ' · 静止') : '';
   if (M.model === 'buoy' && M.act.hang) extra = ' · 示数 ' + c.shown + ' N';
   if (M.model === 'incline' && M.act.pull) extra = c.pullable ? ' · η = ' + c.eta + '%' : ' · 拉不动（F < mg·h/L）';
@@ -19509,7 +19524,8 @@ function relayoutActions() {
 
   const grp = bar.querySelector('.grp.on');
   if (!grp) return;
-  const budget = (bar.clientWidth || window.innerWidth - 62) - 6;
+  /* v5.98：给「⋯ 更多」按钮自己也留出位置（44px + 间距），否则搬完之后那一个按钮仍会被裁 */
+  const budget = (bar.clientWidth || window.innerWidth - 62) - 6 - 50;
   let acc = 0;
   let cut = false;
   Array.prototype.forEach.call(grp.children, el => {
@@ -21695,7 +21711,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-221017',
+  version: 'v20261227-231601',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

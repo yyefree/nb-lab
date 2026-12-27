@@ -217,6 +217,14 @@ export function optAct(id) {
   if (id === 'look' && !O.act.place) O.act.place = 1;
   if (id === 'adjust' && !O.act.place) O.act.place = 1;
   if (id === 'observe' && !O.act.light) O.act.light = 1;
+  /* v5.98：熔化 / 沸腾的「加热」按钮要真正推进加热时间 t（每次 +0.5 min，与滑条步长一致），
+     原来只点亮酒精灯、t 一直停在 0，学生连点十几次温度也不动，被判成按钮失效 */
+  if (id === 'heat' && (O.model === 'melt' || O.model === 'boil')) {
+    const sp = spec.params.find(x => x.k === 'tt');
+    const step = sp ? sp.step : 0.5, mx = sp ? sp.max : 12;
+    const cur = Number(O.p.tt) || 0;
+    O.p.tt = Math.min(mx, Math.max(0, Math.round((cur + step) * 100) / 100));
+  }
   ORENDER();
   return true;
 }
