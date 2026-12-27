@@ -955,7 +955,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-092430</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-092935</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1335,6 +1335,8 @@ const RULES = [
   { a: 'zn',    b: 'h2so4',  gas: 1, solid: 1, eq: 'Zn + H₂SO₄ → ZnSO₄ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
   { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
   { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
+  /* 木炭还原氧化铜：高温下碳夺走氧化铜里的氧，黑色粉末变红、生成的气体使石灰水变浑浊 */
+  { a: 'carbon', b: 'cuo',   need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'cu', eq: 'C + 2CuO —高温→ 2Cu + CO₂↑', tx: '黑色粉末中逐渐出现<b>红色的铜</b>，生成的气体使澄清石灰水变浑浊' },
   { a: 'cuo',   b: 'h2so4',  solid: 1, eq: 'CuO + H₂SO₄ → CuSO₄ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝色' },
   { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
   { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },
@@ -1859,7 +1861,7 @@ function depositSVG(v, G, lg) {
   const rest = sk.filter(k => k !== 'fe' && k !== 'fe2o3');
   const total = rest.reduce((a, k) => a + v.solids[k], 0);
   if (total > 0.02) {
-    const h = clamp(1.8 + Math.sqrt(total) * 2.6, 1.8, 11);
+    const h = clamp(2.4 + Math.sqrt(total) * 3.4, 2.2, 16);
     rest.forEach((k, i) => {
       const col = (SP[k] && SP[k].c) || '#e9eff6';
       const w = hw * (rest.length > 1 ? 0.72 : 1);
@@ -3992,6 +3994,8 @@ function react(v) {
     }
     if (r.hot) v.temp = Math.min(99, v.temp + 8);
     if (r.need === 'ignite') { v.burning = true; v.burnT = 8; v.burnTint = r.burnTint || 'white'; }
+    /* 高温固固反应（如木炭还原氧化铜）：反应一旦结束就不再产气，导管里的气流是有限的 */
+    if (r.need === 'heat') v.gasOnce = true;
     v.fired[tag] = true;
     changed = true;
     logIt(r.pre ? 'precip' : r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
@@ -4289,6 +4293,8 @@ function phOf(v) {
   if (ratio('na2co3') > 0.002) return { ph: Math.min(11.8, 10.6 + Math.log10(c) ), kind: 'base', why: '碳酸钠水解显碱性' };
   if (ratio('fecl3') > 0.002 || ratio('cuso4') > 0.002) return { ph: Math.max(2.4, 4.2 - Math.log10(c) * 0.4), kind: 'acid', why: '强酸弱碱盐轻度水解显酸性' };
   if (ratio('nahco3') > 0.002) return { ph: 8.3, kind: 'base', why: '碳酸氢钠溶液显弱碱性' };
+  /* 二氧化碳溶于水生成碳酸：CO₂ + H₂O → H₂CO₃，溶液显弱酸性（石蕊变红） */
+  if ((s.co2 || 0) >= 0.15) return { ph: 5.1, kind: 'acid', why: '二氧化碳溶于水生成碳酸（H₂CO₃），溶液显酸性' };
   return { ph: 7, kind: 'neutral', why: '接近中性' };
 }
 
@@ -5245,6 +5251,17 @@ setInterval(() => {
     const overCo2 = from.gasType === 'co2' && (to.precip.caco3p || 0) > 0.05;
     if (h.flow <= 2 || to.kind === 'gasjar' || overCo2) gasDeliver(to, from.gasType);
     else react(to);
+    /* 高温固固反应产生的气体是有限的：送几管气之后反应就结束，气流停下（否则石灰水会被过量 CO₂ 弄清） */
+    if (from.gasOnce) {
+      from.gasT = (from.gasT || 0) + 1;
+      if (from.gasT >= 3) {
+        from.gas = false; from.gasType = null; from.gasT = 0;
+        if (!from.gasEndLogged) {
+          from.gasEndLogged = true;
+          logIt('', '<b>反应结束</b>，不再有气体产生，导管口停止冒泡——先撤导管，再熄灭酒精灯');
+        }
+      }
+    }
     need = true;
   });
 
@@ -5314,6 +5331,21 @@ setInterval(() => {
         logIt('precip', `铁钉表面出现<b>红褐色铁锈</b>（Fe₂O₃·xH₂O）${salty ? '——<b>食盐水</b>明显加快了生锈速度' : '——水和空气中的氧气共同作用'}`,
           '4Fe + 3O₂ + xH₂O → 2Fe₂O₃·xH₂O');
       }
+    }
+  });
+  /* 碳酸不稳定：溶液里的 CO₂（碳酸）受热就分解，红色石蕊试液又变回紫色 */
+  C.items.forEach(v => {
+    if (!VESSELS[v.kind]) return;
+    const co2 = (v.solutes && (v.solutes.co2 || 0)) || 0;
+    if (co2 <= 0.05) return;
+    if ((v.temp || 0) < 55) return;
+    delete v.solutes.co2;
+    v.carbGone = true;
+    need = true;
+    if (!v.carbLogged) {
+      v.carbLogged = true;
+      logIt('color', '加热后<b>红色石蕊试液又变回紫色</b>——碳酸不稳定，受热分解成水和二氧化碳',
+        'H₂CO₃ —Δ→ H₂O + CO₂↑');
     }
   });
   if (need) { renderChem(); if (C.sel !== null) renderInspector(); }
@@ -11039,6 +11071,52 @@ const EXPS = {
         { t:'集满一瓶二氧化碳', c:()=>anyV(v=>v.kind==='gasjar' && v.gasType==='co2' && (v.solutes.co2||0)>=0.6) },
         { t:'用玻璃片盖住瓶口', c:()=>anyV(v=>v.kind==='gasjar' && v.covered) }
       ]},
+    { name:'木炭还原氧化铜：黑色变红，石灰水变浑浊', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'把木炭粉和氧化铜混合均匀装进试管，用酒精灯加热（试管口略向下倾斜）。黑色粉末中渐渐出现红色的铜，生成的气体经导管通入澄清石灰水，石灰水变浑浊——说明木炭在高温下夺走了氧化铜里的氧，碳有还原性。',
+      build(){
+        const t = addItem('tube'); t.x = 230; t.y = 468 - VESSELS.tube.baseY;
+        addReagent(t, 'cuo', 6);
+        addReagent(t, 'carbon', 2);
+        const tb = addItem('tube'); tb.x = 470; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2');
+        const ho = addItem('hose'); ho.a = t.id; ho.b = tb.id;
+        lampPlace(t.id);
+        renderChem();
+        setStatus('木炭粉与氧化铜混合加热，产生的气体通入澄清石灰水');
+      },
+      warns:[
+        { m:'木炭粉和氧化铜要<b>混合均匀</b>，而且要<b>高温加热</b>，常温下不反应', w:()=>false },
+        { m:'实验结束要先<b>撤导管</b>再停止加热，防止石灰水倒吸入热试管', w:()=>false }
+      ],
+      steps:[
+        { t:'试管里装入木炭粉和氧化铜（黑色混合物）', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'carbon') && everHad(v,'cuo')) },
+        { t:'用导管把试管与澄清石灰水连接起来', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'用酒精灯加热混合物', c:()=>anyV(v=>everHad(v,'cuo') && v.heating) },
+        { t:'黑色粉末中出现红色的铜', c:()=>anyV(v=>(v.solids.cu||0) > 0.1) },
+        { t:'生成的气体使澄清石灰水变浑浊', c:()=>anyV(v=>(v.precip.caco3p||0) >= 0.15 || v.bicStart) }
+      ]},
+    { name:'二氧化碳与水：石蕊变红，加热又变紫', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'把二氧化碳通入加了紫色石蕊试液的蒸馏水中，溶液由紫变红（二氧化碳与水生成碳酸，显酸性）；再给试管加热，红色又褪回紫色——碳酸不稳定，受热就分解。',
+      build(){
+        const fl = addItem('flask'); fl.x = 160; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'caco3', 3); addReagent(fl, 'hcl');
+        const tb = addItem('tube'); tb.x = 420; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'h2o'); addReagent(tb, 'h2o'); addReagent(tb, 'h2o'); addReagent(tb, 'litmus'); addReagent(tb, 'litmus');
+        const ho = addItem('hose'); ho.a = fl.id; ho.b = tb.id;
+        lampPlace(tb.id);
+        renderChem();
+        setStatus('大理石与稀盐酸产生二氧化碳，通入含石蕊的蒸馏水，再加热试管');
+      },
+      warns:[
+        { m:'石蕊变红是<b>碳酸</b>的酸性造成的，不是二氧化碳本身；干燥的二氧化碳不能使干燥石蕊纸变色', w:()=>false },
+        { m:'加热后红色褪去，是因为碳酸受热分解（H₂CO₃ —Δ→ H₂O + CO₂↑）', w:()=>false }
+      ],
+      steps:[
+        { t:'试管里加入蒸馏水和几滴紫色石蕊试液', c:()=>anyV(v=>v.kind==='tube' && (v.solutes.litmus||0) > 0 && (v.vol||0) > 0.3) },
+        { t:'把生成的二氧化碳经导管通入试管', c:()=>anyV(v=>(v.solutes.co2||0) > 0.15) },
+        { t:'溶液由紫变红 —— 碳酸显酸性（pH 小于 7）', c:()=>anyV(v=>v.kind==='tube' && (v.solutes.co2||0) > 0.15 && (v.solutes.litmus||0) > 0) },
+        { t:'加热试管，红色又变回紫色（碳酸分解）', c:()=>anyV(v=>v.carbGone && (v.solutes.litmus||0) > 0) }
+      ]},
     { name:'排水法收集一瓶氧气', tag:'九年级上 · 制取氧气',
       desc:'过氧化氢在二氧化锰催化下放出氧气，气体经导管进入倒扣在水槽里的集气瓶，把瓶里的水顶出去。',
       build(){
@@ -15439,7 +15517,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-092430',
+  version: 'v20261227-092935',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

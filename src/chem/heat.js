@@ -140,6 +140,17 @@ setInterval(() => {
     const overCo2 = from.gasType === 'co2' && (to.precip.caco3p || 0) > 0.05;
     if (h.flow <= 2 || to.kind === 'gasjar' || overCo2) gasDeliver(to, from.gasType);
     else react(to);
+    /* 高温固固反应产生的气体是有限的：送几管气之后反应就结束，气流停下（否则石灰水会被过量 CO₂ 弄清） */
+    if (from.gasOnce) {
+      from.gasT = (from.gasT || 0) + 1;
+      if (from.gasT >= 3) {
+        from.gas = false; from.gasType = null; from.gasT = 0;
+        if (!from.gasEndLogged) {
+          from.gasEndLogged = true;
+          logIt('', '<b>反应结束</b>，不再有气体产生，导管口停止冒泡——先撤导管，再熄灭酒精灯');
+        }
+      }
+    }
     need = true;
   });
 
@@ -209,6 +220,21 @@ setInterval(() => {
         logIt('precip', `铁钉表面出现<b>红褐色铁锈</b>（Fe₂O₃·xH₂O）${salty ? '——<b>食盐水</b>明显加快了生锈速度' : '——水和空气中的氧气共同作用'}`,
           '4Fe + 3O₂ + xH₂O → 2Fe₂O₃·xH₂O');
       }
+    }
+  });
+  /* 碳酸不稳定：溶液里的 CO₂（碳酸）受热就分解，红色石蕊试液又变回紫色 */
+  C.items.forEach(v => {
+    if (!VESSELS[v.kind]) return;
+    const co2 = (v.solutes && (v.solutes.co2 || 0)) || 0;
+    if (co2 <= 0.05) return;
+    if ((v.temp || 0) < 55) return;
+    delete v.solutes.co2;
+    v.carbGone = true;
+    need = true;
+    if (!v.carbLogged) {
+      v.carbLogged = true;
+      logIt('color', '加热后<b>红色石蕊试液又变回紫色</b>——碳酸不稳定，受热分解成水和二氧化碳',
+        'H₂CO₃ —Δ→ H₂O + CO₂↑');
     }
   });
   if (need) { renderChem(); if (C.sel !== null) renderInspector(); }

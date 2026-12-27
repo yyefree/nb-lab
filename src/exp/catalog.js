@@ -771,6 +771,52 @@ const EXPS = {
         { t:'集满一瓶二氧化碳', c:()=>anyV(v=>v.kind==='gasjar' && v.gasType==='co2' && (v.solutes.co2||0)>=0.6) },
         { t:'用玻璃片盖住瓶口', c:()=>anyV(v=>v.kind==='gasjar' && v.covered) }
       ]},
+    { name:'木炭还原氧化铜：黑色变红，石灰水变浑浊', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'把木炭粉和氧化铜混合均匀装进试管，用酒精灯加热（试管口略向下倾斜）。黑色粉末中渐渐出现红色的铜，生成的气体经导管通入澄清石灰水，石灰水变浑浊——说明木炭在高温下夺走了氧化铜里的氧，碳有还原性。',
+      build(){
+        const t = addItem('tube'); t.x = 230; t.y = 468 - VESSELS.tube.baseY;
+        addReagent(t, 'cuo', 6);
+        addReagent(t, 'carbon', 2);
+        const tb = addItem('tube'); tb.x = 470; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2'); addReagent(tb, 'caoh2');
+        const ho = addItem('hose'); ho.a = t.id; ho.b = tb.id;
+        lampPlace(t.id);
+        renderChem();
+        setStatus('木炭粉与氧化铜混合加热，产生的气体通入澄清石灰水');
+      },
+      warns:[
+        { m:'木炭粉和氧化铜要<b>混合均匀</b>，而且要<b>高温加热</b>，常温下不反应', w:()=>false },
+        { m:'实验结束要先<b>撤导管</b>再停止加热，防止石灰水倒吸入热试管', w:()=>false }
+      ],
+      steps:[
+        { t:'试管里装入木炭粉和氧化铜（黑色混合物）', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'carbon') && everHad(v,'cuo')) },
+        { t:'用导管把试管与澄清石灰水连接起来', c:()=>anyV(h=>h.kind==='hose' && h.a && h.b) },
+        { t:'用酒精灯加热混合物', c:()=>anyV(v=>everHad(v,'cuo') && v.heating) },
+        { t:'黑色粉末中出现红色的铜', c:()=>anyV(v=>(v.solids.cu||0) > 0.1) },
+        { t:'生成的气体使澄清石灰水变浑浊', c:()=>anyV(v=>(v.precip.caco3p||0) >= 0.15 || v.bicStart) }
+      ]},
+    { name:'二氧化碳与水：石蕊变红，加热又变紫', tag:'九年级上 · 碳和碳的氧化物',
+      desc:'把二氧化碳通入加了紫色石蕊试液的蒸馏水中，溶液由紫变红（二氧化碳与水生成碳酸，显酸性）；再给试管加热，红色又褪回紫色——碳酸不稳定，受热就分解。',
+      build(){
+        const fl = addItem('flask'); fl.x = 160; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'caco3', 3); addReagent(fl, 'hcl');
+        const tb = addItem('tube'); tb.x = 420; tb.y = 468 - VESSELS.tube.baseY;
+        addReagent(tb, 'h2o'); addReagent(tb, 'h2o'); addReagent(tb, 'h2o'); addReagent(tb, 'litmus'); addReagent(tb, 'litmus');
+        const ho = addItem('hose'); ho.a = fl.id; ho.b = tb.id;
+        lampPlace(tb.id);
+        renderChem();
+        setStatus('大理石与稀盐酸产生二氧化碳，通入含石蕊的蒸馏水，再加热试管');
+      },
+      warns:[
+        { m:'石蕊变红是<b>碳酸</b>的酸性造成的，不是二氧化碳本身；干燥的二氧化碳不能使干燥石蕊纸变色', w:()=>false },
+        { m:'加热后红色褪去，是因为碳酸受热分解（H₂CO₃ —Δ→ H₂O + CO₂↑）', w:()=>false }
+      ],
+      steps:[
+        { t:'试管里加入蒸馏水和几滴紫色石蕊试液', c:()=>anyV(v=>v.kind==='tube' && (v.solutes.litmus||0) > 0 && (v.vol||0) > 0.3) },
+        { t:'把生成的二氧化碳经导管通入试管', c:()=>anyV(v=>(v.solutes.co2||0) > 0.15) },
+        { t:'溶液由紫变红 —— 碳酸显酸性（pH 小于 7）', c:()=>anyV(v=>v.kind==='tube' && (v.solutes.co2||0) > 0.15 && (v.solutes.litmus||0) > 0) },
+        { t:'加热试管，红色又变回紫色（碳酸分解）', c:()=>anyV(v=>v.carbGone && (v.solutes.litmus||0) > 0) }
+      ]},
     { name:'排水法收集一瓶氧气', tag:'九年级上 · 制取氧气',
       desc:'过氧化氢在二氧化锰催化下放出氧气，气体经导管进入倒扣在水槽里的集气瓶，把瓶里的水顶出去。',
       build(){

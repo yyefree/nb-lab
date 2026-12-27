@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 const nums = process.argv.slice(2);
 const chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const budgets = { 48: 90000, 49: 60000, 50: 90000, 51: 90000, 52: 60000, 53: 90000, 54: 90000, 55: 90000, 57: 90000, 58: 180000, 59: 90000, 7: 420000, 95: 180000, 96: 300000, 97: 300000, 98: 300000, 99: 360000, 100: 420000, 101: 480000, 102: 540000, 103: 240000, 105: 240000, 107: 300000, 109: 300000, 111: 180000 };
+const budgets = { 48: 90000, 49: 60000, 50: 90000, 51: 90000, 52: 60000, 53: 90000, 54: 90000, 55: 90000, 57: 90000, 58: 180000, 59: 90000, 7: 420000, 95: 180000, 96: 300000, 97: 300000, 98: 300000, 99: 360000, 100: 420000, 101: 480000, 102: 540000, 103: 240000, 105: 240000, 107: 300000, 109: 300000, 111: 180000, 113: 240000, 114: 240000 };
 for (const n of nums) {
   execFileSync('node', n === '7' ? ['tools/mkprobe7.mjs', 'dist/NB虚拟实验室.html'] : ['tools/mkprobe' + n + '.mjs'], { stdio: 'pipe' });
   const file = n === '7' ? '_probe7.html' : 'probe' + n + '.html';
@@ -21,4 +21,5 @@ for (const n of nums) {
   s = i >= 0 ? s.slice(a, b) : '(no T) ' + t.length;
   console.log('=== probe' + n + ' ===\n' + s.slice(-1500) + '\n');
 }
+
 

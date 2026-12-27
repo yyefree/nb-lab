@@ -299,6 +299,8 @@ function react(v) {
     }
     if (r.hot) v.temp = Math.min(99, v.temp + 8);
     if (r.need === 'ignite') { v.burning = true; v.burnT = 8; v.burnTint = r.burnTint || 'white'; }
+    /* 高温固固反应（如木炭还原氧化铜）：反应一旦结束就不再产气，导管里的气流是有限的 */
+    if (r.need === 'heat') v.gasOnce = true;
     v.fired[tag] = true;
     changed = true;
     logIt(r.pre ? 'precip' : r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
@@ -596,6 +598,8 @@ function phOf(v) {
   if (ratio('na2co3') > 0.002) return { ph: Math.min(11.8, 10.6 + Math.log10(c) ), kind: 'base', why: '碳酸钠水解显碱性' };
   if (ratio('fecl3') > 0.002 || ratio('cuso4') > 0.002) return { ph: Math.max(2.4, 4.2 - Math.log10(c) * 0.4), kind: 'acid', why: '强酸弱碱盐轻度水解显酸性' };
   if (ratio('nahco3') > 0.002) return { ph: 8.3, kind: 'base', why: '碳酸氢钠溶液显弱碱性' };
+  /* 二氧化碳溶于水生成碳酸：CO₂ + H₂O → H₂CO₃，溶液显弱酸性（石蕊变红） */
+  if ((s.co2 || 0) >= 0.15) return { ph: 5.1, kind: 'acid', why: '二氧化碳溶于水生成碳酸（H₂CO₃），溶液显酸性' };
   return { ph: 7, kind: 'neutral', why: '接近中性' };
 }
 

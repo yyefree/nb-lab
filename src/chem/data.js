@@ -91,6 +91,8 @@ const RULES = [
   { a: 'zn',    b: 'h2so4',  gas: 1, solid: 1, eq: 'Zn + H₂SO₄ → ZnSO₄ + H₂↑', tx: '锌粒表面产生气泡，锌粒逐渐溶解' },
   { a: 'fe',    b: 'hcl',    gas: 1, solid: 1, eq: 'Fe + 2HCl → FeCl₂ + H₂↑', tx: '铁钉表面冒气泡，溶液由无色变为浅绿色' },
   { a: 'cuo',   b: 'hcl',    solid: 1, eq: 'CuO + 2HCl → CuCl₂ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝绿色' },
+  /* 木炭还原氧化铜：高温下碳夺走氧化铜里的氧，黑色粉末变红、生成的气体使石灰水变浑浊 */
+  { a: 'carbon', b: 'cuo',   need: 'heat', gas: 1, gasKey: 'co2', solidOut: 'cu', eq: 'C + 2CuO —高温→ 2Cu + CO₂↑', tx: '黑色粉末中逐渐出现<b>红色的铜</b>，生成的气体使澄清石灰水变浑浊' },
   { a: 'cuo',   b: 'h2so4',  solid: 1, eq: 'CuO + H₂SO₄ → CuSO₄ + H₂O', tx: '黑色固体逐渐溶解，溶液变为蓝色' },
   { a: 'cuso4', b: 'naoh',   pre: 'cuoh2', eq: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄', tx: '产生蓝色絮状沉淀' },
   { a: 'fecl3', b: 'naoh',   pre: 'feoh3', eq: 'FeCl₃ + 3NaOH → Fe(OH)₃↓ + 3NaCl', tx: '产生红褐色沉淀' },

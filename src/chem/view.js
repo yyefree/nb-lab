@@ -184,7 +184,7 @@ function depositSVG(v, G, lg) {
   const rest = sk.filter(k => k !== 'fe' && k !== 'fe2o3');
   const total = rest.reduce((a, k) => a + v.solids[k], 0);
   if (total > 0.02) {
-    const h = clamp(1.8 + Math.sqrt(total) * 2.6, 1.8, 11);
+    const h = clamp(2.4 + Math.sqrt(total) * 3.4, 2.2, 16);
     rest.forEach((k, i) => {
       const col = (SP[k] && SP[k].c) || '#e9eff6';
       const w = hw * (rest.length > 1 ? 0.72 : 1);
