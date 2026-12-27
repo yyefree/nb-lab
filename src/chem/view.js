@@ -1,6 +1,6 @@
 /* chem/view.js — 化学画布渲染、属性卡、记录与温度曲线 */
 import { PROD, SP } from './data.js';
-import { C, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './engine.js';
+import { C, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicSetup, galvanicStop, galvanize, ionReport, pipDeliver, pipFill, platesOf, drawLower, drip, dropAll, igniteAir, layerSummary, liquidStyle, phOf, phPaper, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './engine.js';
 import { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf } from './geom.js';
 import { refreshPickUI } from './library.js';
 import { clamp, num, toast } from '../core/util.js';
@@ -738,6 +738,29 @@ function gauzeSVG(v) {
 </g>`;
 }
 
+/* 托盘天平：底座 + 立柱 + 托盘 + 指针 + 示数窗（示数 = 台面上装置合计质量） */
+function balanceSVG(v) {
+  const m = benchMass().toFixed(1);
+  const tilt = Math.max(-6, Math.min(6, (benchMass() - 150) / 40));
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-6" y="-8" width="188" height="112" rx="6" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <rect x="2" y="76" width="172" height="22" rx="5" fill="#dfe7ef" stroke="#9aa8b6" stroke-width="1.2"/>
+  <rect x="12" y="82" width="70" height="11" rx="2.5" fill="#1d2a36" stroke="#0f1720" stroke-width=".8"/>
+  <text x="47" y="90.6" font-size="8.4" fill="#63e6a8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">${m} g</text>
+  <circle cx="122" cy="86" r="5.4" fill="#e7eef6" stroke="#9aa8b6" stroke-width="1"/>
+  <path d="M122,86 L${122 + tilt},81" stroke="#e0685f" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="84" y="30" width="8" height="48" rx="2" fill="#cfd8e2" stroke="#9aa8b6" stroke-width="1"/>
+  <path d="M88,32 L26,24 M88,32 L150,24" stroke="#b7c3cf" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M26,24 V16 M150,24 V16" stroke="#9aa8b6" stroke-width=".9"/>
+  <path d="M210,16 H90" stroke="#9aa8b6" stroke-width=".9" opacity="0"/>
+  <path d="M6,16 H46 M130,16 H170" stroke="#9aa8b6" stroke-width="1"/>
+  <path d="M3,16 Q3,23 26,23 Q49,23 49,16" fill="#eef4fa" stroke="#9aa8b6" stroke-width="1.2"/>
+  <path d="M127,16 Q127,23 150,23 Q173,23 173,16" fill="#eef4fa" stroke="#9aa8b6" stroke-width="1.2"/>
+  <text x="88" y="18" font-size="6.6" fill="#8fb4d2" text-anchor="middle">托盘天平</text>
+</g>`;
+}
 /* 距离某个器材最近的容器（可选过滤条件），用于「插进最近的容器」「吸取 / 滴加」这类就近操作 */
 function nearestVessel(v, pred, maxD) {
   const lim = maxD || 260;
@@ -765,7 +788,7 @@ function renderChem() {
     if (o.kind === 'saltbridge') o.live = !!gv.ok;
     if (o.kind === 'galv') o.live = !!gv.ok && !!(gv.cuV && gv.cuV.cellOn);
   });
-  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' || v.kind === 'galv' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' || v.kind === 'znplate' || v.kind === 'cuplate' || v.kind === 'saltbridge' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' || v.kind === 'galv' || v.kind === 'balance' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' || v.kind === 'znplate' || v.kind === 'cuplate' || v.kind === 'saltbridge' ? 2 : v.kind === 'stopper' ? 2 : 1);
   const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
   const body = C.items.length
     ? ordered.map(v => {
@@ -787,6 +810,7 @@ function renderChem() {
         if (v.kind === 'cuplate') return cuplateSVG(v);
         if (v.kind === 'saltbridge') return saltbridgeSVG(v);
         if (v.kind === 'galv') return galvSVG(v);
+        if (v.kind === 'balance') return balanceSVG(v);
         if (v.kind === 'spoon') return spoonSVG(v);
         return vesselSVG(v);
       }).join('')
@@ -818,6 +842,21 @@ function renderInspector() {
   const box = $('#chem-inspector');
   const v = C.sel === null ? null : C.items.find(x => x.id === C.sel);
   if (!v) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  if (v.kind === 'balance') {
+    box.classList.add('on');
+    const now = +benchMass().toFixed(1);
+    box.innerHTML = `
+      <div class="insp-title"><span class="k">托盘天平</span><span class="b">#${v.id}</span>
+        <button class="x" data-act="close">✕</button></div>
+      <div class="kv"><span class="k">当前示数</span><span class="v">${num(now, 1)} g</span></div>
+      <div class="kv"><span class="k">已称量</span><span class="v">${v.weighNo || 0} 次${v.read !== undefined ? '，上次 ' + num(v.read, 1) + ' g' : ''}</span></div>
+      <div class="kv"><span class="k">量程</span><span class="v">0 ~ 500 g，精确到 0.1 g</span></div>
+      <div class="hint-box">示数是台面上<b>所有器皿 + 药品</b>的合计质量（含瓶塞、铁钉）。反应前后各称一次，读数不变就说明<b>质量守恒</b>；敞口产气时气体会跑掉，读数会变小。</div>
+      <div class="insp-actions"><button class="btn sm" data-act="weigh">称量并记录</button>
+        <button class="btn sm danger" data-act="remove">移出台面</button></div>`;
+    bindInsp(box, v);
+    return;
+  }
   if (v.kind === 'lamp') {
     box.classList.add('on');
     box.innerHTML = `
@@ -1297,6 +1336,16 @@ function bindInsp(box, v) {
       }
       if (act === 'igniteAir') {
         igniteAir(v);
+        renderChem(); renderInspector();
+      }
+      if (act === 'weigh') {
+        const r = balanceReading(v);
+        v.read = r;
+        v.weighNo = (v.weighNo || 0) + 1;
+        if (!v.reads) v.reads = [];
+        v.reads.push(r);
+        logIt('', `天平示数：<b>${num(r, 1)} g</b>（第 ${v.weighNo} 次称量，含所有器皿与药品）`, '');
+        toast(`天平示数 ${num(r, 1)} g`);
         renderChem(); renderInspector();
       }
       if (act === 'topple') {

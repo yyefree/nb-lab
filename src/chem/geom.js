@@ -53,8 +53,15 @@ const VESSELS = {
   /* 容量瓶：平底瓶身 + 细长颈，全瓶只有一条 100 mL 刻度线（在瓶颈上） */
   cflask: { name: '容量瓶', w: 82, h: 156, cap: 100, levelH: 120, baseY: 152,
     inner: 'M29,12 H53 V34 L68,70 Q74,80 74,96 V142 Q74,152 66,152 H16 Q8,152 8,142 V96 Q8,80 14,70 L29,34 Z',
-    outer: 'M31,8 H51 M29,10 H53 V34 L68,70 Q74,80 74,96 V144 Q74,152 66,152 H16 Q8,152 8,144 V96 Q8,80 14,70 L29,34 Z' }
+    outer: 'M31,8 H51 M29,10 H53 V34 L68,70 Q74,80 74,96 V144 Q74,152 66,152 H16 Q8,152 8,144 V96 Q8,80 14,70 L29,34 Z' },
+  /* 托盘天平：不放液体，只用来读数；cap=0 表示不能往里倒药 */
+  balance: { name: '托盘天平', w: 176, h: 104, cap: 0, levelH: 0, baseY: 98,
+    inner: 'M14,92 H162 V98 H14 Z',
+    outer: 'M10,90 H166 V100 H10 Z' }
 };
+/* 玻璃器皿的自重（g）：天平读数 = 自重 + 里面装的东西 */
+const TARE = { tube: 12, beaker: 45, flask: 62, gasjar: 68, dish: 22, spoon: 8, trough: 130, funnel: 16,
+  cylinder: 26, distflask: 74, fsep: 62, burette: 42, uwater: 58, cflask: 44, balance: 0 };
 const LAMP = { w: 66, h: 68, baseY: 68 };
 
 /* 拼装件（铁架台 / 导管 / 橡皮塞）：不是容器，没有液体属性 */
@@ -166,4 +173,4 @@ function liquidGeom(kind, topY) {
 }
 
 
-export { LAMP, RIG, VESSELS, geomOf, liquidGeom, nameOf };
+export { LAMP, RIG, TARE, VESSELS, geomOf, liquidGeom, nameOf };

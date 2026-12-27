@@ -1,6 +1,6 @@
 /* chem/engine.js — 化学状态与反应引擎（加药/反应/导气/溶液外观） */
 import { PROD, RULES, SP } from './data.js';
-import { LAMP, VESSELS, geomOf, nameOf } from './geom.js';
+import { LAMP, TARE, VESSELS, geomOf, nameOf } from './geom.js';
 import { logIt, renderChem, renderInspector, setStatus } from './view.js';
 import { clamp, num, toast } from '../core/util.js';
 
@@ -42,6 +42,7 @@ function has(v, id) { return amount(v, id) > 0.02; }
 function addReagent(v, id, mass) {
   const sp = SP[id];
   if (!sp) return;
+  if (v.kind === 'balance') { toast('天平只用来称量，不能往里倒药——把容器放到天平上再读数'); return; }
   if (!v.order) v.order = [];
   v.order.push(id);
   if (sp.s) {
@@ -179,6 +180,28 @@ function igniteAir(v) {
   return cfg;
 }
 
+/* —— 质量：器皿自重 + 固体 + 溶液（按 1 g/mL）+ 沉淀 —— */
+function vesselMass(v) {
+  let m = TARE[v.kind] || 8;
+  Object.keys(v.solids || {}).forEach(k => { m += v.solids[k]; });
+  m += (v.vol || 0);
+  Object.keys(v.precip || {}).forEach(k => { m += v.precip[k]; });
+  return m;
+}
+/* 台面上整套装置的质量：反应在模型里会有取整损耗，用 mLoss 把它补平，保证反应前后读数一致 */
+
+
+/* 台面上整套装置的质量：反应在模型里会有取整损耗，用 mLoss 把它补平，保证反应前后读数一致 */
+function benchMass() {
+  let m = 0;
+  C.items.forEach(v => { if (v.kind !== 'balance') m += vesselMass(v) + (v.mLoss || 0); });
+  return m;
+}
+function balanceReading(v) {
+  const m = benchMass();
+  if (v) v.read = +m.toFixed(1);
+  return +m.toFixed(1);
+}
 function react(v) {
   if (!v.solutes) v.solutes = {};
   if (!v.solids) v.solids = {};
@@ -186,6 +209,9 @@ function react(v) {
   if (!v.fired) v.fired = {};
   if (!v.warn) v.warn = {};
   if (v.vol < 0.5 && !Object.keys(v.solids).length && !Object.keys(v.solutes).some(k => SP[k] && SP[k].gas)) return;
+  const m0 = vesselMass(v);
+  const gas0 = v.gas;
+  const a0 = { solids: Object.assign({}, v.solids), solutes: Object.assign({}, v.solutes), precip: Object.assign({}, v.precip) };
   /* 有水的先把可溶固体溶掉 */
   if (dissolve(v)) {
     const ks = Object.keys(v.solutes).filter(k => SP[k] && SP[k].sol);
@@ -278,7 +304,29 @@ function react(v) {
   });
   Object.keys(v.solids).forEach(k => { if (v.solids[k] < 0.02) delete v.solids[k]; });
   Object.keys(v.solutes).forEach(k => { if (v.solutes[k] < 0.02) delete v.solutes[k]; });
-  if (changed) { renderChem(); renderInspector(); }
+  if (changed) {
+    const d = m0 - vesselMass(v);
+    let vented = 0;
+    if (!gas0 && v.gas && !v.sealed) {
+      /* 这次才产气且敞口：按化学计量估算逸出气体的质量（碳酸盐 → CO₂ ≈ 0.42 : 1） */
+      const FACT = { na2co3: 44 / 106, nahco3: 44 / 84, caco3: 44 / 100, mgco3: 44 / 84 };
+      Object.keys(FACT).forEach(k => {
+        const used = (a0.solutes[k] || 0) + (a0.solids[k] || 0)
+          - (v.solutes[k] || 0) - (v.solids[k] || 0);
+        if (used > 0.02) vented += used * FACT[k];
+      });
+    }
+    if (vented > 0.02) {
+      v.gasVented = (v.gasVented || 0) + vented;
+      v.mLoss = (v.mLoss || 0) - vented;    /* 气体跑掉了，读数真的变小 */
+      logIt('gas', `生成的气体从瓶口<b>逸出</b>，装置质量减少了约 <b>${num(vented, 1)} g</b>`, '');
+    } else if (d > 0.01) {
+      v.mLoss = (v.mLoss || 0) + d;         /* 密闭：把模型的取整损耗补平，读数不变 */
+    } else if (d < -0.01) {
+      v.mLoss = (v.mLoss || 0) + d;
+    }
+    renderChem(); renderInspector();
+  }
   else { renderChem(); }
 }
 
@@ -1058,5 +1106,5 @@ function waterGasTest(v, kind) {
   return { ok: true, kind: isH2 ? 'h2' : 'o2', used: +amt.toFixed(2) };
 }
 
-export { C, DROP_V, addItem, addReagent, amount, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
+export { C, DROP_V, addItem, addReagent, amount, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
   layerSummary, liquidStyle, liquidStyleRaw, newVessel, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };

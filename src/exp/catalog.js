@@ -28,7 +28,49 @@ const ordOf = (v, id) => (v.order || []).indexOf(id);
 
 const EXPS = {
   chem: [
-    { name:'测定空气中氧气的含量（红磷 · 水倒吸 1/5）', tag:'九年级上 · 我们周围的空气',
+    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
+      desc:'锥形瓶里装着硫酸铜溶液，铁钉浸在里面，反应正在进行：铁不断溶解、红色的铜不断析出。反应过程中称一次，等反应结束后再称一次——两次示数完全相同，说明化学反应前后物质的总质量不变。',
+      build(){
+        const bl = addItem('balance');
+        bl.x = 60; bl.y = 468 - VESSELS.balance.baseY;
+        const fl = addItem('flask');
+        fl.x = 250; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'cuso4');
+        addReagent(fl, 'fe', 1);
+        renderChem();
+        setStatus('铁钉浸在硫酸铜溶液里，反应正在进行 —— 先称一次，反应后再称一次');
+      },
+      warns:[
+        { m:'一定要在<b>反应前</b>称一次，反应<b>结束后</b>再称一次，两次读数比较才有意义', w:()=>false },
+        { m:'天平读数包含所有器皿（锥形瓶、铁钉、瓶塞），所以两次称的是"同一套装置"', w:()=>false }
+      ],
+      steps:[
+        { t:'铁钉浸入硫酸铜溶液，反应开始；把整套装置放上天平称量', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 1) },
+        { t:'观察铁钉表面析出红色铜、蓝色溶液变浅绿色', c:()=>anyV(v=>v.precip && (v.precip.cu||0) > 0.02) },
+        { t:'反应结束后再称一次', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 2) },
+        { t:'两次示数相同，得出「反应前后总质量不变」', c:()=>anyV(v=>v.kind==='balance' && (v.reads||[]).length >= 2 && Math.abs(v.reads[0] - v.reads[1]) < 0.15) }
+      ]},
+    { name:'敞口容器：碳酸钠与盐酸反应后示数变小', tag:'九年级上 · 质量守恒定律',
+      desc:'同是"反应前后各称一次"，这次却称不平：锥形瓶敞着口，碳酸钠与盐酸反应生成的二氧化碳气体跑到空气里去了，所以装置总质量变小。减少的质量正是逸出气体的质量——反应本身仍然遵守质量守恒。',
+      build(){
+        const bl = addItem('balance');
+        bl.x = 60; bl.y = 468 - VESSELS.balance.baseY;
+        const fl = addItem('flask');
+        fl.x = 250; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'na2co3');
+        renderChem();
+        setStatus('先称量，再倒入稀盐酸，气泡冒出后再称第二次');
+      },
+      warns:[
+        { m:'锥形瓶敞口，生成的 CO₂ 不断逸出，所以第二次读数比「原读数 + 倒入的盐酸质量」要<b>少一截</b>', w:()=>false },
+        { m:'若把瓶口塞紧（或用气球收集气体），两次读数就会相同 —— 这才是质量守恒的正确做法', w:()=>false }
+      ],
+      steps:[
+        { t:'把锥形瓶（内盛碳酸钠溶液）放上天平称量', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 1) },
+        { t:'倒入稀盐酸，观察冒气泡', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'hcl')) },
+        { t:'气泡停止后再称一次（读数涨得比倒入的盐酸少）', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 2) },
+        { t:'得出「少掉的那部分质量就是逸出的 CO₂」', c:()=>(anyV(v=>(v.gasVented||0) > 0.5) || anyV(v=>(v.mLoss||0) < -0.5)) && anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 2) }
+      ]},    { name:'测定空气中氧气的含量（红磷 · 水倒吸 1/5）', tag:'九年级上 · 我们周围的空气',
       desc:'集气瓶底先留少量水，用燃烧匙把红磷点燃后伸进瓶里、塞紧瓶塞。红磷燃烧产生大量白烟，把瓶内的氧气耗尽；冷却后打开止水夹，外界大气压把水压进瓶内，进水体积约占原空气体积的 1/5 —— 说明氧气约占空气体积的 1/5。',
       build(){
         const tr = addItem('trough');

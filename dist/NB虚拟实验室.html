@@ -922,7 +922,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">NB</div>
-      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-085107</p></div>
+      <div class="brand-txt"><h1>NB 虚拟实验室</h1><p>网页版 · v20261227-090005</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1368,8 +1368,15 @@ const VESSELS = {
   /* 容量瓶：平底瓶身 + 细长颈，全瓶只有一条 100 mL 刻度线（在瓶颈上） */
   cflask: { name: '容量瓶', w: 82, h: 156, cap: 100, levelH: 120, baseY: 152,
     inner: 'M29,12 H53 V34 L68,70 Q74,80 74,96 V142 Q74,152 66,152 H16 Q8,152 8,142 V96 Q8,80 14,70 L29,34 Z',
-    outer: 'M31,8 H51 M29,10 H53 V34 L68,70 Q74,80 74,96 V144 Q74,152 66,152 H16 Q8,152 8,144 V96 Q8,80 14,70 L29,34 Z' }
+    outer: 'M31,8 H51 M29,10 H53 V34 L68,70 Q74,80 74,96 V144 Q74,152 66,152 H16 Q8,152 8,144 V96 Q8,80 14,70 L29,34 Z' },
+  /* 托盘天平：不放液体，只用来读数；cap=0 表示不能往里倒药 */
+  balance: { name: '托盘天平', w: 176, h: 104, cap: 0, levelH: 0, baseY: 98,
+    inner: 'M14,92 H162 V98 H14 Z',
+    outer: 'M10,90 H166 V100 H10 Z' }
 };
+/* 玻璃器皿的自重（g）：天平读数 = 自重 + 里面装的东西 */
+const TARE = { tube: 12, beaker: 45, flask: 62, gasjar: 68, dish: 22, spoon: 8, trough: 130, funnel: 16,
+  cylinder: 26, distflask: 74, fsep: 62, burette: 42, uwater: 58, cflask: 44, balance: 0 };
 const LAMP = { w: 66, h: 68, baseY: 68 };
 
 /* 拼装件（铁架台 / 导管 / 橡皮塞）：不是容器，没有液体属性 */
@@ -1510,6 +1517,7 @@ const TOOLS = [
   { kind: 'condenser', cat: 'aux', label: '冷凝管', icon: '<rect x="4" y="12" width="32" height="9" rx="4.5" fill="#dbe9f5" stroke="#9fb5cb" stroke-width="1"/><path d="M1,16.5 h38" stroke="#cfe0ef" stroke-width="3" stroke-linecap="round"/><path d="M9,12 v-5" stroke="#9fb5cb" stroke-width="1.6"/><path d="M31,21 v5" stroke="#9fb5cb" stroke-width="1.6"/>' },
   { kind: 'tongs', cat: 'aux', label: '坩埚钳', icon: '<path d="M7,26 L27,16" stroke="#9aa3ad" stroke-width="2.6" stroke-linecap="round"/><path d="M7,10 L27,16" stroke="#9aa3ad" stroke-width="2.6" stroke-linecap="round"/><path d="M27,16 L34,13" stroke="#c8ced6" stroke-width="2" stroke-linecap="round"/><path d="M27,16 L34,19" stroke="#c8ced6" stroke-width="2" stroke-linecap="round"/>' },
   { kind: 'thermo', cat: 'aux', label: '温度计', icon: '<rect x="16" y="4" width="8" height="26" rx="4" fill="#e6f1fb" stroke="#9fb5cb" stroke-width="1.2"/><circle cx="20" cy="31" r="3.6" fill="#c9413a"/><rect x="19.2" y="14" width="1.8" height="17" fill="#d1453b"/><path d="M24,9 h3 M24,14 h2.4 M24,19 h3 M24,24 h2.4" stroke="#8fb4d2" stroke-width=".9"/>' },
+  { kind: 'balance', cat: 'aux', label: '托盘天平', icon: '<rect x="6" y="26" width="28" height="7" rx="2" fill="#dbe5ef" stroke="#8fb0cc" stroke-width="1.4"/><rect x="18" y="14" width="4" height="12" fill="#cfd8e2" stroke="#8fb0cc" stroke-width="1.2"/><path d="M20,15 L8,11 M20,15 L32,11" stroke="#a9bccd" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="8" cy="10" rx="6" ry="1.8" fill="#eef4fa" stroke="#8fb0cc" stroke-width="1.1"/><ellipse cx="32" cy="10" rx="6" ry="1.8" fill="#eef4fa" stroke="#8fb0cc" stroke-width="1.1"/><rect x="10" y="27.5" width="10" height="3.6" rx="1" fill="#1d2a36"/>' },
   { kind: 'gauze', cat: 'aux', label: '石棉网', icon: '<rect x="2" y="15" width="36" height="8" rx="2" fill="#c3ccd6" stroke="#8e9aa8" stroke-width="1"/><path d="M4,18 h32 M4,20 h32" stroke="#8e9aa8" stroke-width=".7"/><path d="M10,15 v8 M20,15 v8 M30,15 v8" stroke="#8e9aa8" stroke-width=".7" opacity=".6"/>' },
   { kind: 'fsep', cat: 'vessel', label: '分液漏斗', icon: '<path d="M15,4 h10 v6 q9,5 9,15 q0,17 -14,20 q-14,-3 -14,-20 q0,-10 9,-15 z" fill="none" stroke="#8fb0cc" stroke-width="1.8"/><path d="M20,45 v6" stroke="#8fb0cc" stroke-width="2.4"/><circle cx="20" cy="41" r="3.4" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1.2"/><path d="M8,22 q12,5 24,0 v8 q-12,5 -24,0 z" fill="#8e4bb5" opacity=".55"/><path d="M8,14 q12,4 24,0 v8 q-12,4 -24,0 z" fill="#d9b06a" opacity=".5"/>' },
   { kind: 'burette', cat: 'vessel', label: '滴定管', icon: '<path d="M16,3 h8 v29 l-4,4 l-4,-4 z" fill="none" stroke="#8fb0cc" stroke-width="1.6"/><path d="M16,14 h8 v18 l-4,4 l-4,-4 z" fill="#cbe6f7" opacity=".85"/><path d="M25,11 h5 M25,17 h4 M25,23 h5 M25,29 h4" stroke="#b9cfe2" stroke-width=".9"/><circle cx="20" cy="33" r="3" fill="#dbe9f5" stroke="#8fb0cc" stroke-width="1"/>' },
@@ -2347,6 +2355,29 @@ function gauzeSVG(v) {
 </g>`;
 }
 
+/* 托盘天平：底座 + 立柱 + 托盘 + 指针 + 示数窗（示数 = 台面上装置合计质量） */
+function balanceSVG(v) {
+  const m = benchMass().toFixed(1);
+  const tilt = Math.max(-6, Math.min(6, (benchMass() - 150) / 40));
+  return `
+<g class="item-g ${C.sel === v.id ? 'sel' : ''}" data-id="${v.id}" transform="translate(${v.x},${v.y})">
+  <rect class="sel-ring" x="-6" y="-8" width="188" height="112" rx="6" fill="none"
+    stroke="#3f8cff" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>
+  <rect x="2" y="76" width="172" height="22" rx="5" fill="#dfe7ef" stroke="#9aa8b6" stroke-width="1.2"/>
+  <rect x="12" y="82" width="70" height="11" rx="2.5" fill="#1d2a36" stroke="#0f1720" stroke-width=".8"/>
+  <text x="47" y="90.6" font-size="8.4" fill="#63e6a8" text-anchor="middle" font-family="ui-monospace,Consolas,monospace">${m} g</text>
+  <circle cx="122" cy="86" r="5.4" fill="#e7eef6" stroke="#9aa8b6" stroke-width="1"/>
+  <path d="M122,86 L${122 + tilt},81" stroke="#e0685f" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="84" y="30" width="8" height="48" rx="2" fill="#cfd8e2" stroke="#9aa8b6" stroke-width="1"/>
+  <path d="M88,32 L26,24 M88,32 L150,24" stroke="#b7c3cf" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M26,24 V16 M150,24 V16" stroke="#9aa8b6" stroke-width=".9"/>
+  <path d="M210,16 H90" stroke="#9aa8b6" stroke-width=".9" opacity="0"/>
+  <path d="M6,16 H46 M130,16 H170" stroke="#9aa8b6" stroke-width="1"/>
+  <path d="M3,16 Q3,23 26,23 Q49,23 49,16" fill="#eef4fa" stroke="#9aa8b6" stroke-width="1.2"/>
+  <path d="M127,16 Q127,23 150,23 Q173,23 173,16" fill="#eef4fa" stroke="#9aa8b6" stroke-width="1.2"/>
+  <text x="88" y="18" font-size="6.6" fill="#8fb4d2" text-anchor="middle">托盘天平</text>
+</g>`;
+}
 /* 距离某个器材最近的容器（可选过滤条件），用于「插进最近的容器」「吸取 / 滴加」这类就近操作 */
 function nearestVessel(v, pred, maxD) {
   const lim = maxD || 260;
@@ -2374,7 +2405,7 @@ function renderChem() {
     if (o.kind === 'saltbridge') o.live = !!gv.ok;
     if (o.kind === 'galv') o.live = !!gv.ok && !!(gv.cuV && gv.cuV.cellOn);
   });
-  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' || v.kind === 'galv' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' || v.kind === 'znplate' || v.kind === 'cuplate' || v.kind === 'saltbridge' ? 2 : v.kind === 'stopper' ? 2 : 1);
+  const zOrder = v => (v.kind === 'lamp' ? 3 : v.kind === 'stand' || v.kind === 'trough' || v.kind === 'gauze' || v.kind === 'battery' || v.kind === 'galv' || v.kind === 'balance' ? 0 : v.kind === 'hose' || v.kind === 'rod' || v.kind === 'dropper' || v.kind === 'pipette' || v.kind === 'clamp' || v.kind === 'tongs' || v.kind === 'condenser' || v.kind === 'thermo' || v.kind === 'electrode' || v.kind === 'znplate' || v.kind === 'cuplate' || v.kind === 'saltbridge' ? 2 : v.kind === 'stopper' ? 2 : 1);
   const ordered = C.items.slice().sort((a, b) => zOrder(a) - zOrder(b));
   const body = C.items.length
     ? ordered.map(v => {
@@ -2396,6 +2427,7 @@ function renderChem() {
         if (v.kind === 'cuplate') return cuplateSVG(v);
         if (v.kind === 'saltbridge') return saltbridgeSVG(v);
         if (v.kind === 'galv') return galvSVG(v);
+        if (v.kind === 'balance') return balanceSVG(v);
         if (v.kind === 'spoon') return spoonSVG(v);
         return vesselSVG(v);
       }).join('')
@@ -2427,6 +2459,21 @@ function renderInspector() {
   const box = $('#chem-inspector');
   const v = C.sel === null ? null : C.items.find(x => x.id === C.sel);
   if (!v) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  if (v.kind === 'balance') {
+    box.classList.add('on');
+    const now = +benchMass().toFixed(1);
+    box.innerHTML = `
+      <div class="insp-title"><span class="k">托盘天平</span><span class="b">#${v.id}</span>
+        <button class="x" data-act="close">✕</button></div>
+      <div class="kv"><span class="k">当前示数</span><span class="v">${num(now, 1)} g</span></div>
+      <div class="kv"><span class="k">已称量</span><span class="v">${v.weighNo || 0} 次${v.read !== undefined ? '，上次 ' + num(v.read, 1) + ' g' : ''}</span></div>
+      <div class="kv"><span class="k">量程</span><span class="v">0 ~ 500 g，精确到 0.1 g</span></div>
+      <div class="hint-box">示数是台面上<b>所有器皿 + 药品</b>的合计质量（含瓶塞、铁钉）。反应前后各称一次，读数不变就说明<b>质量守恒</b>；敞口产气时气体会跑掉，读数会变小。</div>
+      <div class="insp-actions"><button class="btn sm" data-act="weigh">称量并记录</button>
+        <button class="btn sm danger" data-act="remove">移出台面</button></div>`;
+    bindInsp(box, v);
+    return;
+  }
   if (v.kind === 'lamp') {
     box.classList.add('on');
     box.innerHTML = `
@@ -2906,6 +2953,16 @@ function bindInsp(box, v) {
       }
       if (act === 'igniteAir') {
         igniteAir(v);
+        renderChem(); renderInspector();
+      }
+      if (act === 'weigh') {
+        const r = balanceReading(v);
+        v.read = r;
+        v.weighNo = (v.weighNo || 0) + 1;
+        if (!v.reads) v.reads = [];
+        v.reads.push(r);
+        logIt('', `天平示数：<b>${num(r, 1)} g</b>（第 ${v.weighNo} 次称量，含所有器皿与药品）`, '');
+        toast(`天平示数 ${num(r, 1)} g`);
         renderChem(); renderInspector();
       }
       if (act === 'topple') {
@@ -3506,6 +3563,7 @@ function has(v, id) { return amount(v, id) > 0.02; }
 function addReagent(v, id, mass) {
   const sp = SP[id];
   if (!sp) return;
+  if (v.kind === 'balance') { toast('天平只用来称量，不能往里倒药——把容器放到天平上再读数'); return; }
   if (!v.order) v.order = [];
   v.order.push(id);
   if (sp.s) {
@@ -3643,6 +3701,28 @@ function igniteAir(v) {
   return cfg;
 }
 
+/* —— 质量：器皿自重 + 固体 + 溶液（按 1 g/mL）+ 沉淀 —— */
+function vesselMass(v) {
+  let m = TARE[v.kind] || 8;
+  Object.keys(v.solids || {}).forEach(k => { m += v.solids[k]; });
+  m += (v.vol || 0);
+  Object.keys(v.precip || {}).forEach(k => { m += v.precip[k]; });
+  return m;
+}
+/* 台面上整套装置的质量：反应在模型里会有取整损耗，用 mLoss 把它补平，保证反应前后读数一致 */
+
+
+/* 台面上整套装置的质量：反应在模型里会有取整损耗，用 mLoss 把它补平，保证反应前后读数一致 */
+function benchMass() {
+  let m = 0;
+  C.items.forEach(v => { if (v.kind !== 'balance') m += vesselMass(v) + (v.mLoss || 0); });
+  return m;
+}
+function balanceReading(v) {
+  const m = benchMass();
+  if (v) v.read = +m.toFixed(1);
+  return +m.toFixed(1);
+}
 function react(v) {
   if (!v.solutes) v.solutes = {};
   if (!v.solids) v.solids = {};
@@ -3650,6 +3730,9 @@ function react(v) {
   if (!v.fired) v.fired = {};
   if (!v.warn) v.warn = {};
   if (v.vol < 0.5 && !Object.keys(v.solids).length && !Object.keys(v.solutes).some(k => SP[k] && SP[k].gas)) return;
+  const m0 = vesselMass(v);
+  const gas0 = v.gas;
+  const a0 = { solids: Object.assign({}, v.solids), solutes: Object.assign({}, v.solutes), precip: Object.assign({}, v.precip) };
   /* 有水的先把可溶固体溶掉 */
   if (dissolve(v)) {
     const ks = Object.keys(v.solutes).filter(k => SP[k] && SP[k].sol);
@@ -3742,7 +3825,29 @@ function react(v) {
   });
   Object.keys(v.solids).forEach(k => { if (v.solids[k] < 0.02) delete v.solids[k]; });
   Object.keys(v.solutes).forEach(k => { if (v.solutes[k] < 0.02) delete v.solutes[k]; });
-  if (changed) { renderChem(); renderInspector(); }
+  if (changed) {
+    const d = m0 - vesselMass(v);
+    let vented = 0;
+    if (!gas0 && v.gas && !v.sealed) {
+      /* 这次才产气且敞口：按化学计量估算逸出气体的质量（碳酸盐 → CO₂ ≈ 0.42 : 1） */
+      const FACT = { na2co3: 44 / 106, nahco3: 44 / 84, caco3: 44 / 100, mgco3: 44 / 84 };
+      Object.keys(FACT).forEach(k => {
+        const used = (a0.solutes[k] || 0) + (a0.solids[k] || 0)
+          - (v.solutes[k] || 0) - (v.solids[k] || 0);
+        if (used > 0.02) vented += used * FACT[k];
+      });
+    }
+    if (vented > 0.02) {
+      v.gasVented = (v.gasVented || 0) + vented;
+      v.mLoss = (v.mLoss || 0) - vented;    /* 气体跑掉了，读数真的变小 */
+      logIt('gas', `生成的气体从瓶口<b>逸出</b>，装置质量减少了约 <b>${num(vented, 1)} g</b>`, '');
+    } else if (d > 0.01) {
+      v.mLoss = (v.mLoss || 0) + d;         /* 密闭：把模型的取整损耗补平，读数不变 */
+    } else if (d < -0.01) {
+      v.mLoss = (v.mLoss || 0) + d;
+    }
+    renderChem(); renderInspector();
+  }
   else { renderChem(); }
 }
 
@@ -9989,7 +10094,49 @@ const ordOf = (v, id) => (v.order || []).indexOf(id);
 
 const EXPS = {
   chem: [
-    { name:'测定空气中氧气的含量（红磷 · 水倒吸 1/5）', tag:'九年级上 · 我们周围的空气',
+    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
+      desc:'锥形瓶里装着硫酸铜溶液，铁钉浸在里面，反应正在进行：铁不断溶解、红色的铜不断析出。反应过程中称一次，等反应结束后再称一次——两次示数完全相同，说明化学反应前后物质的总质量不变。',
+      build(){
+        const bl = addItem('balance');
+        bl.x = 60; bl.y = 468 - VESSELS.balance.baseY;
+        const fl = addItem('flask');
+        fl.x = 250; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'cuso4');
+        addReagent(fl, 'fe', 1);
+        renderChem();
+        setStatus('铁钉浸在硫酸铜溶液里，反应正在进行 —— 先称一次，反应后再称一次');
+      },
+      warns:[
+        { m:'一定要在<b>反应前</b>称一次，反应<b>结束后</b>再称一次，两次读数比较才有意义', w:()=>false },
+        { m:'天平读数包含所有器皿（锥形瓶、铁钉、瓶塞），所以两次称的是"同一套装置"', w:()=>false }
+      ],
+      steps:[
+        { t:'铁钉浸入硫酸铜溶液，反应开始；把整套装置放上天平称量', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 1) },
+        { t:'观察铁钉表面析出红色铜、蓝色溶液变浅绿色', c:()=>anyV(v=>v.precip && (v.precip.cu||0) > 0.02) },
+        { t:'反应结束后再称一次', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 2) },
+        { t:'两次示数相同，得出「反应前后总质量不变」', c:()=>anyV(v=>v.kind==='balance' && (v.reads||[]).length >= 2 && Math.abs(v.reads[0] - v.reads[1]) < 0.15) }
+      ]},
+    { name:'敞口容器：碳酸钠与盐酸反应后示数变小', tag:'九年级上 · 质量守恒定律',
+      desc:'同是"反应前后各称一次"，这次却称不平：锥形瓶敞着口，碳酸钠与盐酸反应生成的二氧化碳气体跑到空气里去了，所以装置总质量变小。减少的质量正是逸出气体的质量——反应本身仍然遵守质量守恒。',
+      build(){
+        const bl = addItem('balance');
+        bl.x = 60; bl.y = 468 - VESSELS.balance.baseY;
+        const fl = addItem('flask');
+        fl.x = 250; fl.y = 468 - VESSELS.flask.baseY;
+        addReagent(fl, 'na2co3');
+        renderChem();
+        setStatus('先称量，再倒入稀盐酸，气泡冒出后再称第二次');
+      },
+      warns:[
+        { m:'锥形瓶敞口，生成的 CO₂ 不断逸出，所以第二次读数比「原读数 + 倒入的盐酸质量」要<b>少一截</b>', w:()=>false },
+        { m:'若把瓶口塞紧（或用气球收集气体），两次读数就会相同 —— 这才是质量守恒的正确做法', w:()=>false }
+      ],
+      steps:[
+        { t:'把锥形瓶（内盛碳酸钠溶液）放上天平称量', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 1) },
+        { t:'倒入稀盐酸，观察冒气泡', c:()=>anyV(v=>v.kind==='flask' && everHad(v,'hcl')) },
+        { t:'气泡停止后再称一次（读数涨得比倒入的盐酸少）', c:()=>anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 2) },
+        { t:'得出「少掉的那部分质量就是逸出的 CO₂」', c:()=>(anyV(v=>(v.gasVented||0) > 0.5) || anyV(v=>(v.mLoss||0) < -0.5)) && anyV(v=>v.kind==='balance' && (v.weighNo||0) >= 2) }
+      ]},    { name:'测定空气中氧气的含量（红磷 · 水倒吸 1/5）', tag:'九年级上 · 我们周围的空气',
       desc:'集气瓶底先留少量水，用燃烧匙把红磷点燃后伸进瓶里、塞紧瓶塞。红磷燃烧产生大量白烟，把瓶内的氧气耗尽；冷却后打开止水夹，外界大气压把水压进瓶内，进水体积约占原空气体积的 1/5 —— 说明氧气约占空气体积的 1/5。',
       build(){
         const tr = addItem('trough');
@@ -14772,11 +14919,11 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-085107',
+  version: 'v20261227-090005',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
-    addItem, addReagent, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, platesOf, galvanicSetup, galvanize, galvanicStop, galvanicEmf, waterEly, waterElyStop, waterGasTest, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
+    addItem, addReagent, balanceReading, benchMass, doFilter, drip, dropAll, igniteAir, lampPlace, shakeExtract, settleLayers, drawLower, pourUpper, layerSummary, buretteFill, buretteDrop, buretteRead, flaskConc, flaskFill, flaskEye, flaskShake, pipFill, pipDeliver, ionReport, electrodesOf, electrolyze, electrolyzeStop, platesOf, galvanicSetup, galvanize, galvanicStop, galvanicEmf, waterEly, waterElyStop, waterGasTest, liquidStyle, phOf, phPaper, stir, suck, DROP_V, pourInto, cylRead, preset, expStart, addPart, duplicatePart, duplicateAll, addTable, syncTbLayer,
     solveCircuit, ohmMeasure, renderChem, renderPhy, renderInspector, renderPhyInspector,
     logIt, setStatus, kbShow, setPhyZoom, setPhyView, undo, redo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
