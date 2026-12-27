@@ -4,7 +4,7 @@
    进度存本机 localStorage（键 nbQuest.v1），不联网、不依赖账号。
    关卡顺序即知识顺序，前一关通关才解锁下一关（首关默认解锁）。 */
 import { $, toast } from '../core/util.js';
-import { EXPS } from './catalog.js';
+import { EXPS } from './catalog/index.js';
 import { QB } from './quiz.js';
 import { expStart } from './runner.js';
 

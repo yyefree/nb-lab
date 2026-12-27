@@ -11,7 +11,7 @@ import { O, OPT } from '../opt/core.js';
 const VCN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光学' };
 const itemsOf = d => d.view === 'chem' ? d.chemItems : d.view === 'mech' ? d.mechItems : d.view === 'opt' ? d.optItems : d.phyItems;
 const isRig = d => d.view === 'mech' || d.view === 'opt';
-import { EXP, EXPS } from './catalog.js';
+import { EXP, EXPS } from './catalog/index.js';
 
 const RP = { view: 'chem', html: '' };
 

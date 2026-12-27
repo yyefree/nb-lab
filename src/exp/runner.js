@@ -3,7 +3,7 @@ import { C } from '../chem/engine.js';
 import { refreshPickUI } from '../chem/library.js';
 import { logIt, renderLog } from '../chem/view.js';
 import { $, CLOCK, docTitleSet, toast } from '../core/util.js';
-import { EXP, EXPS } from './catalog.js';
+import { EXP, EXPS } from './catalog/index.js';
 import { DT } from '../phy/core.js';
 import { dtRender } from '../phy/ui.js';
 import { mechClearRows } from '../mech/core.js';

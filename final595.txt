@@ -1,0 +1,43 @@
+全套自检 17 项（并行 13 + 独占 4），并行 3 路
+
+PASS  audit613        0.4s  问题 0 条 / 提示 7 条
+PASS  audit610        0.5s  扫描 45 个 JS 模块 + index.html：问题 0 条 / 提示 3 条
+PASS  probe603       10.0s  RESULT=PASS  通过 13 / 13
+PASS  probe594dev    10.5s  [dev] 合计 28 项，失败 0 项
+PASS  audit612       13.0s    · [存储占用] 2 键 / 合计 0.2 KB（nbQuest.v1, nbDocTitle.v1）
+PASS  probe604        8.0s  通过 39/39
+PASS  probe605        9.1s  通过 41/41
+PASS  probe606        9.0s  通过 33/33
+PASS  probe607        8.1s  通过 44/44
+PASS  probe594dist   10.3s  [dist] 合计 21 项，失败 0 项
+PASS  audit611       23.2s  (none)
+PASS  probe613dist    9.6s    ✓ 全程无运行时异常
+PASS  audit598      123.8s  (none)
+
+— 视口敏感项，逐项独占跑 —
+PASS  probe608       15.2s  通过 28/28
+PASS  probe609       16.3s  通过 27/27
+PASS  audit602       13.0s  ]
+PASS  audit604        9.5s  视口 5 个，问题视口 0 个，异常 0 条
+
+=== 汇总 ===
+项             结果   耗时
+audit613      PASS   0.4 s
+audit610      PASS   0.5 s
+probe603      PASS   10.0 s
+probe594dev   PASS   10.5 s
+audit612      PASS   13.0 s
+probe604      PASS   8.0 s
+probe605      PASS   9.1 s
+probe606      PASS   9.0 s
+probe607      PASS   8.1 s
+probe594dist  PASS   10.3 s
+audit611      PASS   23.2 s
+probe613dist  PASS   9.6 s
+audit598      PASS   123.8 s
+probe608      PASS   15.2 s
+probe609      PASS   16.3 s
+audit602      PASS   13.0 s
+audit604      PASS   9.5 s
+
+共跑 17 项，失败 0 项，墙钟约 97 秒（串行合计 290 秒）

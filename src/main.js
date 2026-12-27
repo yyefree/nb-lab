@@ -10,7 +10,7 @@ import { addPart, bindPhyStage, buildPhyUI, dtExport, dtRecord, dtRender, duplic
 import { CTL, CTL_TOOLS, ctlSetTool, ctlToggle, ctlIsPinned, ctlClearAll, ctlUndoPath, ctlStep, ctlSummary } from './phy/ctl.js';
 import { EN, energyOf, energyReset } from './phy/energy.js';
 import { closeDrawer, expStart, expTick, openDrawer } from './exp/runner.js';
-import { EXP, EXPS } from './exp/catalog.js';
+import { EXP, EXPS } from './exp/catalog/index.js';
 import { CONSOLE, applySnapshot, closeConsole, initConsole, openConsole, snapshot } from './exp/console.js';
 import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzAnswer, qzPool, qzCount, qzChapters, qzScoreRate, qzOk, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset } from './exp/quiz.js';
 import { bindQuiz, qzOpen, qzClose, qzRender } from './exp/quizui.js';
@@ -241,7 +241,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-192353',
+  version: 'v20261227-195849',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

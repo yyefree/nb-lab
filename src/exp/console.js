@@ -1,7 +1,7 @@
 /* exp/console.js —— 文件控制台（NB 的"文件控制台"）
    三个分区：精品资源（教材同步实验全集）/ 我的实验（本地保存）/ 回收站（可还原）。
    我的实验与回收站持久化在 localStorage（键 nbConsole.v1）。 */
-import { EXPS } from './catalog.js';
+import { EXPS } from './catalog/index.js';
 import { expStart } from './runner.js';
 import { C } from '../chem/engine.js';
 import { renderChem } from '../chem/view.js';
