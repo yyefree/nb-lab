@@ -182,6 +182,35 @@ setInterval(() => {
     need = true;
   });
 
+  /* 铁生锈：有水 + 接触空气（未塞紧）才会生锈；有食盐水更快 */
+  C.items.forEach(v => {
+    if (!VESSELS[v.kind]) return;
+    const fe = (v.solids && v.solids.fe) || 0;
+    if (fe <= 0.02) { v.rustT = 0; return; }
+    const wet = (v.vol || 0) > 0.3 || !!v.wet;
+    const airy = !v.stoppered && !v.sealed;
+    const salty = ((v.solutes && (v.solutes.nacl || 0)) || 0) > 0.3;
+    if (!wet || !airy) {
+      /* 干燥或隔绝空气：不但不生锈，已有的进度也慢慢退掉 */
+      if (v.rustT > 0) { v.rustT -= 1; need = true; }
+      return;
+    }
+    v.rustT = (v.rustT || 0) + (salty ? 3 : 1);
+    if (v.rustT >= 3) {
+      v.rustT = 0;
+      const take = Math.min(fe, 0.12);
+      v.solids.fe = fe - take;
+      if (v.solids.fe < 0.02) delete v.solids.fe;
+      v.solids.fe2o3 = (v.solids.fe2o3 || 0) + take;
+      v.rusted = (v.rusted || 0) + take;
+      need = true;
+      if (!v.rustLogged) {
+        v.rustLogged = true;
+        logIt('precip', `铁钉表面出现<b>红褐色铁锈</b>（Fe₂O₃·xH₂O）${salty ? '——<b>食盐水</b>明显加快了生锈速度' : '——水和空气中的氧气共同作用'}`,
+          '4Fe + 3O₂ + xH₂O → 2Fe₂O₃·xH₂O');
+      }
+    }
+  });
   if (need) { renderChem(); if (C.sel !== null) renderInspector(); }
   if (hotV) {
     C.series.push({ t: (Date.now() - C.t0) / 1000, temp: hotV.temp, vol: hotV.vol });

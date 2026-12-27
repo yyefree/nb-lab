@@ -28,7 +28,45 @@ const ordOf = (v, id) => (v.order || []).indexOf(id);
 
 const EXPS = {
   chem: [
-    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
+    { name:'铁生锈的条件：水与氧气缺一不可', tag:'九年级上 · 金属与金属材料',
+      desc:'三支试管各放一枚铁钉：第一支保持干燥，第二支加少量蒸馏水，第三支加食盐水。静置片刻，只有第二、三支的铁钉出现红褐色铁锈，第三支锈得更快——说明铁生锈是铁与空气中的氧气、水共同作用的结果，食盐水能加快生锈。',
+      build(){
+        const a = addItem('tube'); a.x = 150; a.y = 468 - VESSELS.tube.baseY; a.na = '干燥'; addReagent(a, 'fe', 1);
+        const b = addItem('tube'); b.x = 300; b.y = 468 - VESSELS.tube.baseY; b.na = '水'; addReagent(b, 'fe', 1);
+        const c = addItem('tube'); c.x = 450; c.y = 468 - VESSELS.tube.baseY; c.na = '食盐水'; addReagent(c, 'fe', 1);
+        renderChem();
+        setStatus('三支试管各有一枚铁钉：干燥 / 加水 / 加食盐水，静置观察');
+      },
+      warns:[
+        { m:'第一支试管必须保持<b>干燥</b>，否则"只缺水"这一对照就失效了', w:()=>false },
+        { m:'生锈需要同时有<b>水</b>和<b>氧气</b>；把试管塞紧（隔绝空气）后铁钉就不生锈了', w:()=>false }
+      ],
+      steps:[
+        { t:'三支试管各放入一枚光亮的铁钉', c:()=>anyV(v=>v.na==='干燥' && (v.solids.fe||0) > 0) },
+        { t:'第二支加蒸馏水、第三支加食盐水（没过铁钉一部分）', c:()=>anyV(v=>v.na==='食盐水' && (v.vol||0) > 0.3) },
+        { t:'静置观察：加水的铁钉表面开始出现红褐色铁锈', c:()=>anyV(v=>v.na==='水' && (v.rusted||0) > 0.05) },
+        { t:'对比得出结论：水 + 氧气共同作用才生锈，食盐水更快', c:()=>anyV(v=>v.na==='食盐水' && (v.rusted||0) > 0.05) }
+      ]},
+    { name:'食盐水加快铁生锈（对照实验）', tag:'九年级上 · 金属与金属材料',
+      desc:'两支试管里各放一枚铁钉并加等量的水，其中一支再加入少量食盐。相同时间后，加食盐的那支铁锈明显更多——食盐（电解质）会加快铁的锈蚀，这也是海边铁制品更容易生锈的原因。',
+      build(){
+        const a = addItem('tube'); a.x = 190; a.y = 468 - VESSELS.tube.baseY; a.na = '水';
+        addReagent(a, 'fe', 1); addReagent(a, 'h2o');
+        const b = addItem('tube'); b.x = 360; b.y = 468 - VESSELS.tube.baseY; b.na = '食盐水';
+        addReagent(b, 'fe', 1); addReagent(b, 'h2o'); addReagent(b, 'nacl', 2);
+        renderChem();
+        setStatus('两组都含水，右组多加食盐，比一比谁锈得快');
+      },
+      warns:[
+        { m:'对照实验只能有<b>一个变量</b>：两支试管的水量、铁钉大小都要一样，只差"有没有食盐"', w:()=>false },
+        { m:'食盐水只是<b>加快</b>生锈，不是生锈的必要条件', w:()=>false }
+      ],
+      steps:[
+        { t:'两支试管各放铁钉并加等量水', c:()=>anyV(v=>v.na==='水' && (v.vol||0) > 0.3) },
+        { t:'在其中一支中加入少量食盐并振荡溶解', c:()=>anyV(v=>v.na==='食盐水' && (v.solutes.nacl||0) > 0.3) },
+        { t:'静置相同时间，比较两枚铁钉的锈蚀程度', c:()=>anyV(v=>v.na==='水' && (v.rusted||0) > 0.05) },
+        { t:'结论：食盐水加快了铁的生锈（加食盐的一组锈得更多）', c:()=>anyV(v=>v.na==='食盐水' && (v.rusted||0) > 0.24) }
+      ]},    { name:'质量守恒定律：铁钉与硫酸铜溶液反应前后质量不变', tag:'九年级上 · 质量守恒定律',
       desc:'锥形瓶里装着硫酸铜溶液，铁钉浸在里面，反应正在进行：铁不断溶解、红色的铜不断析出。反应过程中称一次，等反应结束后再称一次——两次示数完全相同，说明化学反应前后物质的总质量不变。',
       build(){
         const bl = addItem('balance');
