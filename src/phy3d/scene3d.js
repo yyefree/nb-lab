@@ -826,8 +826,19 @@ function p3handStep(now, applyAct) {
 }
 
 /* ---------------- 渲染 ---------------- */
-let p3cvs = null, p3ctx = null, p3raf = 0, p3on = false, p3t0 = 0;
-function p3loop() { p3raf = setInterval(() => p3frame(performance.now()), 33); }
+let p3cvs = null, p3ctx = null, p3raf = 0, p3rafId = 0, p3lastAt = 0, p3on = false, p3t0 = 0;
+/* 用 requestAnimationFrame 驱动，并按 ~30 fps 节流：切后台/息屏时浏览器自动停帧，
+   平板上不再空转耗电（原 setInterval(33) 会一直在后台跑） */
+function p3loop() {
+  if (p3raf) return;
+  p3raf = 1; p3lastAt = 0;
+  const tick = (t) => {
+    if (!p3raf) return;
+    if (t - p3lastAt >= 30) { p3lastAt = t; try { p3frame(t); } catch (e) { console.warn('p3frame', e); } }
+    p3rafId = requestAnimationFrame(tick);
+  };
+  p3rafId = requestAnimationFrame(tick);
+}
 let p3hintEl = null;
 const p3stat = { faces: 0, fps: 0, lastFpsAt: 0, frames: 0, handDone: 0, handFired: 0 };
 
@@ -1529,7 +1540,7 @@ export function p3setOn(on) {
     if (!p3raf) p3loop();
     if (p3hintEl) p3hintEl.textContent = '拖动旋转视角 · 滚轮缩放 · 点开关/滑片 = 出手操作';
   } else {
-    if (p3raf) clearInterval(p3raf);
+    if (p3rafId) { cancelAnimationFrame(p3rafId); p3rafId = 0; }
     p3raf = 0;
     p3hand.on = false;
   }

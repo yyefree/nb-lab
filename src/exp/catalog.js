@@ -729,7 +729,7 @@ const EXPS = {
         { t:'把玻璃棒插进烧杯', c:()=>C.items.some(x=>x.kind==='rod' && x.host) },
         { t:'用玻璃棒搅拌，让食盐尽快溶解', c:()=>C.items.some(x=>x.kind==='rod' && x.stirAt) }
       ]},
-    { name:'二氧化碳使澄清石灰水变浑浊', tag:'九年级上 · 碳和碳的氧化物',
+    { name:'大理石制取二氧化碳并通入石灰水', tag:'九年级上 · 碳和碳的氧化物',
       desc:'锥形瓶里大理石与稀盐酸产生二氧化碳，通入澄清石灰水先变浑浊；继续通入过量二氧化碳，浑浊又会消失。',
       build(){
         const fl = addItem('flask');
@@ -1014,7 +1014,7 @@ const EXPS = {
         { t:'加入稀盐酸，观察气泡', c:()=>anyV(v=>everHad(v,'hcl') && v.gas) },
         { t:'取用集气瓶收集二氧化碳', c:()=>anyV(v=>v.kind==='gasjar') }
       ]},
-    { name:'二氧化碳使澄清石灰水变浑浊', tag:'九年级上 · 碳和碳的氧化物',
+    { name:'二氧化碳通入石灰水（气体检验）', tag:'九年级上 · 碳和碳的氧化物',
       desc:'向石灰水中通入二氧化碳，观察白色浑浊（碳酸钙沉淀）。',
       build(){
         const g = addItem('gasjar'); addReagent(g, 'caoh2'); addReagent(g, 'co2');
