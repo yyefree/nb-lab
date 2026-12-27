@@ -1342,6 +1342,81 @@ const EXPS = {
         { t:'加入稀硫酸，锌粒表面冒气泡', c:()=>anyV(v=>everHad(v,'h2so4') && v.gas) },
         { t:'接上橡皮塞与导管，把氢气导入集气瓶收集', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) && anyV(v=>v.kind==='gasjar') },
         { t:'收集满后验纯，再点燃（淡蓝色火焰）', c:()=>anyV(v=>v.kind==='gasjar' && v.gas && v.gasType==='h2') || anyV(v=>v.burning && v.burnTint==='blue') }
+      ]},
+    { name:'酸碱中和：酚酞由红变无色', tag:'九年级下 · 酸和碱',
+      desc:'向氢氧化钠溶液中滴入酚酞，溶液变红；再逐滴加入稀盐酸，红色逐渐变浅，恰好褪成无色时说明酸与碱恰好完全反应（HCl + NaOH → NaCl + H₂O）。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'naoh'); addReagent(b, 'naoh');
+        addReagent(b, 'phenol');
+        renderChem();
+        setStatus('烧杯里是加了酚酞的氢氧化钠溶液（红色），用胶头滴管逐滴加入稀盐酸，观察红色怎么变化');
+      },
+      warns:[
+        { m:'酚酞变红说明溶液显<b>碱性</b>；红色恰好褪去时 pH ≈ 7，这才是"恰好完全反应"', w:()=>false },
+        { m:'酸加过量后溶液显酸性，酚酞仍是<b>无色</b> —— 无色不代表一定恰好中和，要看加酸的过程', w:()=>anyV(v=>everHad(v,'hcl') && (v.solutes.naoh||0) <= 0.02) }
+      ],
+      steps:[
+        { t:'取烧杯，加入氢氧化钠溶液', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'naoh')) },
+        { t:'滴入无色酚酞试液，溶液变红（显碱性）', c:()=>anyV(v=>everHad(v,'phenol') && (v.solutes.naoh||0) > 0.02) },
+        { t:'逐滴加入稀盐酸，红色逐渐变浅', c:()=>anyV(v=>everHad(v,'hcl') && (v.solutes.naoh||0) > 0.02) },
+        { t:'红色恰好褪成无色：酸与碱恰好完全反应', c:()=>anyV(v=>everHad(v,'hcl') && (v.solutes.naoh||0) <= 0.02) }
+      ]},
+    { name:'复分解反应的条件：沉淀、气体、水', tag:'九年级下 · 盐 化学肥料',
+      desc:'三种复分解反应并排演示：CuSO₄ + 2NaOH 出蓝色沉淀、BaCl₂ + Na₂SO₄ 出白色沉淀、Na₂CO₃ + 2HCl 出气体。规律是——生成物中有沉淀、气体或水，复分解反应才能发生。',
+      build(){
+        const a = addItem('beaker'); a.x = 150; addReagent(a, 'cuso4');
+        const b = addItem('beaker'); b.x = 300; addReagent(b, 'bacl2');
+        const c = addItem('beaker'); c.x = 450; addReagent(c, 'na2co3');
+        renderChem();
+        setStatus('三只烧杯从左到右分别是硫酸铜、氯化钡、碳酸钠溶液 —— 分别向里加氢氧化钠、硫酸钠、稀盐酸');
+      },
+      warns:[
+        { m:'复分解反应发生的条件：生成物中有<b>沉淀</b>、<b>气体</b>或<b>水</b>，三者有其一反应才进行', w:()=>false },
+        { m:'若两种溶液混合后什么都没变，说明没有沉淀/气体/水生成，反应不发生', w:()=>false }
+      ],
+      steps:[
+        { t:'准备好三只烧杯：CuSO₄、BaCl₂、Na₂CO₃ 溶液', c:()=>C.items.filter(v=>v.kind==='beaker').length >= 3 },
+        { t:'向硫酸铜中加氢氧化钠，出现蓝色絮状沉淀', c:()=>anyV(v=>(v.precip.cuoh2||0) > 0.05) },
+        { t:'向氯化钡中加硫酸钠，出现白色沉淀', c:()=>anyV(v=>(v.precip.baso4||0) > 0.05) },
+        { t:'向碳酸钠中加稀盐酸，产生气泡', c:()=>anyV(v=>v.gas && v.gasType==='co2') },
+        { t:'归纳：有沉淀、气体或水生成，复分解反应才能发生', c:()=>anyV(v=>(v.precip.cuoh2||0) > 0.05) && anyV(v=>(v.precip.baso4||0) > 0.05) && anyV(v=>v.gas && v.gasType==='co2') }
+      ]},
+    { name:'铵盐与碱共热：检验 NH₄⁺', tag:'九年级下 · 盐 化学肥料',
+      desc:'氯化铵与氢氧化钠溶液共热，放出有刺激性气味的氨气（NH₃）；把湿润的红色石蕊试纸放在管口，试纸变蓝就说明样品含 NH₄⁺。这是铵态氮肥的检验方法，也是铵态氮肥不能与碱性物质混用的原因。',
+      build(){
+        const t = addItem('tube'); t.x = 230;
+        addReagent(t, 'nh4cl', 2);
+        addReagent(t, 'naoh'); addReagent(t, 'naoh');
+        lampPlace(t.id);
+        renderChem();
+        setStatus('试管里是氯化铵固体和氢氧化钠溶液，点燃酒精灯加热，注意闻气味、并用湿润红色石蕊试纸检验管口气体');
+      },
+      warns:[
+        { m:'闻气体要用<b>扇闻</b>法：用手轻轻扇动，让少量气体飘进鼻孔', w:()=>false },
+        { m:'铵态氮肥（含 NH₄⁺）不能与碱性物质（熟石灰、草木灰）混用，否则氮会以 NH₃ 跑掉', w:()=>false }
+      ],
+      steps:[
+        { t:'试管中加入氯化铵固体，再加入氢氧化钠溶液', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'nh4cl') && everHad(v,'naoh')) },
+        { t:'用酒精灯加热试管', c:()=>anyV(v=>v.kind==='tube' && !!v.heating) },
+        { t:'管口放出有刺激性气味的 NH₃，湿润红色石蕊试纸变蓝', c:()=>anyV(v=>v.gas && v.gasType==='nh3') }
+      ]},
+    { name:'Fe³⁺ 的检验：KSCN 血红色', tag:'九年级下 · 酸和碱',
+      desc:'向黄色氯化铁溶液中滴入硫氰化钾（KSCN）溶液，立即出现血红色（Fe(SCN)₃）。这是检验 Fe³⁺ 最灵敏的方法；Fe²⁺ 遇 KSCN 不变红，所以可用来区分 Fe²⁺ 与 Fe³⁺。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'fecl3');
+        renderChem();
+        setStatus('烧杯里是黄色的氯化铁溶液（Fe³⁺），向里滴入硫氰化钾溶液，观察颜色变化');
+      },
+      warns:[
+        { m:'血红色是 Fe(SCN)₃ 的颜色，<b>不是</b>沉淀 —— 溶液依然澄清', w:()=>false },
+        { m:'Fe²⁺ 遇 KSCN 不变红；要检验 Fe²⁺ 需先把它氧化成 Fe³⁺ 再检验', w:()=>false }
+      ],
+      steps:[
+        { t:'取烧杯，加入氯化铁溶液（黄色，含 Fe³⁺）', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'fecl3')) },
+        { t:'滴入硫氰化钾溶液', c:()=>anyV(v=>everHad(v,'kscn')) },
+        { t:'溶液立即变成血红色（Fe(SCN)₃），证明含 Fe³⁺', c:()=>anyV(v=>(v.solutes.fescn||0) > 0.02) }
       ]}
   ],
   phy: [

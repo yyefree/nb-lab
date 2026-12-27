@@ -47,6 +47,7 @@ const SP = {
   cu:       { n: '铜片',         f: 'Cu',       c: '#c8773f', s: 1, g: '固体' },
   kmno4:    { n: '高锰酸钾',     f: 'KMnO₄',    c: '#6b2a6b', s: 1, g: '固体' },
   nahco3:   { n: '碳酸氢钠',     f: 'NaHCO₃',   c: '#f4f7fa', s: 1, g: '固体' },
+nh4cl:    { n: '氯化铵',       f: 'NH₄Cl',    c: '#f2f6fa', s: 1, g: '固体' },
   mg:       { n: '镁条',         f: 'Mg',       c: '#cfd8e0', s: 1, g: '固体' },
   carbon:   { n: '木炭',         f: 'C',        c: '#24262b', s: 1, g: '固体' },
   sulfur:   { n: '硫粉',         f: 'S',        c: '#e9e07a', s: 1, g: '固体' },
@@ -73,6 +74,7 @@ const SP = {
   co:       { n: '一氧化碳',     f: 'CO',       c: null, gas: 1, g: '气体' },
   h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
   so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' },
+nh3:      { n: '氨气',         f: 'NH₃',      c: null, gas: 1, hidden: 1, g: '气体' },
   /* 电解产物气体（不入库，只在容器里出现） */
   cl2:      { n: '氯气',         f: 'Cl₂',      c: null, gas: 1, hidden: 1, g: '气体' }
 };
@@ -123,6 +125,8 @@ const RULES = [
   { a: 'h2', b: 'o2', need: 'ignite', burnTint: 'blue', gasUse: 1, eq: '2H₂ + O₂ —点燃→ 2H₂O', tx: '产生淡蓝色火焰，放出大量热，容器内壁出现水雾' },
   /* —— 常温显色：Fe³⁺ 遇 SCN⁻ 变血红 —— */
   { a: 'fecl3', b: 'kscn', keep: 1, mk: 'fescn', eq: 'Fe³⁺ + 3SCN⁻ → Fe(SCN)₃', tx: '溶液立即变成血红色' },
+  /* —— 铵盐与碱共热：检验 NH₄⁺ —— */
+  { a: 'nh4cl', b: 'naoh', need: 'heat', gas: 1, gasKey: 'nh3', eq: 'NH₄Cl + NaOH —Δ→ NaCl + NH₃↑ + H₂O', tx: '加热后产生有<b>刺激性气味</b>的气体（NH₃），能使湿润的<b>红色石蕊试纸变蓝</b> —— 说明样品里含 <b>NH₄⁺</b>' },
   /* 注：2H₂O₂ —MnO₂→ 2H₂O + O₂↑ 已迁到 src/chem/kinetics.js 按速率积分（可体现催化剂用量与温度影响） */
   /* —— 离子检验：Cl⁻ / SO₄²⁻ / CO₃²⁻ —— */
   { a: 'agno3', b: 'naclaq', pre: 'agcl', eq: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', tx: '立即产生<b>白色沉淀</b>（AgCl），再加稀硝酸沉淀<b>不溶解</b> —— 说明溶液里含 <b>Cl⁻</b>' },

@@ -78,6 +78,8 @@ function addReagent(v, id, mass) {
     logIt('', `向<b>${VESSELS[v.kind].name}</b>中倒入${sp.n}（${sp.f}）${num(add, 0)} mL`);
   }
   react(v);
+  /* 加完药立即刷新属性卡：否则卡片会停在"液体体积 0 / 空"的旧读数上 */
+  if (typeof renderInspector === 'function') renderInspector();
 }
 
 /* 反应条件：heat 要酒精灯加热，ignite 要加热到引燃温度 */
@@ -275,7 +277,13 @@ function react(v) {
     /* —— 两种物质 —— */
     if (!has(v, r.a) || !has(v, r.b)) { v.fired[tag] = false; delete v.warn[tag]; return; }
     if (!cond) { warnOnce(v, r, tag); return; }
-    if (v.fired[tag]) return;
+    /* 同一对试剂可以"分批"反应：再往里加料（量变大）时要允许重新反应一次，
+       否则"逐滴加酸直到酚酞褪色"这类操作会卡在第二次加料不反应 */
+    const ta0 = amount(v, r.a), tb0 = amount(v, r.b);
+    if (v.fired[tag]) {
+      const sig = v.firedSig && v.firedSig[tag];
+      if (sig && ta0 <= sig[0] + 0.03 && tb0 <= sig[1] + 0.03) return;
+    }
     delete v.warn[tag];
     const ta = amount(v, r.a), tb = amount(v, r.b);
     /* piece：金属片/金属粒被置换时只"变薄"，不会整块消失（视觉上保持金属体存在） */
@@ -302,6 +310,8 @@ function react(v) {
     /* 高温固固反应（如木炭还原氧化铜）：反应一旦结束就不再产气，导管里的气流是有限的 */
     if (r.need === 'heat') v.gasOnce = true;
     v.fired[tag] = true;
+    if (!v.firedSig) v.firedSig = {};
+    v.firedSig[tag] = [amount(v, r.a), amount(v, r.b)];
     changed = true;
     logIt(r.pre ? 'precip' : r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
   });

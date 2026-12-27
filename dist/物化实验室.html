@@ -965,7 +965,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-095827</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-100702</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1301,6 +1301,7 @@ const SP = {
   cu:       { n: '铜片',         f: 'Cu',       c: '#c8773f', s: 1, g: '固体' },
   kmno4:    { n: '高锰酸钾',     f: 'KMnO₄',    c: '#6b2a6b', s: 1, g: '固体' },
   nahco3:   { n: '碳酸氢钠',     f: 'NaHCO₃',   c: '#f4f7fa', s: 1, g: '固体' },
+nh4cl:    { n: '氯化铵',       f: 'NH₄Cl',    c: '#f2f6fa', s: 1, g: '固体' },
   mg:       { n: '镁条',         f: 'Mg',       c: '#cfd8e0', s: 1, g: '固体' },
   carbon:   { n: '木炭',         f: 'C',        c: '#24262b', s: 1, g: '固体' },
   sulfur:   { n: '硫粉',         f: 'S',        c: '#e9e07a', s: 1, g: '固体' },
@@ -1327,6 +1328,7 @@ const SP = {
   co:       { n: '一氧化碳',     f: 'CO',       c: null, gas: 1, g: '气体' },
   h2:       { n: '氢气',         f: 'H₂',       c: null, gas: 1, g: '气体' },
   so2:      { n: '二氧化硫',     f: 'SO₂',      c: null, gas: 1, hidden: 1, g: '气体' },
+nh3:      { n: '氨气',         f: 'NH₃',      c: null, gas: 1, hidden: 1, g: '气体' },
   /* 电解产物气体（不入库，只在容器里出现） */
   cl2:      { n: '氯气',         f: 'Cl₂',      c: null, gas: 1, hidden: 1, g: '气体' }
 };
@@ -1377,6 +1379,8 @@ const RULES = [
   { a: 'h2', b: 'o2', need: 'ignite', burnTint: 'blue', gasUse: 1, eq: '2H₂ + O₂ —点燃→ 2H₂O', tx: '产生淡蓝色火焰，放出大量热，容器内壁出现水雾' },
   /* —— 常温显色：Fe³⁺ 遇 SCN⁻ 变血红 —— */
   { a: 'fecl3', b: 'kscn', keep: 1, mk: 'fescn', eq: 'Fe³⁺ + 3SCN⁻ → Fe(SCN)₃', tx: '溶液立即变成血红色' },
+  /* —— 铵盐与碱共热：检验 NH₄⁺ —— */
+  { a: 'nh4cl', b: 'naoh', need: 'heat', gas: 1, gasKey: 'nh3', eq: 'NH₄Cl + NaOH —Δ→ NaCl + NH₃↑ + H₂O', tx: '加热后产生有<b>刺激性气味</b>的气体（NH₃），能使湿润的<b>红色石蕊试纸变蓝</b> —— 说明样品里含 <b>NH₄⁺</b>' },
   /* 注：2H₂O₂ —MnO₂→ 2H₂O + O₂↑ 已迁到 src/chem/kinetics.js 按速率积分（可体现催化剂用量与温度影响） */
   /* —— 离子检验：Cl⁻ / SO₄²⁻ / CO₃²⁻ —— */
   { a: 'agno3', b: 'naclaq', pre: 'agcl', eq: 'AgNO₃ + NaCl → AgCl↓ + NaNO₃', tx: '立即产生<b>白色沉淀</b>（AgCl），再加稀硝酸沉淀<b>不溶解</b> —— 说明溶液里含 <b>Cl⁻</b>' },
@@ -3794,6 +3798,8 @@ function addReagent(v, id, mass) {
     logIt('', `向<b>${VESSELS[v.kind].name}</b>中倒入${sp.n}（${sp.f}）${num(add, 0)} mL`);
   }
   react(v);
+  /* 加完药立即刷新属性卡：否则卡片会停在"液体体积 0 / 空"的旧读数上 */
+  if (typeof renderInspector === 'function') renderInspector();
 }
 
 /* 反应条件：heat 要酒精灯加热，ignite 要加热到引燃温度 */
@@ -3991,7 +3997,13 @@ function react(v) {
     /* —— 两种物质 —— */
     if (!has(v, r.a) || !has(v, r.b)) { v.fired[tag] = false; delete v.warn[tag]; return; }
     if (!cond) { warnOnce(v, r, tag); return; }
-    if (v.fired[tag]) return;
+    /* 同一对试剂可以"分批"反应：再往里加料（量变大）时要允许重新反应一次，
+       否则"逐滴加酸直到酚酞褪色"这类操作会卡在第二次加料不反应 */
+    const ta0 = amount(v, r.a), tb0 = amount(v, r.b);
+    if (v.fired[tag]) {
+      const sig = v.firedSig && v.firedSig[tag];
+      if (sig && ta0 <= sig[0] + 0.03 && tb0 <= sig[1] + 0.03) return;
+    }
     delete v.warn[tag];
     const ta = amount(v, r.a), tb = amount(v, r.b);
     /* piece：金属片/金属粒被置换时只"变薄"，不会整块消失（视觉上保持金属体存在） */
@@ -4018,6 +4030,8 @@ function react(v) {
     /* 高温固固反应（如木炭还原氧化铜）：反应一旦结束就不再产气，导管里的气流是有限的 */
     if (r.need === 'heat') v.gasOnce = true;
     v.fired[tag] = true;
+    if (!v.firedSig) v.firedSig = {};
+    v.firedSig[tag] = [amount(v, r.a), amount(v, r.b)];
     changed = true;
     logIt(r.pre ? 'precip' : r.gas ? 'gas' : r.hot ? 'hot' : 'color', r.tx, r.eq);
   });
@@ -11665,6 +11679,81 @@ const EXPS = {
         { t:'加入稀硫酸，锌粒表面冒气泡', c:()=>anyV(v=>everHad(v,'h2so4') && v.gas) },
         { t:'接上橡皮塞与导管，把氢气导入集气瓶收集', c:()=>C.items.some(v=>v.kind==='hose' && v.a && v.b) && anyV(v=>v.kind==='gasjar') },
         { t:'收集满后验纯，再点燃（淡蓝色火焰）', c:()=>anyV(v=>v.kind==='gasjar' && v.gas && v.gasType==='h2') || anyV(v=>v.burning && v.burnTint==='blue') }
+      ]},
+    { name:'酸碱中和：酚酞由红变无色', tag:'九年级下 · 酸和碱',
+      desc:'向氢氧化钠溶液中滴入酚酞，溶液变红；再逐滴加入稀盐酸，红色逐渐变浅，恰好褪成无色时说明酸与碱恰好完全反应（HCl + NaOH → NaCl + H₂O）。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'naoh'); addReagent(b, 'naoh');
+        addReagent(b, 'phenol');
+        renderChem();
+        setStatus('烧杯里是加了酚酞的氢氧化钠溶液（红色），用胶头滴管逐滴加入稀盐酸，观察红色怎么变化');
+      },
+      warns:[
+        { m:'酚酞变红说明溶液显<b>碱性</b>；红色恰好褪去时 pH ≈ 7，这才是"恰好完全反应"', w:()=>false },
+        { m:'酸加过量后溶液显酸性，酚酞仍是<b>无色</b> —— 无色不代表一定恰好中和，要看加酸的过程', w:()=>anyV(v=>everHad(v,'hcl') && (v.solutes.naoh||0) <= 0.02) }
+      ],
+      steps:[
+        { t:'取烧杯，加入氢氧化钠溶液', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'naoh')) },
+        { t:'滴入无色酚酞试液，溶液变红（显碱性）', c:()=>anyV(v=>everHad(v,'phenol') && (v.solutes.naoh||0) > 0.02) },
+        { t:'逐滴加入稀盐酸，红色逐渐变浅', c:()=>anyV(v=>everHad(v,'hcl') && (v.solutes.naoh||0) > 0.02) },
+        { t:'红色恰好褪成无色：酸与碱恰好完全反应', c:()=>anyV(v=>everHad(v,'hcl') && (v.solutes.naoh||0) <= 0.02) }
+      ]},
+    { name:'复分解反应的条件：沉淀、气体、水', tag:'九年级下 · 盐 化学肥料',
+      desc:'三种复分解反应并排演示：CuSO₄ + 2NaOH 出蓝色沉淀、BaCl₂ + Na₂SO₄ 出白色沉淀、Na₂CO₃ + 2HCl 出气体。规律是——生成物中有沉淀、气体或水，复分解反应才能发生。',
+      build(){
+        const a = addItem('beaker'); a.x = 150; addReagent(a, 'cuso4');
+        const b = addItem('beaker'); b.x = 300; addReagent(b, 'bacl2');
+        const c = addItem('beaker'); c.x = 450; addReagent(c, 'na2co3');
+        renderChem();
+        setStatus('三只烧杯从左到右分别是硫酸铜、氯化钡、碳酸钠溶液 —— 分别向里加氢氧化钠、硫酸钠、稀盐酸');
+      },
+      warns:[
+        { m:'复分解反应发生的条件：生成物中有<b>沉淀</b>、<b>气体</b>或<b>水</b>，三者有其一反应才进行', w:()=>false },
+        { m:'若两种溶液混合后什么都没变，说明没有沉淀/气体/水生成，反应不发生', w:()=>false }
+      ],
+      steps:[
+        { t:'准备好三只烧杯：CuSO₄、BaCl₂、Na₂CO₃ 溶液', c:()=>C.items.filter(v=>v.kind==='beaker').length >= 3 },
+        { t:'向硫酸铜中加氢氧化钠，出现蓝色絮状沉淀', c:()=>anyV(v=>(v.precip.cuoh2||0) > 0.05) },
+        { t:'向氯化钡中加硫酸钠，出现白色沉淀', c:()=>anyV(v=>(v.precip.baso4||0) > 0.05) },
+        { t:'向碳酸钠中加稀盐酸，产生气泡', c:()=>anyV(v=>v.gas && v.gasType==='co2') },
+        { t:'归纳：有沉淀、气体或水生成，复分解反应才能发生', c:()=>anyV(v=>(v.precip.cuoh2||0) > 0.05) && anyV(v=>(v.precip.baso4||0) > 0.05) && anyV(v=>v.gas && v.gasType==='co2') }
+      ]},
+    { name:'铵盐与碱共热：检验 NH₄⁺', tag:'九年级下 · 盐 化学肥料',
+      desc:'氯化铵与氢氧化钠溶液共热，放出有刺激性气味的氨气（NH₃）；把湿润的红色石蕊试纸放在管口，试纸变蓝就说明样品含 NH₄⁺。这是铵态氮肥的检验方法，也是铵态氮肥不能与碱性物质混用的原因。',
+      build(){
+        const t = addItem('tube'); t.x = 230;
+        addReagent(t, 'nh4cl', 2);
+        addReagent(t, 'naoh'); addReagent(t, 'naoh');
+        lampPlace(t.id);
+        renderChem();
+        setStatus('试管里是氯化铵固体和氢氧化钠溶液，点燃酒精灯加热，注意闻气味、并用湿润红色石蕊试纸检验管口气体');
+      },
+      warns:[
+        { m:'闻气体要用<b>扇闻</b>法：用手轻轻扇动，让少量气体飘进鼻孔', w:()=>false },
+        { m:'铵态氮肥（含 NH₄⁺）不能与碱性物质（熟石灰、草木灰）混用，否则氮会以 NH₃ 跑掉', w:()=>false }
+      ],
+      steps:[
+        { t:'试管中加入氯化铵固体，再加入氢氧化钠溶液', c:()=>anyV(v=>v.kind==='tube' && everHad(v,'nh4cl') && everHad(v,'naoh')) },
+        { t:'用酒精灯加热试管', c:()=>anyV(v=>v.kind==='tube' && !!v.heating) },
+        { t:'管口放出有刺激性气味的 NH₃，湿润红色石蕊试纸变蓝', c:()=>anyV(v=>v.gas && v.gasType==='nh3') }
+      ]},
+    { name:'Fe³⁺ 的检验：KSCN 血红色', tag:'九年级下 · 酸和碱',
+      desc:'向黄色氯化铁溶液中滴入硫氰化钾（KSCN）溶液，立即出现血红色（Fe(SCN)₃）。这是检验 Fe³⁺ 最灵敏的方法；Fe²⁺ 遇 KSCN 不变红，所以可用来区分 Fe²⁺ 与 Fe³⁺。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'fecl3');
+        renderChem();
+        setStatus('烧杯里是黄色的氯化铁溶液（Fe³⁺），向里滴入硫氰化钾溶液，观察颜色变化');
+      },
+      warns:[
+        { m:'血红色是 Fe(SCN)₃ 的颜色，<b>不是</b>沉淀 —— 溶液依然澄清', w:()=>false },
+        { m:'Fe²⁺ 遇 KSCN 不变红；要检验 Fe²⁺ 需先把它氧化成 Fe³⁺ 再检验', w:()=>false }
+      ],
+      steps:[
+        { t:'取烧杯，加入氯化铁溶液（黄色，含 Fe³⁺）', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'fecl3')) },
+        { t:'滴入硫氰化钾溶液', c:()=>anyV(v=>everHad(v,'kscn')) },
+        { t:'溶液立即变成血红色（Fe(SCN)₃），证明含 Fe³⁺', c:()=>anyV(v=>(v.solutes.fescn||0) > 0.02) }
       ]}
   ],
   phy: [
@@ -15717,7 +15806,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-095827',
+  version: 'v20261227-100702',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
