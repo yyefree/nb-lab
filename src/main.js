@@ -14,6 +14,8 @@ import { EXP, EXPS } from './exp/catalog.js';
 import { CONSOLE, applySnapshot, closeConsole, initConsole, openConsole, snapshot } from './exp/console.js';
 import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzAnswer, qzPool, qzCount, qzChapters, qzScoreRate, qzOk, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset } from './exp/quiz.js';
 import { bindQuiz, qzOpen, qzClose, qzRender } from './exp/quizui.js';
+import { QUESTS, QS, initQuest, qsCleared, qsClose, qsDraw, qsOnDone, qsOpen, qsProgress, qsRender, qsState } from './exp/quest.js';
+import { RP, initReport, rpClose, rpCopy, rpData, rpExport, rpMarkdown, rpOpen, rpRender } from './exp/report.js';
 import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
 import { SU, suAt, suFrac, suSetTemp } from './chem/solub.js';
@@ -64,6 +66,8 @@ function escLab(e) {
 function escOverlay(e) {
   if (e.key !== 'Escape') return false;
   if ($('#bal-modal') && $('#bal-modal').classList.contains('on')) { balClose(); return true; }
+  if ($('#qs-mask') && $('#qs-mask').classList.contains('on')) { qsClose(); return true; }
+  if ($('#rp-mask') && $('#rp-mask').classList.contains('on')) { rpClose(); return true; }
   if ($('#kb-modal').classList.contains('on')) { $('#kb-modal').classList.remove('on'); return true; }
   if ($('#drawer').classList.contains('on')) { closeDrawer(); return true; }
   return false;
@@ -78,6 +82,11 @@ $('#drawer-mask').addEventListener('click', closeDrawer);
 $('#chem-kb').addEventListener('click', () => { $('#kb-modal').classList.add('on'); kbShow('ar'); });
 $('#chem-curve').addEventListener('click', () => curveToggle());
 $('#chem-help').addEventListener('click', () => { $('#kb-modal').classList.add('on'); kbShow('rule'); });
+/* v5.83 知识闯关 / 实验报告入口 */
+$('#chem-quest').addEventListener('click', () => qsOpen('chem'));
+$('#phy-quest').addEventListener('click', () => qsOpen('phy'));
+$('#chem-report').addEventListener('click', () => rpOpen('chem'));
+$('#phy-report').addEventListener('click', () => rpOpen('phy'));
 $('#kb-close').addEventListener('click', () => $('#kb-modal').classList.remove('on'));
 $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') $('#kb-modal').classList.remove('on'); });
 Array.prototype.forEach.call($('#kb-tabs').children, b =>
@@ -152,6 +161,10 @@ startHeatLoop();
 startKinetics();
 initHistory();
 initConsole();
+initQuest();
+initReport();
+/* 实验完成 → 知识闯关打勾 */
+EXP.onDone = qsOnDone;
 
 /* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开） */
 if (window.innerWidth <= 560) {
@@ -161,7 +174,7 @@ if (window.innerWidth <= 560) {
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-131610',
+  version: 'v20261227-143832',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -177,6 +190,8 @@ window.NB = {
   QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
   clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,
   BAL, BALQ, balOpen, balClose, balDoCheck, balAnswer, balHint, balNext, balPrev, balJump, balCheck, balFormula, balGcd,
+  QUESTS, QS, qsOpen, qsClose, qsRender, qsProgress, qsState, qsCleared, qsOnDone, qsDraw,
+  RP, rpOpen, rpClose, rpRender, rpExport, rpCopy, rpMarkdown, rpData,
   docTitleGet, docTitleSet,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,
     groupOf, groupParts, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale,

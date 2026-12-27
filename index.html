@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles/phy.css">
   <link rel="stylesheet" href="styles/chem-fx.css">
   <link rel="stylesheet" href="styles/console.css">
+  <link rel="stylesheet" href="styles/quest.css">
   <link rel="stylesheet" href="styles/touch.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Ctext x='16' y='22' font-size='11' font-weight='700' fill='%23fff' text-anchor='middle' font-family='Arial'%3E物化%3C/text%3E%3C/svg%3E">
 </head>
@@ -18,7 +19,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-131610</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-143832</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -35,6 +36,8 @@
         <button class="tbtn" id="chem-kb"><i>📖</i>资料</button>
         <button class="tbtn" id="chem-curve"><i>〰</i>浓度曲线</button>
         <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="chem-quest"><i>🏅</i>闯关</button>
+        <button class="tbtn" id="chem-report"><i>📄</i>报告</button>
         <button class="tbtn" id="chem-bal"><i>⚖</i>配平</button>
         <button class="tbtn" id="chem-help"><i>?</i>更多</button>
       </div>
@@ -50,6 +53,8 @@
         <button class="tbtn" id="phy-measure"><i>📐</i>测量</button>
         <button class="tbtn" id="phy-ctl"><i>⚙</i>控件</button>
         <button class="tbtn" data-open="quiz"><i>✎</i>试卷</button>
+        <button class="tbtn" id="phy-quest"><i>🏅</i>闯关</button>
+        <button class="tbtn" id="phy-report"><i>📄</i>报告</button>
         <button class="tbtn" id="phy-pause"><i>⏸</i>暂停</button>
         <button class="tbtn" id="phy-present"><i>▷</i>演示</button>
         <button class="tbtn" id="phy-clear"><i>✕</i>清空</button>
@@ -237,6 +242,41 @@
       <div class="cf-filters" id="qz-meta"></div>
     </div>
     <div class="cf-body" id="qz-body"></div>
+  </div>
+</div>
+
+<div class="console-mask" id="qs-mask">
+  <div class="console qs-console">
+    <div class="cf-head">
+      <div class="cf-title"><b>知识闯关</b><span>做实验 · 答练习 · 按知识路径逐关解锁</span></div>
+      <div class="cf-tools">
+        <button class="cf-save" id="qs-reset" style="background:#eef2f9;color:#5b6c86">重置进度</button>
+        <button class="x" id="qs-close">✕</button>
+      </div>
+    </div>
+    <div class="cf-bar">
+      <div class="cf-tabs" id="qs-tabs">
+        <button class="on" data-qs="chem">化学</button>
+        <button data-qs="phy">物理电学</button>
+      </div>
+      <div class="cf-filters" id="qs-stat"></div>
+    </div>
+    <div class="cf-body" id="qs-body"></div>
+  </div>
+</div>
+
+<div class="console-mask" id="rp-mask">
+  <div class="console rp-console">
+    <div class="cf-head">
+      <div class="cf-title"><b>实验报告</b><span id="rp-name">当前实验</span></div>
+      <div class="cf-tools">
+        <button class="cf-save" id="rp-export">导出 HTML</button>
+        <button class="cf-save" id="rp-copy" style="background:#eef2f9;color:#5b6c86">复制文本</button>
+        <button class="cf-save" id="rp-print" style="background:#eef2f9;color:#5b6c86">打印</button>
+        <button class="x" id="rp-close">✕</button>
+      </div>
+    </div>
+    <div class="cf-body" id="rp-body"></div>
   </div>
 </div><div class="modal" id="kb-modal">
   <div class="modal-box">

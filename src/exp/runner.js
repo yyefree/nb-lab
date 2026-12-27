@@ -65,6 +65,8 @@ function expTick(){
     const got = expShown();
     logIt('ok', '<b>' + EXP.def.name + '</b> 实验步骤全部完成，得分 <b>' + got + '</b> 分', '');
     toast('实验完成！得分 ' + got + ' 分' + (got >= 100 ? ' ★' : (got > 0 ? '' : '（错误操作扣分已结清）')));
+    /* 完成回调：知识闯关据此打勾（v5.83） */
+    try { if (typeof EXP.onDone === 'function') EXP.onDone(EXP.def); } catch (e) { console.error(e); }
   } else {
     toast('步骤完成：' + String(st.t).replace(/<[^>]+>/g, ''));
   }

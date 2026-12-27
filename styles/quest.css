@@ -1,0 +1,182 @@
+/* quest.css — v5.83 知识闯关 + 实验报告（沿用文件控制台的浅色面板视觉） */
+
+/* 顶栏动作区：按钮变多后允许在本行内横滑，避免把整条工具栏顶出屏幕 */
+.top-actions { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.top-actions::-webkit-scrollbar { display: none; }
+.top-actions .grp { flex-wrap: nowrap; }
+
+/* ============ 知识闯关 ============ */
+.qs-console { width: min(880px, 94vw); }
+.qs-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+  background: #f1f5fc; border-radius: 999px; font-size: 12px; color: #5b6c86;
+}
+.qs-pill b { color: #2f6fed; }
+
+.qs-wrap { display: flex; flex-direction: column; gap: 10px; }
+.qs-hero {
+  background: linear-gradient(135deg, #eef4ff, #f7f9ff 70%);
+  border: 1px solid #e1eaf9; border-radius: 12px; padding: 12px 14px;
+}
+.qs-hero-t { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.qs-hero-t b { font-size: 14px; color: #16233a; }
+.qs-hero-t span { font-size: 12px; color: #7b8ba4; }
+.qs-hero-bar { margin-top: 9px; height: 7px; background: #e3ecfb; border-radius: 999px; overflow: hidden; }
+.qs-hero-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4f86f7, #2f6fed); border-radius: 999px; transition: width .3s; }
+
+.qs-card {
+  border: 1px solid #e5ebf5; border-radius: 12px; background: #fff; overflow: hidden;
+  transition: box-shadow .2s, border-color .2s;
+}
+.qs-card:hover { box-shadow: 0 6px 18px rgba(18, 38, 70, .07); }
+.qs-card.open { border-color: #bcd3fb; box-shadow: 0 8px 22px rgba(47, 111, 237, .1); }
+.qs-card.cleared { background: linear-gradient(180deg, #fbfdff, #f7fbff); }
+.qs-card.locked { opacity: .72; }
+
+.qs-head { display: flex; align-items: center; gap: 12px; padding: 13px 15px; cursor: pointer; }
+.qs-no {
+  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 9px; background: #f1f5fc;
+  color: #5b7ba8; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.qs-card.cleared .qs-no { background: #2f6fed; color: #fff; }
+.qs-card.locked .qs-no { background: #f2f3f6; color: #a7b2c4; }
+.qs-tt { flex: 1 1 auto; min-width: 0; }
+.qs-tt h4 { font-size: 14px; color: #16233a; margin: 0 0 3px; line-height: 1.35; }
+.qs-tt p { font-size: 12px; color: #8393aa; margin: 0; line-height: 1.45; }
+.qs-badge {
+  flex: 0 0 auto; font-size: 11.5px; padding: 3px 9px; border-radius: 999px;
+  background: #f1f5fc; color: #6b7c96; white-space: nowrap;
+}
+.qs-badge.ok { background: #e8f6ee; color: #1f9d55; }
+.qs-badge.doing { background: #fff3e0; color: #c47f00; }
+.qs-badge.lock { background: #f2f3f6; color: #98a4b8; }
+.qs-arr { color: #a7b4c8; font-size: 11px; }
+
+.qs-meta { display: flex; align-items: center; gap: 14px; padding: 0 15px 12px; font-size: 11.5px; color: #8494ad; }
+.qs-meta b { color: #3a4d6b; }
+.qs-bar { flex: 1 1 auto; height: 5px; background: #eef2f9; border-radius: 999px; overflow: hidden; min-width: 60px; }
+.qs-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6ea0f8, #2f6fed); border-radius: 999px; transition: width .3s; }
+
+.qs-detail { border-top: 1px dashed #e6ecf6; padding: 14px 15px 16px; background: #fbfcff; }
+.qs-sec { margin-bottom: 14px; }
+.qs-sec:last-child { margin-bottom: 0; }
+.qs-sec h5 {
+  font-size: 12.5px; color: #3a4d6b; margin: 0 0 9px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+.qs-redraw {
+  margin-left: auto; border: 1px solid #dbe6f7; background: #fff; color: #2f6fed;
+  font-size: 11.5px; padding: 3px 9px; border-radius: 7px; cursor: pointer;
+}
+.qs-redraw:hover { background: #f1f6ff; }
+
+.qs-exp {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; background: #fff;
+  border: 1px solid #e9eff8; border-radius: 10px; margin-bottom: 7px;
+}
+.qs-exp.done { background: #f7fdf9; border-color: #d7f0e2; }
+.qs-dot {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #f1f5fc;
+  color: #6b7c96; font-size: 11px; font-style: normal; display: flex; align-items: center; justify-content: center;
+}
+.qs-exp.done .qs-dot { background: #2fb36b; color: #fff; }
+.qs-exp-t { flex: 1 1 auto; min-width: 0; }
+.qs-exp-t b { display: block; font-size: 12.5px; color: #1f2d44; line-height: 1.4; }
+.qs-exp-t span { font-size: 11px; color: #93a1b6; }
+.qs-go {
+  flex: 0 0 auto; border: 0; background: #2f6fed; color: #fff; font-size: 12px;
+  padding: 7px 13px; border-radius: 8px; cursor: pointer;
+}
+.qs-go:hover { filter: brightness(1.06); }
+.qs-go:disabled { background: #dbe2ee; color: #93a1b6; cursor: not-allowed; }
+
+.qs-q { border: 1px solid #e9eff8; background: #fff; border-radius: 10px; padding: 11px 13px; margin-bottom: 9px; }
+.qs-q.ok { border-color: #d7f0e2; }
+.qs-q.bad { border-color: #f6d7d7; }
+.qs-q-t { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6b7c96; margin-bottom: 6px; }
+.qs-q-t b { color: #16233a; font-size: 12.5px; }
+.qs-tag { background: #f1f5fc; border-radius: 5px; padding: 1px 6px; font-size: 11px; color: #5b7ba8; }
+.qs-ch { margin-left: auto; color: #9aa8bc; font-size: 11px; }
+.qs-q-q { font-size: 13px; color: #1f2d44; line-height: 1.6; margin: 0 0 9px; }
+.qs-opts { display: flex; flex-direction: column; gap: 6px; }
+.qs-judge { display: flex; gap: 8px; }
+.qs-judge .qs-opt { flex: 1 1 0; text-align: center; }
+.qs-opt {
+  text-align: left; border: 1px solid #e3e9f4; background: #fafcff; color: #2b3a55; font-size: 12.5px;
+  padding: 8px 11px; border-radius: 8px; cursor: pointer; line-height: 1.45; transition: all .15s;
+}
+.qs-opt:hover { border-color: #b9d0f9; background: #f4f8ff; }
+.qs-opt.on { border-color: #2f6fed; background: #eef4ff; color: #1b3f8f; font-weight: 600; }
+.qs-opt.right { border-color: #2fb36b; background: #f2fcf6; color: #147a45; }
+.qs-opt.wrong { border-color: #e05555; background: #fff5f5; color: #b32a2a; }
+.qs-opt:disabled { cursor: default; }
+.qs-exp2 {
+  margin-top: 9px; padding: 8px 10px; background: #f7fafd; border-radius: 8px;
+  font-size: 12px; color: #566a86; line-height: 1.65;
+}
+.qs-exp2 b { color: #2b3a55; }
+.qs-acts { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.qs-sub {
+  border: 0; background: #2f6fed; color: #fff; font-size: 12.5px; padding: 9px 20px;
+  border-radius: 9px; cursor: pointer;
+}
+.qs-sub:hover { filter: brightness(1.06); }
+.qs-sub:disabled { background: #dbe2ee; color: #93a1b6; cursor: not-allowed; }
+.qs-pass { font-size: 12.5px; color: #1f9d55; font-weight: 600; }
+.qs-tip {
+  margin-top: 10px; padding: 9px 11px; background: #fffbf0; border: 1px solid #f6e7c2;
+  border-radius: 9px; font-size: 12px; color: #8a6a17; line-height: 1.6;
+}
+.qs-empty { font-size: 12px; color: #93a1b6; padding: 6px 2px; }
+.qs-foot { font-size: 11.5px; color: #9aa8bc; text-align: center; padding: 6px 0 2px; }
+
+/* ============ 实验报告 ============ */
+.rp-console { width: min(840px, 94vw); }
+#rp-body { background: #f5f7fb; }
+.rp-doc {
+  background: #fff; border-radius: 10px; padding: 22px 26px 26px;
+  box-shadow: 0 2px 10px rgba(20, 40, 70, .06);
+}
+.rp-hd { border-bottom: 2px solid #2f6fed; padding-bottom: 10px; margin-bottom: 14px; }
+.rp-hd h2 { font-size: 19px; color: #16233a; margin: 0 0 5px; }
+.rp-sub { font-size: 11.5px; color: #6b7c96; }
+.rp-doc h3 {
+  font-size: 13.5px; color: #1f2d44; margin: 18px 0 8px; padding-left: 8px;
+  border-left: 3px solid #2f6fed;
+}
+.rp-doc p { font-size: 12.5px; color: #38465e; line-height: 1.8; margin: 5px 0; }
+.rp-doc ul { margin: 6px 0 0; padding-left: 20px; }
+.rp-doc li { font-size: 12.5px; color: #38465e; line-height: 1.8; }
+.rp-t { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+.rp-t th, .rp-t td { border: 1px solid #e2e9f4; padding: 6px 9px; text-align: left; color: #38465e; }
+.rp-t th { background: #f2f6fd; color: #3a4d6b; font-weight: 600; }
+.rp-t td.ok { color: #1f9d55; }
+.rp-t td.cur { color: #c47f00; }
+.rp-mute { color: #93a1b6; font-size: 12px; }
+.rp-write { color: #93a1b6; list-style: none; margin-left: -18px; }
+.rp-ft { margin-top: 20px; font-size: 11px; color: #9aa8bc; text-align: center; border-top: 1px dashed #e2e9f4; padding-top: 10px; }
+
+/* ============ 窄屏 ============ */
+@media (max-width: 640px) {
+  .qs-console, .rp-console { width: 100vw; }
+  /* 头部的工具按钮按内容宽度排，允许换行（重置进度 / 导出 / 复制 / 打印 / 关闭） */
+  #qs-mask .cf-tools, #rp-mask .cf-tools { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  #qs-reset, #rp-export, #rp-copy, #rp-print {
+    flex: 0 0 auto; width: auto; min-width: 0; height: 36px; padding: 0 12px; font-size: 12px;
+  }
+  .qs-head { gap: 9px; padding: 11px 12px; }
+  .qs-no { width: 28px; height: 28px; font-size: 12px; }
+  .qs-tt h4 { font-size: 13px; }
+  .qs-tt p { font-size: 11px; }
+  .qs-badge { font-size: 10.5px; padding: 2px 7px; }
+  .qs-meta { flex-wrap: wrap; gap: 8px 12px; padding: 0 12px 10px; }
+  .qs-bar { flex: 1 1 100%; }
+  .qs-detail { padding: 12px; }
+  .qs-exp { padding: 8px 9px; gap: 8px; }
+  .qs-go { padding: 7px 11px; font-size: 11.5px; }
+  .qs-opt { padding: 9px 10px; font-size: 12px; }
+  .qs-sub { width: 100%; padding: 11px; }
+  .rp-doc { padding: 16px 14px 20px; border-radius: 8px; }
+  .rp-t th, .rp-t td { padding: 5px 6px; font-size: 11px; }
+  .qs-pill { font-size: 11px; }
+}

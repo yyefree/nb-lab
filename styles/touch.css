@@ -148,7 +148,7 @@ input[type=range]{height:34px}
 @media (max-height:480px){
   :root{--tb-h:56px}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
-  .top-actions{flex:0 0 auto;margin-left:auto;flex-wrap:nowrap;overflow:visible}
+  .top-actions{flex:0 1 auto;margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
   .view.active{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}
@@ -166,3 +166,4 @@ input[type=range]{height:34px}
   .tool-grid{grid-template-columns:repeat(2,1fr)}
   .tab{padding:8px 9px;font-size:12px}
 }
+
