@@ -1175,4 +1175,4 @@ function waterGasTest(v, kind) {
 }
 
 export { C, DROP_V, addItem, addReagent, amount, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, dissolve, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, gasDeliver, has, igniteAir, ionReport,
-  layerSummary, liquidStyle, liquidStyleRaw, newVessel, omegaOf, satInfo, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };
+  layerSummary, liquidStyle, liquidStyleRaw, newVessel, omegaOf, satInfo, phColor, phOf, phPaper, pipDeliver, pipFill, plateIn, platesOf, pourUpper, powerOn, react, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest };

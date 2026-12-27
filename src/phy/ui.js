@@ -1,7 +1,7 @@
 /* phy/ui.js — 物理元件库、属性卡、数据表与导出 */
 import { svgPt } from '../chem/interact.js';
 import { CLOCK, clamp, fmtI, toast } from '../core/util.js';
-import { DT, P, PARTS, MEAS, key, phyPan, phyZoom, renderPhy, setPhyView, setPhyZoom, solveCircuit, partRot, partScale, partTf, measSnap, measPush, measSetMode, measValue, groupOf, groupParts, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupPath, groupNew, groupJoin, groupDisband, groupLeave, groupPrune, groupRotate, groupMirror, groupScale, groupRename, groupMerge, groupNest, groupUnnest, groupFromParts, partsInBox, selList, selBox, selRotate, selMirror, selDelete, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireCurrentOf, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopPairs, wireHopToggle, wireHopR, wireHopSide, wirePathRich, wireBranchAt, wireDrop, jMake, jParse, isJKey, TB, addTable, syncTbLayer } from './core.js';
+import { DT, P, PARTS, MEAS, key, phyPan, phyZoom, renderPhy, setPhyView, setPhyZoom, solveCircuit, partRot, partScale, partTf, measSnap, measPush, measSetMode, measValue, groupOf, groupParts, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupPath, groupNew, groupJoin, groupDisband, groupLeave, groupPrune, groupRotate, groupMirror, groupScale, groupRename, groupMerge, groupNest, groupUnnest, groupFromParts, partsInBox, selList, selBox, selRotate, selMirror, selDelete, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireCurrentOf, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopPairs, wireHopToggle, wireHopR, wireHopSide, wirePathRich, wireLenOf, wireBranchAt, wireDrop, jMake, jParse, isJKey, TB, addTable, syncTbLayer } from './core.js';
 import { EN, energyOf, energyReset, energyStep, fmtE } from './energy.js';
 import { $, $$ } from '../core/util.js';
 /* 控件层器材尺寸（按 PARTS） */
@@ -1014,7 +1014,11 @@ function energyLoopStart() {
     enLast = now;
     energyStep(dt);
     /* 灯丝电阻随温度变化：每帧按最新温度重解一次电路（只有存在钨丝灯泡时才做） */
-    if (P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) { P.res = solveCircuit(); renderPhy(); }
+    if (P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) {
+      P.res = solveCircuit();
+      const vp = document.getElementById('view-phy');
+      if (!document.hidden && vp && vp.classList.contains('active')) renderPhy();
+    }
     refreshEnergyUI();
   }, 300);
 }

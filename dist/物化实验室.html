@@ -1005,7 +1005,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-113713</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-115159</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -9281,7 +9281,11 @@ function energyLoopStart() {
     enLast = now;
     energyStep(dt);
     /* 灯丝电阻随温度变化：每帧按最新温度重解一次电路（只有存在钨丝灯泡时才做） */
-    if (P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) { P.res = solveCircuit(); renderPhy(); }
+    if (P.parts.some(p => p.type === 'bulbt' && !p.props.burned)) {
+      P.res = solveCircuit();
+      const vp = document.getElementById('view-phy');
+      if (!document.hidden && vp && vp.classList.contains('active')) renderPhy();
+    }
     refreshEnergyUI();
   }, 300);
 }
@@ -10731,6 +10735,7 @@ function curveToggle(force) {
    纯数学 + 纯字符串输出，只依赖 solub.js 的溶解度数据（不引用 engine/view，避免循环依赖）；
    ui/ref.js 用它出「质量分数」标签页，engine.js 另有 omegaOf()/satInfo() 从容器真实状态算 ω 与饱和度。 */
 
+
 /* 计算器状态：A=配制（溶质质量 m / 水的体积 V），B=稀释（浓溶液 m1、ω1、加水 mw），C=饱和溶液 */
 const MF = { open: false, a: { m: 5, v: 45 }, b: { m: 100, p: 20, add: 100 }, c: { id: 'nacl', t: 20 } };
 
@@ -10941,7 +10946,7 @@ function gearHTML() {
       </div>
       <div class="mf-out" id="gear-out2">
         <span>低温挡（S 断开，R₁+R₂ = ${gearR2(g.lo.R)} Ω）：I = ${gearR2(g.lo.I)} A，P = <b>${gearR2(g.lo.P)} W</b></span>
-        <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(GEAR.g.r1)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
+        <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(g.hi.R)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
         <span>高温挡功率是低温挡的 <b>${gearR2(g.ratio)} 倍</b></span>
       </div>
       <div class="mf-note">电热毯、电饭锅、电吹风的"挡位"几乎都是这个套路：<b>用开关改变接入电路的电阻个数</b>，电压不变、电阻变小 → 电流变大 → 功率变大（P = U²/R）。</div>
@@ -10962,7 +10967,7 @@ function gearPaint(host) {
   const g = gearTwo(GEAR.g.r1, GEAR.g.r2, GEAR.g.u);
   const o2 = box.querySelector('#gear-out2');
   if (o2) o2.innerHTML = `<span>低温挡（S 断开，R₁+R₂ = ${gearR2(g.lo.R)} Ω）：I = ${gearR2(g.lo.I)} A，P = <b>${gearR2(g.lo.P)} W</b></span>
-    <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(GEAR.g.r1)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
+    <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(g.hi.R)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
     <span>高温挡功率是低温挡的 <b>${gearR2(g.ratio)} 倍</b></span>`;
 }
 
@@ -16799,7 +16804,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-113713',
+  version: 'v20261227-115159',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

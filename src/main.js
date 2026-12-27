@@ -1,6 +1,6 @@
 /* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
 import { $, $$, CLOCK, docTitleGet, docTitleSet } from './core/util.js';
-import { C, DROP_V, addItem, addReagent, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, igniteAir, ionReport, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, platesOf, pourUpper, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './chem/engine.js';
+import { C, DROP_V, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, igniteAir, ionReport, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, platesOf, pourUpper, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './chem/engine.js';
 import { refreshPickUI, renderChemLib } from './chem/library.js';
 import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setStatus } from './chem/view.js';
 import { bindChemStage, buildChemUI, pourInto } from './chem/interact.js';
@@ -17,7 +17,7 @@ import { bindQuiz, qzOpen, qzClose, qzRender } from './exp/quizui.js';
 import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
 import { SU, suAt, suFrac, suSetTemp } from './chem/solub.js';
-import { MF, mfCalcA, mfCalcB, mfWire, wPct } from './chem/massfrac.js';
+import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './chem/massfrac.js';
 import { initHistory, redo, undo } from './core/history.js';
 import { weighClose, weighOpen } from './chem/weigh.js';
 import { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor } from './chem/kinetics.js';
@@ -155,7 +155,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-113713',
+  version: 'v20261227-115159',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {

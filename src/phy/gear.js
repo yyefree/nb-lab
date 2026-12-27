@@ -60,7 +60,7 @@ function gearHTML() {
       </div>
       <div class="mf-out" id="gear-out2">
         <span>低温挡（S 断开，R₁+R₂ = ${gearR2(g.lo.R)} Ω）：I = ${gearR2(g.lo.I)} A，P = <b>${gearR2(g.lo.P)} W</b></span>
-        <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(GEAR.g.r1)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
+        <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(g.hi.R)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
         <span>高温挡功率是低温挡的 <b>${gearR2(g.ratio)} 倍</b></span>
       </div>
       <div class="mf-note">电热毯、电饭锅、电吹风的"挡位"几乎都是这个套路：<b>用开关改变接入电路的电阻个数</b>，电压不变、电阻变小 → 电流变大 → 功率变大（P = U²/R）。</div>
@@ -81,7 +81,7 @@ function gearPaint(host) {
   const g = gearTwo(GEAR.g.r1, GEAR.g.r2, GEAR.g.u);
   const o2 = box.querySelector('#gear-out2');
   if (o2) o2.innerHTML = `<span>低温挡（S 断开，R₁+R₂ = ${gearR2(g.lo.R)} Ω）：I = ${gearR2(g.lo.I)} A，P = <b>${gearR2(g.lo.P)} W</b></span>
-    <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(GEAR.g.r1)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
+    <span>高温挡（S 闭合，短路 R₂，只剩 ${gearR1(g.hi.R)} Ω）：I = ${gearR2(g.hi.I)} A，P = <b class="mf-big">${gearR2(g.hi.P)} W</b></span>
     <span>高温挡功率是低温挡的 <b>${gearR2(g.ratio)} 倍</b></span>`;
 }
 

@@ -2,6 +2,7 @@
    纯数学 + 纯字符串输出，只依赖 solub.js 的溶解度数据（不引用 engine/view，避免循环依赖）；
    ui/ref.js 用它出「质量分数」标签页，engine.js 另有 omegaOf()/satInfo() 从容器真实状态算 ω 与饱和度。 */
 import { suAt, suFrac } from './solub.js';
+import { omegaOf, satInfo } from './engine.js';
 
 /* 计算器状态：A=配制（溶质质量 m / 水的体积 V），B=稀释（浓溶液 m1、ω1、加水 mw），C=饱和溶液 */
 const MF = { open: false, a: { m: 5, v: 45 }, b: { m: 100, p: 20, add: 100 }, c: { id: 'nacl', t: 20 } };
