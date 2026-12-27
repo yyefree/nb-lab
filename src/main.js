@@ -1,5 +1,5 @@
 /* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
-import { $, $$, CLOCK, docTitleGet, docTitleSet } from './core/util.js';
+import { $, $$, CLOCK, docTitleGet, docTitleSet, toast } from './core/util.js';
 import { C, DROP_V, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, igniteAir, ionReport, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, platesOf, pourUpper, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './chem/engine.js';
 import { refreshPickUI, renderChemLib } from './chem/library.js';
 import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setStatus } from './chem/view.js';
@@ -178,6 +178,24 @@ if ($('#phy-3dhand')) $('#phy-3dhand').addEventListener('click', e => {
   e.currentTarget.classList.toggle('on', on);
   toast3d(on ? '手已放到场边（示意比例）· 再点一次收起' : '手已收起');
 });
+/* 全局错误兜底：任何模块抛出的未捕获异常记一条（最多留 8 条）+ 最多提示 3 次，
+   避免「点了没反应」式的静默失效（历史上化学分类失效就是这样被藏了很久） */
+const NB_ERRORS = [];
+function installErrorGuard() {
+  let shown = 0;
+  const push = (kind, msg) => {
+    const t = String(msg || '').split('\n')[0].slice(0, 160);
+    if (!t) return;
+    if (NB_ERRORS.some((e) => e.msg === t)) return;
+    NB_ERRORS.push({ kind, msg: t, at: Date.now() });
+    if (NB_ERRORS.length > 8) NB_ERRORS.shift();
+    console.warn('[NB] ' + kind + '：' + t);
+    if (shown < 3) { shown++; try { toast('有个功能出错了（已记录）：' + t); } catch (e) { } }
+  };
+  window.addEventListener('error', (e) => push('error', (e.error && e.error.message) || e.message));
+  window.addEventListener('unhandledrejection', (e) => push('promise', (e.reason && e.reason.message) || e.reason));
+}
+installErrorGuard();
 startHeatLoop();
 startKinetics();
 initHistory();
@@ -219,7 +237,8 @@ initActionMore();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-175127',
+  version: 'v20261227-180659',
+  errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

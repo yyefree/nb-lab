@@ -5,7 +5,4 @@
 #opt-lib .lib-body { padding: 0 12px 16px; }
 #opt-svg text { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
 
-/* 光学里滑杆与按钮复用 .mch-p / .mch-op / .mch-read，这里保证手机端同一套触控尺寸 */
-@media (max-width: 560px) {
-  #opt-svg .opt-cap { display: none; }
-}
+/* 光学里滑杆与按钮复用 .mch-p / .mch-op / .mch-read（样式定义在 mech.css），此处无需再覆盖 */
