@@ -1,6 +1,7 @@
 /* chem/engine.js — 化学状态与反应引擎（加药/反应/导气/溶液外观） */
 import { PROD, RULES, SP } from './data.js';
 import { LAMP, TARE, VESSELS, geomOf, nameOf } from './geom.js';
+import { suAt } from './solub.js';
 import { logIt, renderChem, renderInspector, setStatus } from './view.js';
 import { clamp, num, toast } from '../core/util.js';
 
@@ -102,6 +103,12 @@ function warnOnce(v, r, tag) {
 
 /* 可溶固体（食盐等）遇水就溶解，固体质量转成溶质；超过溶解度的部分留在底部（饱和溶液） */
 const SOLUB = { nacl: 0.36 };   /* 常温下 NaCl 溶解度约 36 g / 100 mL 水 */
+/* 溶解度随温度变化明显的溶质（KNO₃）按溶解度曲线算，单位换算成 g / mL 水 */
+const SOLUB_T = { kno3: 1 };
+function solubOf(k, temp) {
+  if (SOLUB_T[k]) return suAt(k, temp == null ? 22 : temp) / 100;
+  return SOLUB[k] || 0.5;
+}
 function dissolve(v) {
   if (!v || v.vol < 1) return 0;
   let n = 0;
@@ -110,7 +117,7 @@ function dissolve(v) {
     if (!sp || !sp.sol) return;
     const m = v.solids[k] || 0;
     if (m <= 0.02) return;
-    const room = Math.max(0, v.vol * (SOLUB[k] || 0.5) - (v.solutes[k] || 0));
+    const room = Math.max(0, v.vol * solubOf(k, v.temp) - (v.solutes[k] || 0));
     const take = Math.min(m, room);
     if (take <= 0.02) {
       if (v.satFor !== k) {
@@ -217,7 +224,12 @@ function react(v) {
   /* 有水的先把可溶固体溶掉 */
   if (dissolve(v)) {
     const ks = Object.keys(v.solutes).filter(k => SP[k] && SP[k].sol);
-    if (ks.length) logIt('', `${ks.map(k => SP[k].n).join('、')}溶解在水里，固体消失`);
+    /* 升温时溶解度一点点变大，会连着几拍都在"溶解"：同一条记录 6 秒内只写一次，别刷屏 */
+    const nowT = Date.now();
+    if (ks.length && !(v.dissAt && nowT - v.dissAt < 6000)) {
+      v.dissAt = nowT;
+      logIt('', `${ks.map(k => SP[k].n).join('、')}溶解在水里，固体消失`);
+    }
   }
   let changed = false;
   RULES.forEach((r, ri) => {

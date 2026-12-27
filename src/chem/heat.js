@@ -1,5 +1,6 @@
 /* chem/heat.js — 酒精灯加热循环与气体传导节拍 */
 import { C, gasDeliver, has, react } from './engine.js';
+import { suAt } from './solub.js';
 import { SP } from './data.js';
 import { VESSELS } from './geom.js';
 import { logIt, renderChem, renderChemChart, renderInspector } from './view.js';
@@ -107,7 +108,7 @@ setInterval(() => {
       }
       need = true;
     } else {
-      if (v.temp > 22) { v.temp = Math.max(22, v.temp - 1.5); need = true; }
+      if (v.temp > 22) { v.temp = Math.max(22, v.temp - 2.2); need = true; }
       v.vaporT = Math.max(22, v.temp - 4);
       if (v.boiling && v.temp < 96) { v.boiling = false; need = true; }
       if (v.temp < 42) v.bump = false;
@@ -236,6 +237,30 @@ setInterval(() => {
       logIt('color', '加热后<b>红色石蕊试液又变回紫色</b>——碳酸不稳定，受热分解成水和二氧化碳',
         'H₂CO₃ —Δ→ H₂O + CO₂↑');
     }
+  });
+  /* 降温结晶：KNO₃ 这类"陡升型"溶质，温度掉下来后超出溶解度的部分以晶体析出
+     —— 这是"降温结晶提纯 KNO₃"的核心机制，NaCl（缓升型）降温几乎不析出 */
+  C.items.forEach(v => {
+    if (!VESSELS[v.kind]) return;
+    const vol = v.vol || 0;
+    if (vol < 1) return;
+    ['kno3'].forEach(k => {
+      const m = (v.solutes && v.solutes[k]) || 0;
+      if (m <= 0.05) return;
+      const lim = suAt(k, v.temp == null ? 22 : v.temp) * vol / 100;
+      if (m <= lim + 0.05) return;
+      const out = Math.min(m - lim, 2.4);            /* 每次析出一小部分：晶体慢慢长大 */
+      v.solutes[k] = m - out;
+      if (v.solutes[k] < 0.02) delete v.solutes[k];
+      v.solids[k] = (v.solids[k] || 0) + out;
+      v.cryst = (v.cryst || 0) + out;
+      need = true;
+      if (!v.crystLogged) {
+        v.crystLogged = true;
+        logIt('precip', `温度降到 <b>${Math.round(v.temp)} ℃</b>，硝酸钾的溶解度明显变小，多余的溶质以<b>针状晶体</b>析出——这就是<b>降温结晶</b>`,
+          'KNO₃ 溶解度随温度变化很大：热的时候全溶，冷了就结晶');
+      }
+    });
   });
   if (need) { renderChem(); if (C.sel !== null) renderInspector(); }
   if (hotV) {

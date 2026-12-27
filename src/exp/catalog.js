@@ -8,6 +8,8 @@ import { EN, energyOf, energyReset } from '../phy/energy.js';
 import { fitEMF, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
 import { $ } from '../core/util.js';
 import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
+import { SU } from '../chem/solub.js';
+import { kbShow } from '../ui/ref.js';
 
 const EXP = { def: null, step: 0, score: 0, view: 'chem', timer: null, drawerView: 'chem', warned: {} };
 const anyV = fn => C.items.some(v => fn(v));
@@ -1417,6 +1419,71 @@ const EXPS = {
         { t:'取烧杯，加入氯化铁溶液（黄色，含 Fe³⁺）', c:()=>anyV(v=>v.kind==='beaker' && everHad(v,'fecl3')) },
         { t:'滴入硫氰化钾溶液', c:()=>anyV(v=>everHad(v,'kscn')) },
         { t:'溶液立即变成血红色（Fe(SCN)₃），证明含 Fe³⁺', c:()=>anyV(v=>(v.solutes.fescn||0) > 0.02) }
+      ]},
+    { name:'溶解度曲线怎么读：陡升、缓升与下降', tag:'九年级下 · 溶液',
+      desc:'打开资料面板里的「溶解度曲线」，拖动温度看三条线的走势：KNO₃ 从 13.3 g 一路涨到 246 g（陡升型），NaCl 只从 35.7 g 涨到 39.8 g（缓升型），Ca(OH)₂ 反过来越热越溶不下（下降型）。曲线上的点是饱和溶液，曲线的走势决定了用什么方法结晶。',
+      build(){
+        setStatus('拖动「资料 → 溶解度曲线」里的温度滑块，分别读出 0 ℃、40 ℃、80 ℃ 时三种物质的溶解度');
+        $('#kb-modal').classList.add('on');
+        kbShow('curve');
+      },
+      warns:[
+        { m:'曲线上的每一个点都表示该温度下的<b>饱和</b>溶液；曲线下方的区域是不饱和溶液', w:()=>false },
+        { m:'两条曲线<b>相交</b>处说明该温度下两物质的溶解度相等——只有那一个温度点', w:()=>false }
+      ],
+      steps:[
+        { t:'打开「资料 → 溶解度曲线」', c:()=>SU.open },
+        { t:'拖到 40 ℃：KNO₃ ≈ 63.9 g，NaCl 只有 36.6 g', c:()=>!!SU.seen[40] },
+        { t:'拖到 80 ℃：KNO₃ 猛涨到 169 g，NaCl 才 38.4 g——KNO₃ 是陡升型', c:()=>!!SU.seen[80] },
+        { t:'再看 0 ℃：KNO₃ 只剩 13.3 g，温差近 20 倍，所以用降温结晶', c:()=>!!SU.seen[0] }
+      ]},
+    { name:'降温结晶：热溶冷析，提纯硝酸钾', tag:'九年级下 · 溶液',
+      desc:'烧杯里 40 mL 水中加入 20 g 硝酸钾，常温下只能溶一部分（约 12.6 g），底部还有固体；用酒精灯加热，固体逐渐全部溶解；撤掉酒精灯让溶液慢慢冷却，硝酸钾的溶解度迅速变小，多余的溶质以针状晶体析出——这就是「降温结晶（冷却热饱和溶液法）」，适合提纯溶解度随温度变化很大的物质。',
+      build(){
+        const b = addItem('beaker'); b.x = 250;
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');       /* 一次 20 mL，倒两次共 40 mL */
+        addReagent(b, 'chips');                            /* 沸石：加热时提供气泡核，防暴沸 */
+        addReagent(b, 'kno3', 20);
+        const gz = addItem('gauze'); gz.x = 150; gz.y = 420; gz.under = b.id;   /* 垫石棉网：受热均匀 */
+        lampPlace(b.id);
+        renderChem();
+        setStatus('烧杯里是 40 mL 水和 20 g 硝酸钾：常温下溶不完，用酒精灯加热看看，再撤火冷却观察晶体');
+      },
+      warns:[
+        { m:'降温结晶只适合<b>溶解度随温度变化大</b>的物质（KNO₃）；NaCl 这种缓升型降温几乎不析出', w:()=>false },
+        { m:'冷却时要<b>慢慢降温</b>，晶体才能长得大而纯；骤冷会得到大量细小晶体，把杂质也裹进去', w:()=>false }
+      ],
+      steps:[
+        { t:'取烧杯，加入 40 mL 水', c:()=>anyV(v=>v.kind==='beaker' && (v.vol||0) > 35) },
+        { t:'加入 20 g 硝酸钾，常温下溶不完、底部有固体', c:()=>anyV(v=>everHad(v,'kno3') && ((v.solids.kno3||0) > 0.3 || (v.solutes.kno3||0) > 15)) },
+        { t:'用酒精灯加热，固体逐渐全部溶解（热的饱和溶液）', c:()=>anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1 && (v.solutes.kno3||0) > 15) },
+        { t:'撤掉酒精灯慢慢冷却，硝酸钾晶体析出', c:()=>anyV(v=>(v.cryst||0) > 0.5) }
+      ]},
+    { name:'温度改变溶解限度：20 ℃ 与 60 ℃ 各能溶多少', tag:'九年级下 · 溶液',
+      desc:'两只烧杯各装 40 mL 水、各加 20 g 硝酸钾：常温那只底部留下一堆固体（20 ℃ 时 100 g 水只能溶 31.6 g，40 mL 水约 12.6 g），加热到 60 ℃ 的那只全部溶解。同样的水、同样的溶质，只是温度不同，能溶解的量就完全不同——饱和与不饱和是"在某个温度下"才成立的。',
+      build(){
+        const a = addItem('beaker'); a.x = 150; a.na = '常温';
+        addReagent(a, 'h2o'); addReagent(a, 'h2o');
+        addReagent(a, 'kno3', 20);
+        const b = addItem('beaker'); b.x = 380; b.na = '加热';
+        addReagent(b, 'h2o'); addReagent(b, 'h2o');
+        addReagent(b, 'chips');
+        addReagent(b, 'kno3', 20);
+        const gz = addItem('gauze'); gz.x = 300; gz.y = 420; gz.under = b.id;
+        lampPlace(b.id);
+        renderChem();
+        setStatus('两只烧杯水量、溶质量都一样，只是右杯在加热：比较底部残留的固体多少');
+      },
+      warns:[
+        { m:'说"饱和"必须指明<b>温度</b>：60 ℃ 的饱和溶液降到 20 ℃ 就变成过饱和，会析出晶体', w:()=>false },
+        { m:'两只烧杯的水量与硝酸钾质量必须<b>相同</b>，只改变温度，比较才有意义', w:()=>false }
+      ],
+      steps:[
+        { t:'两只烧杯各加入 40 mL 水', c:()=>C.items.filter(v=>v.kind==='beaker' && (v.vol||0) > 35).length >= 2 },
+        { t:'各加入 20 g 硝酸钾，两只烧杯底部都有固体', c:()=>C.items.filter(v=>v.kind==='beaker' && everHad(v,'kno3')).length >= 2 },
+        { t:'常温那只：固体一直溶不完（20 ℃ 只能溶约 12.6 g）', c:()=>anyV(v=>v.kind==='beaker' && !v.heating && (v.solids.kno3||0) > 0.3) },
+        { t:'加热那只：温度升高，固体逐渐全部溶解', c:()=>anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1 && (v.solutes.kno3||0) > 15) },
+        { t:'结论：同量水、同量溶质，温度越高能溶解的越多', c:()=>anyV(v=>v.kind==='beaker' && !v.heating && (v.solids.kno3||0) > 0.3) && anyV(v=>v.kind==='beaker' && !!v.heating && (v.solids.kno3||0) < 0.1) }
       ]}
   ],
   phy: [

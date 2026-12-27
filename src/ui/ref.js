@@ -1,6 +1,7 @@
-/* ui/ref.js — 实验资料面板（原子质量/溶解性/元素周期表/规则） */
+/* ui/ref.js — 实验资料面板（原子质量/溶解性/元素周期表/规则/溶解度曲线） */
 import { C } from '../chem/engine.js';
 import { P } from '../phy/core.js';
+import { SU, suHTML, suWire } from '../chem/solub.js';
 import { $ } from '../core/util.js';
 
 /* 实验资料面板 */
@@ -46,7 +47,9 @@ const KB_HTML = {
        ['安全','不用手接触药品、不尝味道、不直接闻气味；未说明用量时液体取 1~2mL']]
       .map(r => '<tr><td style="width:74px;color:#8d99a7">' + r[0] + '</td><td style="font-family:inherit">' + r[1] + '</td></tr>').join('') +
       '</tbody></table>';
-  }
+  },
+  /* 溶解度曲线：拖动温度看三条曲线的读数（KNO₃ 陡升 / NaCl 缓升 / Ca(OH)₂ 下降） */
+  curve(){ return suHTML(); }
 };
 function chunk(arr, n){
   const out = [];
@@ -57,6 +60,8 @@ function kbShow(tab){
   Array.prototype.forEach.call($('#kb-tabs').children, b =>
     b.classList.toggle('on', b.dataset.tab === tab));
   $('#kb-body').innerHTML = KB_HTML[tab] ? KB_HTML[tab]() : '';
+  /* 溶解度曲线的滑块 / 快捷温度要接线，并记下"打开过"供教材实验判分 */
+  if (tab === 'curve') suWire($('#kb-body'));
 }
 
-export { AR_LIST, EL_LIST, KB_HTML, SOL_ROWS, chunk, kbShow };
+export { AR_LIST, EL_LIST, KB_HTML, SOL_ROWS, SU, chunk, kbShow };
