@@ -229,6 +229,20 @@ function preset(kind, silent) {
     wire(vm, 0, rx, 0); wire(vm, 1, rx, 1);
     setStatus2('伏安法测未知电阻：滑片先放在阻值最大端，闭合开关后逐步减小阻值，每次记一组 U、I', silent);
     P.sel = rx.id;
+  } else if (kind === 'bulb5') {
+    /* 小灯泡伏安特性：电源 + 开关 + 电流表 + 随温度变化灯泡（冷态 10 Ω）+ 滑动变阻器，电压表并接在灯泡两端
+       与 ohm5 的区别只在负载：把定值电阻换成钨丝灯泡，得到的 U–I 数据不再是直线 */
+    const bat = mk('battery', 30, 70, { voltage: 4.5, r: 0.2 });
+    const sw = mk('switch', 176, 76, { closed: false });
+    const am = mk('ammeter', 320, 70, { range: 0.6 });
+    const bl = mk('bulbt', 486, 66, { burned: false });
+    const rhe = mk('rheostat', 300, 330, { rmax: 20, ratio: 1 });
+    const vm = mk('voltmeter', 452, 320, { range: 15 });
+    wire(bat, 1, sw, 0); wire(sw, 1, am, 0); wire(am, 1, bl, 0);
+    wire(bl, 1, rhe, 1); wire(rhe, 0, bat, 0);
+    wire(vm, 0, bl, 0); wire(vm, 1, bl, 1);
+    setStatus2('小灯泡的伏安特性：滑片先置最大端再闭合，逐次减小阻值取 5 组 U、I，看灯丝电阻是不是定值', silent);
+    P.sel = bl.id;
   } else if (kind === 'spdt') {
     /* 双掷开关切换两条支路：3V 电源 + 双掷开关，两掷分别接 10 Ω 与 20 Ω */
     const bat = mk('battery', 40, 90, { voltage: 3, r: 0 });
@@ -1749,6 +1763,19 @@ function fitR() {
   return { R: f.slope, b: f.b, r2: f.r2, count: f.count, mean, dev, min: Math.min(...rs), max: Math.max(...rs) };
 }
 
+/* 伏安特性是不是"直线"：按 U 从小到大排，看各组 R 是否单调变大、涨幅多大
+   钨丝灯泡升温后 R 变大 → 涨幅明显；定值电阻只在测量误差范围内抖动 */
+function fitCurve() {
+  const n = DT.rows.length;
+  if (n < 3) return null;
+  const rs = DT.rows.slice().sort((a, b) => a.U - b.U);
+  const R = rs.map(r => r.U / r.I);
+  const up = R.every((x, i) => i === 0 || x >= R[i - 1] - 1e-9);
+  const rise = R[R.length - 1] - R[0];
+  const pct = (rise / R[0]) * 100;
+  return { n, R0: R[0], Rn: R[R.length - 1], rise, pct, up, curve: up && pct > 4 };
+}
+
 function dtRender() {
   const body = $('#dt-body'), chart = $('#dt-chart');
   if (!DT.rows.length) {
@@ -1758,11 +1785,16 @@ function dtRender() {
   }
   const fit = fitEMF();
   const fr = fitR();
+  const cv = fitCurve();
   /* 斜率为正 = 定值电阻（U 随 I 增大）；斜率为负才是电源内阻实验，两者只显示对应的那一块 */
   const fits = !!(fit && fit.r > 0.01);
+  const curved = !!(cv && cv.curve);
   const head = fr ? `<div class="kin-fit ea" style="margin-bottom:6px">
-    <div class="kf-t">U–I 直线拟合（U = R·I，斜率即待测电阻）</div>
-    <div class="kf-b"><b>R = ${fr.R.toFixed(2)} Ω</b> · 平均 R̄ = ${fr.mean.toFixed(2)} Ω · 最大偏差 ${fr.dev.toFixed(2)}% · 截距 ${fr.b.toFixed(3)} V · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组</div>
+    <div class="kf-t">${curved ? 'U–I 拟合（R 不是定值，斜率只作参考）' : 'U–I 直线拟合（U = R·I，斜率即待测电阻）'}</div>
+    <div class="kf-b">${curved
+      ? `R 从 <b>${cv.R0.toFixed(1)} Ω</b> 升到 <b>${cv.Rn.toFixed(1)} Ω</b>（涨 ${cv.pct.toFixed(0)}%）· 平均 R̄ = ${fr.mean.toFixed(2)} Ω · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组`
+      : `<b>R = ${fr.R.toFixed(2)} Ω</b> · 平均 R̄ = ${fr.mean.toFixed(2)} Ω · 最大偏差 ${fr.dev.toFixed(2)}% · 截距 ${fr.b.toFixed(3)} V · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组`}</div>
+    ${curved ? `<div class="kf-b" style="margin-top:3px;color:#ffc078">各组 R 随 U 增大而<wbr>变大：灯丝温度越高电阻越大，<b>I–U 图线是弯的</b>，U/I 只代表"这一点"的电阻</div>` : ''}
   </div>` : '';
   body.innerHTML = `${head}${fits ? `<div class="kin-fit ea" style="margin-bottom:6px">
     <div class="kf-t">U–I 直线拟合（U = E − rI）</div>
@@ -1771,11 +1803,11 @@ function dtRender() {
   <table class="dt"><thead><tr><th>#</th><th>U / V</th><th>I / A</th><th>P / W</th><th>R=U/I</th></tr></thead><tbody>
     ${DT.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.U.toFixed(2)}</td><td>${r.I.toFixed(3)}</td><td>${(r.P == null ? r.U * r.I : r.P).toFixed(2)}</td><td>${(r.U / r.I).toFixed(1)}</td></tr>`).join('')}
   </tbody></table>`;
-  chart.innerHTML = dtChart(fit);
+  chart.innerHTML = dtChart(fit, curved ? cv : null);
   body.scrollTop = body.scrollHeight;
 }
 
-function dtChart(fit) {
+function dtChart(fit, cv) {
   const W = 292, H = 152, pl = 34, pb = 24, pt = 12, pr = 12;
   const maxI = Math.max(...DT.rows.map(r => r.I), 0.1) * 1.18;
   const maxU = Math.max(...DT.rows.map(r => r.U), 1) * 1.15;
@@ -1791,6 +1823,7 @@ function dtChart(fit) {
     <text x="${pl - 5}" y="${H - pb}" font-size="8.5" fill="#6f7a88" text-anchor="end">0</text>
     <polyline points="${poly}" fill="none" stroke="#3f8cff" stroke-width="1.8"/>
     ${fit ? `<line x1="${X(0).toFixed(1)}" y1="${Y(fit.E).toFixed(1)}" x2="${X(maxI).toFixed(1)}" y2="${Y(Math.max(0, fit.E - fit.r * maxI)).toFixed(1)}" stroke="#ff8a5c" stroke-width="1.3" stroke-dasharray="4 3"/>` : ''}
+    ${cv ? `<line x1="${X(0).toFixed(1)}" y1="${Y(0).toFixed(1)}" x2="${X(maxI).toFixed(1)}" y2="${Y(Math.min(maxU, cv.R0 * maxI)).toFixed(1)}" stroke="#6f7a88" stroke-width="1.1" stroke-dasharray="3 3"/><text x="${(X(maxI) - 4).toFixed(0)}" y="${(Y(Math.min(maxU, cv.R0 * maxI)) + 11).toFixed(0)}" font-size="8.5" fill="#8d99a7" text-anchor="end">冷态 10 Ω 参考线</text>` : ''}
     ${pts.map(r => `<circle cx="${X(r.I).toFixed(1)}" cy="${Y(r.U).toFixed(1)}" r="3.2" fill="#ffd166"/>`).join('')}
   </svg>`;
 }
@@ -1936,4 +1969,4 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
 }
 
 
-export { PHY_ICONS, PHY_TOOLS, addPart, duplicatePart, duplicateGroup, duplicateAll, bindPhyStage, buildPhyUI, dtChart, dtExport, dtRecord, dtRender, energyLoopStart, fitEMF, fitR, fitLine, phyExportPng, preset, refreshEnergyUI, renderPhyInspector, setStatus2 };
+export { PHY_ICONS, PHY_TOOLS, addPart, duplicatePart, duplicateGroup, duplicateAll, bindPhyStage, buildPhyUI, dtChart, dtExport, dtRecord, dtRender, energyLoopStart, fitCurve, fitEMF, fitR, fitLine, phyExportPng, preset, refreshEnergyUI, renderPhyInspector, setStatus2 };

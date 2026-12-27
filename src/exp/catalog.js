@@ -5,7 +5,7 @@ import { lampPlace, renderChem, setStatus } from '../chem/view.js';
 import { clamp } from '../core/util.js';
 import { DT, P, PARTS, TB, key, renderPhy, solveCircuit } from '../phy/core.js';
 import { EN, energyOf, energyReset } from '../phy/energy.js';
-import { dtRender, fitEMF, fitR, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
+import { dtRender, fitCurve, fitEMF, fitR, preset, renderPhyInspector, setStatus2 } from '../phy/ui.js';
 import { $ } from '../core/util.js';
 import { KIN, curveToggle, renderCurve } from '../chem/kinetics.js';
 import { SU } from '../chem/solub.js';
@@ -2036,6 +2036,49 @@ const EXPS = {
         { t:'闭合开关，读出 U 与 I', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.03); } },
         { t:'记录这一组读数', c:()=>DT.rows.length>=1 },
         { t:'测量结束：断开开关，再拆电路', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&!sw.props.closed&&DT.rows.length>=1); } }
+      ]},
+    { name:'小灯泡的 I–U 图线为什么是弯的', tag:'九年级 · 欧姆定律',
+      desc:'把上一步的定值电阻换成<b>小灯泡</b>，同样的电路、同样的滑片动作，得到的数据却连不成直线：电压越高，灯泡越亮、灯丝越热，<b>钨丝的电阻随温度升高而变大</b>。<br>所以小灯泡的 I–U 图线是一条<b>向 I 轴弯曲的曲线</b>，各组 U/I 算出来的阻值一组比一组大。也正因如此，测小灯泡电阻<b>不能靠"多次测量求平均值"</b>——每次测量的灯丝温度都不同，它们压根不是同一个电阻。',
+      build(){
+        preset('bulb5', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('电路里换成了"随温度变化灯泡"（冷态 10 Ω）。滑片在最大端，闭合开关，逐次减小阻值取 5 组数据', true);
+      },
+      warns:[
+        { m:'先把滑片放到阻值最大端再闭合开关，否则冷态灯丝电流过大容易烧断', w:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); const bl=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio<0.3&&bl&&(bl.props.heatT||0)<10); } },
+        { m:'灯丝升温需要一两秒，刚调完滑片就记录会把电阻记偏；等示数稳定再记', w:()=>false }
+      ],
+      steps:[
+        { t:'确认灯丝处于<b>冷态</b>：属性卡里的导体温升接近 0 ℃，电阻约 10 Ω', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)<3); } },
+        { t:'滑片置最大阻值端后闭合开关（此时电流约 0.15 A）', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio>0.8&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.05); } },
+        { t:'逐次减小滑片阻值，一共记录 <b>5 组</b> U、I（灯两端电压从约 1.5 V 升到约 2.9 V，别超过 2.5 V 额定值太多）', c:()=>DT.rows.length>=5 },
+        { t:'对比第 1 组和最后一组的 R=U/I：后面那组明显更大——灯丝热了，电阻变大', c:()=>{ const rows=DT.rows.slice().sort((a,b)=>a.U-b.U); if(rows.length<3) return false; const r0=rows[0].U/rows[0].I, rn=rows[rows.length-1].U/rows[rows.length-1].I; return rn>r0*1.05; } },
+        { t:'看数据面板的判定：出现「<b>I–U 图线是弯的</b>」提示，拟合 R² 明显小于 1', c:()=>{ const c=fitCurve(); return !!(c&&c.curve); } },
+        { t:'点「填入画布表格」，把 5 组数据写进画布表格，留着和定值电阻那张表对照', c:()=>TB.tables.some(t=>t.rows>=5&&t.cells.some(r=>(r[0]||'')!=='')) }
+      ]},
+    { name:'小灯泡和定值电阻：通了电，电阻为什么会变', tag:'九年级 · 欧姆定律',
+      desc:'两只"看起来一样"的元件：定值电阻上写着 10 Ω，小灯泡冷态也是 10 Ω。可是通上电、把灯泡点亮之后，<b>电流表的读数会一路往下掉</b>：电压在升，电流却涨得越来越慢，最后稳定下来时它的阻值已经比 10 Ω 大出一截。<br>这说明"电阻是导体本身的性质"成立，但<b>这个性质会随温度改变</b>：定值电阻用温度系数极小的材料做成，小灯泡的灯丝是钨，温度一高电阻就往上蹿。',
+      build(){
+        preset('bulb5', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('这只灯泡冷态 10 Ω。先在最安全的滑片位置闭合，看冷态电流；再把滑片调小把灯点亮，盯住电流表：读数会一路往下降', true);
+      },
+      warns:[
+        { m:'灯泡的"额定电压"别超过，超过会烧断灯丝（本实验电源 4.5 V，靠滑变分压控制）', w:()=>false }
+      ],
+      steps:[
+        { t:'把滑片调到<b>最大阻值端</b>，确认灯泡冷态（温升 < 3 ℃）', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(b&&(b.props.heatT||0)<3&&rhe&&rhe.props.ratio>0.8); } },
+        { t:'闭合开关，立刻读电流：<b>约 0.15 A</b>（冷态，和 10 Ω 定值电阻的表现一样）', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; return !!(b&&(b.props.heatT||0)<25&&br&&Math.abs(br.I)>0.12); } },
+        { t:'把滑片往小阻值方向调，把灯泡<b>点亮</b>（灯两端电压升到 2.5 V 以上）', c:()=>{ const rhe=P.parts.find(p=>p.type==='rheostat'); const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; return !!(rhe&&rhe.props.ratio<0.5&&br&&Math.abs(br.U)>2.5); } },
+        { t:'盯 2 秒：灯丝热起来，电阻变大，电流表读数<b>往下掉</b>、灯泡反而略暗一点', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)>15); } },
+        { t:'记录这时的一组 U、I，看 R=U/I 已经升到 <b>11 Ω 以上</b>——同样是这只灯泡，电阻变了', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; const row=DT.rows[DT.rows.length-1]; return !!(row&&br&&(row.U/row.I)>11); } },
+        { t:'断开开关让灯丝冷却，温升回到 2 ℃ 以内：下次通电瞬间电流又回到小值——灯丝电阻回到 10 Ω', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const b=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&!sw.props.closed&&b&&(b.props.heatT||0)<2&&DT.rows.length>=1); } }
       ]}
   ]
 };

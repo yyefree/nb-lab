@@ -1005,7 +1005,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-110306</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-111706</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -8494,6 +8494,20 @@ function preset(kind, silent) {
     wire(vm, 0, rx, 0); wire(vm, 1, rx, 1);
     setStatus2('伏安法测未知电阻：滑片先放在阻值最大端，闭合开关后逐步减小阻值，每次记一组 U、I', silent);
     P.sel = rx.id;
+  } else if (kind === 'bulb5') {
+    /* 小灯泡伏安特性：电源 + 开关 + 电流表 + 随温度变化灯泡（冷态 10 Ω）+ 滑动变阻器，电压表并接在灯泡两端
+       与 ohm5 的区别只在负载：把定值电阻换成钨丝灯泡，得到的 U–I 数据不再是直线 */
+    const bat = mk('battery', 30, 70, { voltage: 4.5, r: 0.2 });
+    const sw = mk('switch', 176, 76, { closed: false });
+    const am = mk('ammeter', 320, 70, { range: 0.6 });
+    const bl = mk('bulbt', 486, 66, { burned: false });
+    const rhe = mk('rheostat', 300, 330, { rmax: 20, ratio: 1 });
+    const vm = mk('voltmeter', 452, 320, { range: 15 });
+    wire(bat, 1, sw, 0); wire(sw, 1, am, 0); wire(am, 1, bl, 0);
+    wire(bl, 1, rhe, 1); wire(rhe, 0, bat, 0);
+    wire(vm, 0, bl, 0); wire(vm, 1, bl, 1);
+    setStatus2('小灯泡的伏安特性：滑片先置最大端再闭合，逐次减小阻值取 5 组 U、I，看灯丝电阻是不是定值', silent);
+    P.sel = bl.id;
   } else if (kind === 'spdt') {
     /* 双掷开关切换两条支路：3V 电源 + 双掷开关，两掷分别接 10 Ω 与 20 Ω */
     const bat = mk('battery', 40, 90, { voltage: 3, r: 0 });
@@ -10014,6 +10028,19 @@ function fitR() {
   return { R: f.slope, b: f.b, r2: f.r2, count: f.count, mean, dev, min: Math.min(...rs), max: Math.max(...rs) };
 }
 
+/* 伏安特性是不是"直线"：按 U 从小到大排，看各组 R 是否单调变大、涨幅多大
+   钨丝灯泡升温后 R 变大 → 涨幅明显；定值电阻只在测量误差范围内抖动 */
+function fitCurve() {
+  const n = DT.rows.length;
+  if (n < 3) return null;
+  const rs = DT.rows.slice().sort((a, b) => a.U - b.U);
+  const R = rs.map(r => r.U / r.I);
+  const up = R.every((x, i) => i === 0 || x >= R[i - 1] - 1e-9);
+  const rise = R[R.length - 1] - R[0];
+  const pct = (rise / R[0]) * 100;
+  return { n, R0: R[0], Rn: R[R.length - 1], rise, pct, up, curve: up && pct > 4 };
+}
+
 function dtRender() {
   const body = $('#dt-body'), chart = $('#dt-chart');
   if (!DT.rows.length) {
@@ -10023,11 +10050,16 @@ function dtRender() {
   }
   const fit = fitEMF();
   const fr = fitR();
+  const cv = fitCurve();
   /* 斜率为正 = 定值电阻（U 随 I 增大）；斜率为负才是电源内阻实验，两者只显示对应的那一块 */
   const fits = !!(fit && fit.r > 0.01);
+  const curved = !!(cv && cv.curve);
   const head = fr ? `<div class="kin-fit ea" style="margin-bottom:6px">
-    <div class="kf-t">U–I 直线拟合（U = R·I，斜率即待测电阻）</div>
-    <div class="kf-b"><b>R = ${fr.R.toFixed(2)} Ω</b> · 平均 R̄ = ${fr.mean.toFixed(2)} Ω · 最大偏差 ${fr.dev.toFixed(2)}% · 截距 ${fr.b.toFixed(3)} V · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组</div>
+    <div class="kf-t">${curved ? 'U–I 拟合（R 不是定值，斜率只作参考）' : 'U–I 直线拟合（U = R·I，斜率即待测电阻）'}</div>
+    <div class="kf-b">${curved
+      ? `R 从 <b>${cv.R0.toFixed(1)} Ω</b> 升到 <b>${cv.Rn.toFixed(1)} Ω</b>（涨 ${cv.pct.toFixed(0)}%）· 平均 R̄ = ${fr.mean.toFixed(2)} Ω · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组`
+      : `<b>R = ${fr.R.toFixed(2)} Ω</b> · 平均 R̄ = ${fr.mean.toFixed(2)} Ω · 最大偏差 ${fr.dev.toFixed(2)}% · 截距 ${fr.b.toFixed(3)} V · R² = ${fr.r2.toFixed(3)} · ${fr.count} 组`}</div>
+    ${curved ? `<div class="kf-b" style="margin-top:3px;color:#ffc078">各组 R 随 U 增大而<wbr>变大：灯丝温度越高电阻越大，<b>I–U 图线是弯的</b>，U/I 只代表"这一点"的电阻</div>` : ''}
   </div>` : '';
   body.innerHTML = `${head}${fits ? `<div class="kin-fit ea" style="margin-bottom:6px">
     <div class="kf-t">U–I 直线拟合（U = E − rI）</div>
@@ -10036,11 +10068,11 @@ function dtRender() {
   <table class="dt"><thead><tr><th>#</th><th>U / V</th><th>I / A</th><th>P / W</th><th>R=U/I</th></tr></thead><tbody>
     ${DT.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.U.toFixed(2)}</td><td>${r.I.toFixed(3)}</td><td>${(r.P == null ? r.U * r.I : r.P).toFixed(2)}</td><td>${(r.U / r.I).toFixed(1)}</td></tr>`).join('')}
   </tbody></table>`;
-  chart.innerHTML = dtChart(fit);
+  chart.innerHTML = dtChart(fit, curved ? cv : null);
   body.scrollTop = body.scrollHeight;
 }
 
-function dtChart(fit) {
+function dtChart(fit, cv) {
   const W = 292, H = 152, pl = 34, pb = 24, pt = 12, pr = 12;
   const maxI = Math.max(...DT.rows.map(r => r.I), 0.1) * 1.18;
   const maxU = Math.max(...DT.rows.map(r => r.U), 1) * 1.15;
@@ -10056,6 +10088,7 @@ function dtChart(fit) {
     <text x="${pl - 5}" y="${H - pb}" font-size="8.5" fill="#6f7a88" text-anchor="end">0</text>
     <polyline points="${poly}" fill="none" stroke="#3f8cff" stroke-width="1.8"/>
     ${fit ? `<line x1="${X(0).toFixed(1)}" y1="${Y(fit.E).toFixed(1)}" x2="${X(maxI).toFixed(1)}" y2="${Y(Math.max(0, fit.E - fit.r * maxI)).toFixed(1)}" stroke="#ff8a5c" stroke-width="1.3" stroke-dasharray="4 3"/>` : ''}
+    ${cv ? `<line x1="${X(0).toFixed(1)}" y1="${Y(0).toFixed(1)}" x2="${X(maxI).toFixed(1)}" y2="${Y(Math.min(maxU, cv.R0 * maxI)).toFixed(1)}" stroke="#6f7a88" stroke-width="1.1" stroke-dasharray="3 3"/><text x="${(X(maxI) - 4).toFixed(0)}" y="${(Y(Math.min(maxU, cv.R0 * maxI)) + 11).toFixed(0)}" font-size="8.5" fill="#8d99a7" text-anchor="end">冷态 10 Ω 参考线</text>` : ''}
     ${pts.map(r => `<circle cx="${X(r.I).toFixed(1)}" cy="${Y(r.U).toFixed(1)}" r="3.2" fill="#ffd166"/>`).join('')}
   </svg>`;
 }
@@ -12920,6 +12953,49 @@ const EXPS = {
         { t:'闭合开关，读出 U 与 I', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&sw.props.closed&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.03); } },
         { t:'记录这一组读数', c:()=>DT.rows.length>=1 },
         { t:'测量结束：断开开关，再拆电路', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); return !!(sw&&!sw.props.closed&&DT.rows.length>=1); } }
+      ]},
+    { name:'小灯泡的 I–U 图线为什么是弯的', tag:'九年级 · 欧姆定律',
+      desc:'把上一步的定值电阻换成<b>小灯泡</b>，同样的电路、同样的滑片动作，得到的数据却连不成直线：电压越高，灯泡越亮、灯丝越热，<b>钨丝的电阻随温度升高而变大</b>。<br>所以小灯泡的 I–U 图线是一条<b>向 I 轴弯曲的曲线</b>，各组 U/I 算出来的阻值一组比一组大。也正因如此，测小灯泡电阻<b>不能靠"多次测量求平均值"</b>——每次测量的灯丝温度都不同，它们压根不是同一个电阻。',
+      build(){
+        preset('bulb5', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('电路里换成了"随温度变化灯泡"（冷态 10 Ω）。滑片在最大端，闭合开关，逐次减小阻值取 5 组数据', true);
+      },
+      warns:[
+        { m:'先把滑片放到阻值最大端再闭合开关，否则冷态灯丝电流过大容易烧断', w:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); const bl=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio<0.3&&bl&&(bl.props.heatT||0)<10); } },
+        { m:'灯丝升温需要一两秒，刚调完滑片就记录会把电阻记偏；等示数稳定再记', w:()=>false }
+      ],
+      steps:[
+        { t:'确认灯丝处于<b>冷态</b>：属性卡里的导体温升接近 0 ℃，电阻约 10 Ω', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)<3); } },
+        { t:'滑片置最大阻值端后闭合开关（此时电流约 0.15 A）', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(sw&&sw.props.closed&&rhe&&rhe.props.ratio>0.8&&P.res&&P.res.ok&&Math.abs(P.res.battI)>0.05); } },
+        { t:'逐次减小滑片阻值，一共记录 <b>5 组</b> U、I（灯两端电压从约 1.5 V 升到约 2.9 V，别超过 2.5 V 额定值太多）', c:()=>DT.rows.length>=5 },
+        { t:'对比第 1 组和最后一组的 R=U/I：后面那组明显更大——灯丝热了，电阻变大', c:()=>{ const rows=DT.rows.slice().sort((a,b)=>a.U-b.U); if(rows.length<3) return false; const r0=rows[0].U/rows[0].I, rn=rows[rows.length-1].U/rows[rows.length-1].I; return rn>r0*1.05; } },
+        { t:'看数据面板的判定：出现「<b>I–U 图线是弯的</b>」提示，拟合 R² 明显小于 1', c:()=>{ const c=fitCurve(); return !!(c&&c.curve); } },
+        { t:'点「填入画布表格」，把 5 组数据写进画布表格，留着和定值电阻那张表对照', c:()=>TB.tables.some(t=>t.rows>=5&&t.cells.some(r=>(r[0]||'')!=='')) }
+      ]},
+    { name:'小灯泡和定值电阻：通了电，电阻为什么会变', tag:'九年级 · 欧姆定律',
+      desc:'两只"看起来一样"的元件：定值电阻上写着 10 Ω，小灯泡冷态也是 10 Ω。可是通上电、把灯泡点亮之后，<b>电流表的读数会一路往下掉</b>：电压在升，电流却涨得越来越慢，最后稳定下来时它的阻值已经比 10 Ω 大出一截。<br>这说明"电阻是导体本身的性质"成立，但<b>这个性质会随温度改变</b>：定值电阻用温度系数极小的材料做成，小灯泡的灯丝是钨，温度一高电阻就往上蹿。',
+      build(){
+        preset('bulb5', true);
+        DT.rows = [];
+        P.res = solveCircuit();
+        renderPhy(); renderPhyInspector(); dtRender();
+        document.getElementById('phy-dtable').classList.add('on');
+        setStatus2('这只灯泡冷态 10 Ω。先在最安全的滑片位置闭合，看冷态电流；再把滑片调小把灯点亮，盯住电流表：读数会一路往下降', true);
+      },
+      warns:[
+        { m:'灯泡的"额定电压"别超过，超过会烧断灯丝（本实验电源 4.5 V，靠滑变分压控制）', w:()=>false }
+      ],
+      steps:[
+        { t:'把滑片调到<b>最大阻值端</b>，确认灯泡冷态（温升 < 3 ℃）', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const rhe=P.parts.find(p=>p.type==='rheostat'); return !!(b&&(b.props.heatT||0)<3&&rhe&&rhe.props.ratio>0.8); } },
+        { t:'闭合开关，立刻读电流：<b>约 0.15 A</b>（冷态，和 10 Ω 定值电阻的表现一样）', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; return !!(b&&(b.props.heatT||0)<25&&br&&Math.abs(br.I)>0.12); } },
+        { t:'把滑片往小阻值方向调，把灯泡<b>点亮</b>（灯两端电压升到 2.5 V 以上）', c:()=>{ const rhe=P.parts.find(p=>p.type==='rheostat'); const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; return !!(rhe&&rhe.props.ratio<0.5&&br&&Math.abs(br.U)>2.5); } },
+        { t:'盯 2 秒：灯丝热起来，电阻变大，电流表读数<b>往下掉</b>、灯泡反而略暗一点', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); return !!(b&&(b.props.heatT||0)>15); } },
+        { t:'记录这时的一组 U、I，看 R=U/I 已经升到 <b>11 Ω 以上</b>——同样是这只灯泡，电阻变了', c:()=>{ const b=P.parts.find(p=>p.type==='bulbt'); const br=P.res&&P.res.branch&&b&&P.res.branch[b.id]; const row=DT.rows[DT.rows.length-1]; return !!(row&&br&&(row.U/row.I)>11); } },
+        { t:'断开开关让灯丝冷却，温升回到 2 ℃ 以内：下次通电瞬间电流又回到小值——灯丝电阻回到 10 Ω', c:()=>{ const sw=P.parts.find(p=>p.type==='switch'); const b=P.parts.find(p=>p.type==='bulbt'); return !!(sw&&!sw.props.closed&&b&&(b.props.heatT||0)<2&&DT.rows.length>=1); } }
       ]}
   ]
 };
@@ -13581,6 +13657,9 @@ const QB = [
   { id: 'p75', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'calc', q: '伏安法测电阻时，某次读出电压表示数 2.50 V、电流表示数 0.25 A，该电阻的阻值是多少？', a: 10, tol: 0.2, unit: 'Ω', exp: 'R = U/I = 2.50 V ÷ 0.25 A = 10 Ω。注意要用同一组的 U 和 I 相除，不能拿这次的电压配上次的电流。' },
   { id: 'p76', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'judge', q: '伏安法测电阻时，多次改变滑动变阻器滑片位置、测出多组 U 和 I 再求平均值，目的是减小误差。', a: true, exp: '多次测量取平均（或用 U–I 图线的斜率求 R）能减小偶然误差，这是"多次测量求平均值"在测电阻中的典型应用。注意它不能消除电表接法带来的系统误差。' },
   { id: 'p77', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'choice', q: '伏安法测电阻的实验中，<b>闭合开关前</b>必须做到的是', opts: ['把滑动变阻器的滑片调到阻值最大端', '把滑动变阻器的滑片调到阻值最小端', '把电压表串联进电路', '同时闭合开关后再接线'], a: 0, exp: '闭合开关前，开关必须断开、滑动变阻器滑片置于阻值最大端，使电路中电流最小，保护电表和元件。电压表要和待测电阻并联，串联会把电路"堵死"。' },
+{ id: 'p78', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'judge', q: '用伏安法测小灯泡的电阻时，把多组 U、I 算出的阻值求平均值，就能得到灯丝的准确电阻。', a: false, exp: '小灯泡的灯丝电阻随温度变化很大：电压越高、灯越亮、灯丝越热、电阻越大。各组数据对应的是不同的电阻，"求平均"没有物理意义。正确做法是逐点求 R 并说明"这是某电压下的电阻"，或画 I–U 图线分析其弯曲趋势。' },
+{ id: 'p79', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'choice', q: '把小灯泡的 U–I 数据画成图线，得到的是一条<b>向电流轴弯曲的曲线</b>（不是过原点的直线），原因是', opts: ['灯丝温度随电压升高而升高，钨丝电阻变大', '电压表的分流作用使电流读数偏大', '灯泡里的电流不遵守欧姆定律', '电源有内阻，输出电压被拉低'], a: 0, exp: '灯丝是钨丝，电阻温度系数明显：U 增大 → 灯变亮 → 灯丝温度升高 → R 变大 → I 增长变慢，图线向下弯。欧姆定律对金属导体仍然成立（同一温度下 U/I 是常数），只是灯泡的 R 本身随温度在变。' },
+{ id: 'p80', sub: 'phy', grade: '初中', ch: '欧姆定律', type: 'calc', q: '某次测小灯泡：电压表示数 2.40 V、电流表示数 0.20 A。此时灯丝的电阻是多少？', a: 12, tol: 0.3, unit: 'Ω', exp: 'R = U/I = 2.40 V ÷ 0.20 A = 12 Ω。注意这个 12 Ω 只对应"灯丝处于这个温度"时的电阻；换一个电压再测，得到的 R 会不一样。' },
   { id: 'c35', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'calc', q: '20 ℃ 时氯化钠的溶解度为 36 g。20 ℃ 时向 40 g 水中加入 14 g 氯化钠，充分搅拌后还能再溶解多少克？', a: 0.4, tol: 0.05, unit: 'g', exp: '40 g 水最多溶 36×40/100 = 14.4 g，已溶 14 g，所以还能再溶 0.4 g，此时溶液还没饱和。' },
   { id: 'c36', sub: 'chem', grade: '初中', ch: '饱和溶液', type: 'judge', q: '饱和溶液一定是浓溶液，不饱和溶液一定是稀溶液。', a: false, exp: '饱和只表示"在该温度下不能再溶"，与浓稀无关。例如饱和石灰水 ω 只有约 0.16%，仍是很稀的溶液；而 60 ℃ 的不饱和硝酸钾溶液可能已经很浓。' },
   { id: 'c37', sub: 'chem', grade: '初中', ch: '溶质质量分数', type: 'calc', q: '20 ℃ 时把 5 g 氯化钠放入 20 g 水中，充分搅拌后全部溶解。所得溶液的溶质质量分数是多少？', a: 20, tol: 0.2, unit: '%', exp: '20 ℃ 时 20 g 水最多溶 7.2 g，5 g 全部溶解，溶液 25 g，ω = 5/25 × 100% = 20%。' },
@@ -16529,7 +16608,7 @@ initConsole();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-110306',
+  version: 'v20261227-111706',
   state: { C, P, DT, EXP, TB, CONSOLE },
   catalog: EXPS,
   api: {
@@ -16540,7 +16619,7 @@ window.NB = {
     MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct, omegaOf, satInfo,
     KIN, curveToggle, renderCurve, resetKinetics, exportCurveCSV, recRun, tFactor, eqK,
     EN, energyOf, energyReset,
-    dtRecord, dtExport, dtRender, fitEMF, fitR, setStatus2,
+    dtRecord, dtExport, dtRender, fitCurve, fitEMF, fitR, setStatus2,
     openConsole, closeConsole, snapshot, applySnapshot,
   QB, QZ, qzOpen, qzClose, qzRender, qzAnswer, qzPool, qzCount, qzGenerate, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper,
   clsAdd, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, clsDist, qzReset, qzAnsText, QZ_TYPE, QZ_LV, qzChapters, qzScoreRate, qzOk,
