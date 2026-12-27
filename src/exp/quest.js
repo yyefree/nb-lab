@@ -337,7 +337,7 @@ export function qsRender() {
   qsSync();
 }
 
-const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光学' };
+const SUB_CN = { chem: '化学', phy: '物理电学', mech: '物理力学', opt: '物理光与热' };
 
 /* 顶栏按钮上的通关数（各学科都刷新，切视图时不至于数字过期） */
 function qsSync() {

@@ -133,6 +133,12 @@ export function initActionMore() {
   window.addEventListener('resize', again);
   window.addEventListener('orientationchange', again);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', again);
+  /* 首帧量出来的 scrollWidth 常比稳定后大（字体/图标还没排完），会把宽屏误判成溢出、
+     把按钮永久搬进「更多」面板 → 等字体就绪和 load 之后各重排一次（v5.97 修） */
+  window.addEventListener('load', () => setTimeout(relayoutActions, 60));
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+    document.fonts.ready.then(() => relayoutActions()).catch(() => { });
+  }
   /* 切换学科页签 → 动作组换了，重新分配 */
   const tabs = $('#tabs');
   if (tabs) tabs.addEventListener('click', () => setTimeout(relayoutActions, 0));

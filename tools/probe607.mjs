@@ -40,13 +40,13 @@ const check = (name, cond, extra = '') => (cond ? ok : bad).push(name + (extra ?
 /* 1. 启动与模型清单 */
 check('页面启动', !!(await ev('NB.version')), await ev('NB.version'));
 const models = await ev('Object.keys(NB.api.OPT)');
-check('5 个光学模型', Array.isArray(models) && models.length === 5, JSON.stringify(models));
+check('光学模型 ≥5 个（v5.97 起 13 个）', Array.isArray(models) && models.length >= 5, JSON.stringify(models));
 
 /* 2. 光学视图与分类按钮 */
 await ev("[...document.querySelectorAll('.tab')].find(t=>(t.dataset.view||'')==='opt').click(); 1");
 await wait(400);
 check('光学视图打开', await ev("document.querySelector('#view-opt').classList.contains('active')") === true);
-check('分类按钮 5 个', (await ev("document.querySelectorAll('#opt-cats .lib-cat').length")) === 5);
+check('分类按钮数 = 模型数', (await ev("document.querySelectorAll('#opt-cats .lib-cat').length")) === models.length, '目录=' + (await ev("document.querySelectorAll('#opt-cats .lib-cat').length")) + ' 模型=' + models.length);
 check('四页签都在', (await ev("document.querySelectorAll('.tab').length")) === 4);
 
 /* 3. 五个模型都能渲染 */
@@ -114,7 +114,7 @@ check('CSV 含 r / v / h′', rec && rec.hasR && rec.hasV && rec.hasHi && rec.li
 
 /* 10. 模板 / 闯关 / 题库 */
 const cat = await ev("({opt:(NB.catalog.opt||[]).length, mech:(NB.catalog.mech||[]).length, phy:(NB.catalog.phy||[]).length, chem:(NB.catalog.chem||[]).length})");
-check('光学模板 8 个', cat && cat.opt === 8, JSON.stringify(cat));
+check('光学模板 ≥8 个（v5.97 起 17 个）', cat && cat.opt >= 8, JSON.stringify(cat));
 const qs = await ev("({opt:(NB.api.QUESTS.opt||[]).length, mech:(NB.api.QUESTS.mech||[]).length, bank:NB.api.qzCount()})");
 check('光学闯关 2 关', qs && qs.opt === 2, JSON.stringify(qs));
 check('题库 234 道', qs && qs.bank === 234, qs && qs.bank);
@@ -133,8 +133,8 @@ check('反射模板步骤推进', run && run.step >= 2, run && run.step);
 
 /* 12. 报告含光学数据 */
 const rp = await ev("(function(){NB.api.rpOpen('opt');const md=NB.api.rpMarkdown();"
-  + "return {hasOpt:md.indexOf('物理光学')>-1, hasR:md.indexOf('反射角')>-1||md.indexOf('r =')>-1, len:md.length};})()");
-check('报告学科为物理光学', rp && rp.hasOpt === true, JSON.stringify(rp));
+  + "return {hasOpt:md.indexOf('物理光与热')>-1, hasR:md.indexOf('反射角')>-1||md.indexOf('r =')>-1, len:md.length};})()");
+check('报告学科为物理光与热', rp && rp.hasOpt === true, JSON.stringify(rp));
 check('报告含光学读数', rp && rp.hasR === true && rp.len > 200, rp && rp.len);
 await ev("NB.api.rpClose();1");
 
@@ -158,3 +158,4 @@ ok.forEach(s => console.log('  ✓ ' + s));
 bad.forEach(s => console.log('  ✗ ' + s));
 console.log('通过 ' + ok.length + '/' + (ok.length + bad.length));
 process.exit(bad.length ? 1 : 0);
+

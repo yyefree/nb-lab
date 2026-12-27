@@ -1,6 +1,6 @@
 /* exp/catalog/index.js — 教材同步实验目录（四科合并）
    v5.95 起目录按学科分文件：
-     chem.js  化学 77 个 · phy.js 物理电学 25 个 · mech.js 力学 25 个 · opt.js 光学 8 个
+     chem.js  化学 77 个 · phy.js 物理电学 25 个 · mech.js 力学 25 个 · opt.js 光与热 17 个
      shared.js 运行状态 EXP + 判定小工具
    本文件只做「拼装 + 对外导出」，外部仍然只认 { EXP, EXPS }。 */
 import { EXP } from './shared.js';

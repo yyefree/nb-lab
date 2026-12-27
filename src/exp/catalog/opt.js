@@ -1,4 +1,4 @@
-/* exp/catalog/opt.js — 光学 8 个教材实验
+/* exp/catalog/opt.js — 光与热 17 个教材实验（v5.95 光学 8；v5.97 追加光学 5 + 热学 4）
    v5.95 从 exp/catalog.js 拆出（原样搬移，条目与判定条件一字未改）。
    这里只放数据：每条 { name, tag, desc, build(), steps[], check() }，判分逻辑仍在条目自己的 check 里。 */
 import { O, optCalc } from '../../opt/core.js';
@@ -91,6 +91,103 @@ export const OPT_EXPS = [
         { t: 'u 减到 <b>10 cm</b>（= f）：折射光平行射出，<b>不成像</b>', c: () => { const c = optCalc(); return Math.abs(c.u - 10) < 0.5 && c.none; } },
         { t: 'u 减到 <b>6 cm</b>（< f）：变正立放大的虚像——一倍焦距分虚实', c: () => { const c = optCalc(); return O.p.u <= 6 && c.kind.indexOf('虚像') > -1; } },
         { t: '记录至少三组数据，把 u、v、像的性质列在一起', c: () => O.rows.length >= 3 }
+      ]
+    },
+    /* ================= v5.97 新增：光（影子 / 色散 / 凹透镜 / 全反射） ================= */
+    {
+      name: '光的直线传播与影子', tag: '八年级上 · 光现象', desc: '点光源的光沿直线传播，被不透明物体挡住形成影子：光源越近、屏越远，影子越大。',
+      build() { optPick('shadow', { H: 4, u: 20, v: 20 }); optRender(); },
+      steps: [
+        { t: '打开点光源，在物体后放光屏：屏上出现影子，长 <b>8 cm</b>', c: () => { const c = optCalc(); return !!O.act.light && !!O.act.screen && Math.abs(c.L - 8) < 0.2; } },
+        { t: '把光源移近到 u = <b>10 cm</b>：影子变长到 <b>12 cm</b>（光张得更开）', c: () => { const c = optCalc(); return O.p.u <= 10 && Math.abs(c.L - 12) < 0.3; } },
+        { t: '光源回 20 cm、光屏移远到 v = <b>40 cm</b>：影子同样变长到 <b>12 cm</b>', c: () => { const c = optCalc(); return O.p.u >= 20 && O.p.v >= 40 && Math.abs(c.L - 12) < 0.3; } },
+        { t: '记录至少两组数据（H、u、v、影长 L）', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '光的色散：白光分解成七色', tag: '八年级上 · 光现象', desc: '白光斜射入三棱镜，被分解成红橙黄绿蓝靛紫：玻璃对紫光折射率最大，紫光偏折最厉害。',
+      build() { optPick('disperse', { inc: 50 }); optRender(); },
+      steps: [
+        { t: '让白光斜射入三棱镜（入射角 50°）', c: () => !!O.act.shine && O.p.inc > 45 && O.p.inc < 55 },
+        { t: '看光屏上的彩色光带：<b>红在最上、紫在最下</b>', c: () => !!O.act.screen },
+        { t: '读读数：紫光折射角比红光<b>更小</b>（偏折更大）—— 色散的原因', c: () => { const c = optCalc(); return c.rviolet < c.rred && c.spread > 0.2; } },
+        { t: '把入射角加到 <b>70°</b>：各种色光偏折都变大，色散更明显', c: () => { const c = optCalc(); return O.p.inc >= 70 && c.spread > 0.5; } },
+        { t: '记录数据', c: () => O.rows.length >= 1 }
+      ]
+    },
+    {
+      name: '凹透镜成像：永远正立缩小', tag: '八年级上 · 透镜及其应用', desc: '凹透镜对光发散，无论物距多大都成正立缩小的虚像，像与物同侧——近视眼镜就是凹透镜。',
+      build() { optPick('concave', { f: 10, u: 20 }); optRender(); },
+      steps: [
+        { t: '放好蜡烛与凹透镜（f = 10 cm，u = 20 cm）', c: () => !!O.act.place && O.p.f >= 10 && O.p.u >= 20 },
+        { t: '透过凹透镜看像：<b>正立、缩小的虚像</b>，虚像距约 <b>6.7 cm</b>', c: () => { const c = optCalc(); return !!O.act.look && c.mag < 1 && c.v > 6 && c.v < 7; } },
+        { t: '把物距拉到 <b>40 cm</b>：放大率更小（约 0.2），还是正立缩小的虚像', c: () => { const c = optCalc(); return O.p.u >= 40 && c.mag < 0.25 && c.kind.indexOf('缩小') > -1; } },
+        { t: '记录数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '全反射与临界角', tag: '八年级上 · 光现象', desc: '光从玻璃射向空气时，入射角超过临界角 C = arcsin(1/n)，折射光消失、光全部反射——光导纤维的原理。',
+      build() { optPick('totrefl', { inc: 30, n: 1.5 }); optRender(); },
+      warns: [{ m: '临界角只跟介质和空气的折射率有关：n 越大，临界角越小', w: () => O.p.n >= 1.9 }],
+      steps: [
+        { t: '让光从玻璃（n = 1.5）射向空气，入射角 30°：有折射光也有反射光', c: () => { const c = optCalc(); return !!O.act.shine && !c.tot && Math.abs(c.crit - 41.8) < 1; } },
+        { t: '把入射角加到 <b>45°</b>（> 临界角 41.8°）：折射光消失，发生<b>全反射</b>', c: () => { const c = optCalc(); return O.p.inc >= 45 && c.tot; } },
+        { t: '把折射率换成 <b>2.0</b>：临界角降到 <b>30°</b>，入射角 45° 仍全反射', c: () => { const c = optCalc(); return O.p.n >= 2 && c.tot && Math.abs(c.crit - 30) < 1; } },
+        { t: '记录数据（i、n、临界角、是否全反射）', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '近视眼镜：凹透镜的矫正作用', tag: '八年级上 · 透镜及其应用', desc: '近视眼像成在视网膜前，需要凹透镜先把光发散一点。比较不同焦距的凹透镜对像的位置的影响。',
+      build() { optPick('concave', { f: 15, u: 25 }); optRender(); },
+      steps: [
+        { t: '换一副「度数低」的凹透镜（f = 15 cm），物距 25 cm，看虚像位置', c: () => { const c = optCalc(); return !!O.act.look && O.p.f >= 15 && c.v > 9 && c.v < 10; } },
+        { t: '换成「度数高」的凹透镜（f = <b>5 cm</b>）：虚像更靠近透镜，发散能力更强', c: () => { const c = optCalc(); return O.p.f <= 5 && c.v < 5; } },
+        { t: '记录两组数据对比', c: () => O.rows.length >= 2 }
+      ]
+    },
+    /* ================= v5.97 新增：热（温度计 / 熔化 / 沸腾 / 热平衡） ================= */
+    {
+      name: '温度计的使用与读数', tag: '八年级上 · 物态变化', desc: '液体温度计靠热胀冷缩工作：读数时视线要与液柱上表面相平，玻璃泡要全部浸入液体。',
+      build() { optPick('thermo', { t: 20 }); optRender(); },
+      warns: [{ m: '读数时温度计不能离开被测液体，也不能当搅拌棒用', w: () => !!O.act.read && O.p.t > 90 }],
+      steps: [
+        { t: '把温度计插入液体（玻璃泡全部浸入，不碰杯壁杯底）', c: () => !!O.act.insert },
+        { t: '平视读出温度：液柱在 <b>20 ℃</b> 刻度处', c: () => { const c = optCalc(); return !!O.act.read && Math.abs(c.t - 20) < 0.5; } },
+        { t: '液体升温到 <b>80 ℃</b>：液柱上升，读数变 80 ℃', c: () => { const c = optCalc(); return O.p.t >= 80 && Math.abs(c.t - 80) < 0.5; } },
+        { t: '换成冰水混合物 <b>0 ℃</b> 附近（−10 ℃）：液柱降到 0 以下，说明量程要够', c: () => { const c = optCalc(); return O.p.t <= -10 && c.t < 0; } },
+        { t: '记录至少两组读数', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '晶体熔化时温度不变（海波）', tag: '八年级上 · 物态变化', desc: '海波熔点 48 ℃：加热到熔点后继续吸热，温度却停在 48 ℃ 不变，直到全部熔化完才继续升温。',
+      build() { optPick('melt', { tt: 0 }); optRender(); },
+      steps: [
+        { t: '开始加热，观察温度升高（0~2 min：20 ℃ → 48 ℃）', c: () => !!O.act.heat && O.p.tt >= 1.5 && O.p.tt <= 2.5 },
+        { t: '温度到 <b>48 ℃</b> 后进入熔化阶段：温度<b>不再升高</b>', c: () => { const c = optCalc(); return O.p.tt >= 3 && O.p.tt <= 7 && c.plateau && c.t === 48; } },
+        { t: '观察状态：<b>固液共存</b>，说明熔化过程吸热但温度不变', c: () => { const c = optCalc(); return O.p.tt >= 3 && c.state.indexOf('固液') > -1; } },
+        { t: '熔完后（t > 8 min）继续吸热，温度重新升高', c: () => { const c = optCalc(); return O.p.tt > 8 && c.t > 48; } },
+        { t: '记录 48 ℃ 平台前后各一组数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '水沸腾时温度不变', tag: '八年级上 · 物态变化', desc: '水沸腾时不断吸热，温度却保持沸点不变；沸腾在液体内部和表面同时发生，比蒸发剧烈。',
+      build() { optPick('boil', { tt: 0, p: 1 }); optRender(); },
+      steps: [
+        { t: '给水加热：温度从 20 ℃ 一路升到 <b>100 ℃</b>', c: () => !!O.act.heat && O.p.tt >= 7 && Math.abs(optCalc().bp - 100) < 0.5 },
+        { t: '继续加热到 8 min 之后：温度停在 <b>100 ℃ 不变</b>，水中大量气泡上升变大', c: () => { const c = optCalc(); return O.p.tt >= 9 && c.boiling && c.t === 100; } },
+        { t: '把气压调到 <b>0.8 标准大气压</b>：沸点降到约 <b>80 ℃</b>（气压越低沸点越低）', c: () => { const c = optCalc(); return O.p.p <= 0.8 && c.bp < 85; } },
+        { t: '记录沸点前后各一组数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    {
+      name: '热平衡：冷热水混合求末温', tag: '九年级上 · 内能', desc: '不计热损失时高温物体放出的热量等于低温物体吸收的热量：末温由质量与初温共同决定。',
+      build() { optPick('heatmix', { m1: 100, t1: 80, m2: 100, t2: 20 }); optRender(); },
+      steps: [
+        { t: '100 g 80 ℃ 热水 + 100 g 20 ℃ 冷水，把冷水倒入热水', c: () => !!O.act.mix && O.p.m1 === 100 && O.p.m2 === 100 },
+        { t: '读末温：<b>50 ℃</b>（等质量时正好取中间值）', c: () => { const c = optCalc(); return Math.abs(c.tmix - 50) < 0.5; } },
+        { t: '把热水加到 <b>300 g</b>（冷水仍是 100 g）：末温升到 <b>65 ℃</b> 左右，靠近热水初温', c: () => { const c = optCalc(); return O.p.m1 >= 300 && c.tmix > 63 && c.tmix < 67; } },
+        { t: '读放热与吸热：Q放 = Q吸，验证热平衡', c: () => { const c = optCalc(); return !!O.act.read && Math.abs(c.qout - c.qin) < 0.05; } },
+        { t: '记录至少两组数据', c: () => O.rows.length >= 2 }
       ]
     }
 ];

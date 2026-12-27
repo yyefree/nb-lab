@@ -105,7 +105,7 @@ $('#mech-reset').addEventListener('click', () => { mechReset(mechCurrent()); toa
 $('#mech-table').addEventListener('click', () => { const el = $('#mch-dtable'); if (el) el.classList.toggle('on'); });
 /* 光学实验台入口 */
 $('#opt-exps').addEventListener('click', () => openDrawer('opt'));
-$('#opt-reset').addEventListener('click', () => { optReset(optCurrent()); toast('光学台已重置'); });
+$('#opt-reset').addEventListener('click', () => { optReset(optCurrent()); toast('光与热台已重置'); });
 $('#opt-table').addEventListener('click', () => { const el = $('#opt-dtable'); if (el) el.classList.toggle('on'); });
 $('#kb-close').addEventListener('click', () => $('#kb-modal').classList.remove('on'));
 $('#kb-modal').addEventListener('click', e => { if (e.target.id === 'kb-modal') $('#kb-modal').classList.remove('on'); });
@@ -241,7 +241,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-203729',
+  version: 'v20261227-221017',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

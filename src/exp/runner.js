@@ -132,7 +132,7 @@ function openDrawer(view){
   EXP.drawerView = view;
   $('#drawer-title').textContent = view === 'chem' ? '实验库 · 初中化学教材同步'
     : view === 'mech' ? '实验库 · 初中物理力学'
-    : view === 'opt' ? '实验库 · 初中物理光学' : '实验库 · 初中物理电学';
+    : view === 'opt' ? '实验库 · 初中物理光与热' : '实验库 · 初中物理电学';
   const list = EXPS[view] || [], groups = [];
   list.forEach((e, i) => {
     let g = groups.find(x => x.tag === e.tag);

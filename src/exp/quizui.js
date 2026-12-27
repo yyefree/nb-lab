@@ -4,7 +4,7 @@
 import { $ } from '../core/util.js';
 import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzScoreRate, qzPool, qzCount, qzChapters, qzGenerate, qzAnswer, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsDel, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, qzSaveLocal, qzLoadLocal, BAL_NICE } from './quiz.js';
 
-const QSUBJ = { chem: '化学', phy: '物理', mech: '物理力学', opt: '物理光学', all: '综合' };
+const QSUBJ = { chem: '化学', phy: '物理', mech: '物理力学', opt: '物理光与热', all: '综合' };
 const qesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function segAttr(list, cur, attr) {
@@ -58,7 +58,7 @@ function viewGen() {
     .concat(chs.map(c => `<option value="${qesc(c)}" ${QZ.ch === c ? 'selected' : ''}>${qesc(c)}</option>`)).join('');
   return `<div class="qz-gen">
     <h4>组一份卷子</h4>
-    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qseg="sub">${segAttr([['chem', '化学'], ['phy', '物理'], ['mech', '物理力学'], ['opt', '物理光学'], ['all', '综合']], QZ.sub, 'qsub')}</div></div>
+    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qseg="sub">${segAttr([['chem', '化学'], ['phy', '物理'], ['mech', '物理力学'], ['opt', '物理光与热'], ['all', '综合']], QZ.sub, 'qsub')}</div></div>
     <div class="qz-row"><label>学段</label><div class="cf-seg" data-qseg="grade">${segAttr([['初中', '初中'], ['高中', '高中'], ['all', '全学段']], QZ.grade, 'qgrade')}</div></div>
     <div class="qz-row"><label>章节</label><select class="cf-search qz-sel" id="qz-ch">${chOpts}</select></div>
     <div class="qz-row"><label>难度</label><div class="cf-seg" data-qseg="lv">${segAttr([['all', '全部'], [1, '基础'], [2, '理解'], [3, '综合']], QZ.lv, 'qlv')}</div></div>
@@ -157,7 +157,7 @@ function viewBank() {
   const chOpts = ['<option value="all">全部章节</option>']
     .concat(chs.map(c => `<option value="${qesc(c)}" ${bch === c ? 'selected' : ''}>${qesc(c)}</option>`)).join('');
   return `<div class="qz-bank">
-    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qbseg="sub">${segAttr([['all', '全部'], ['chem', '化学'], ['phy', '物理'], ['mech', '物理力学'], ['opt', '物理光学']], bsub, 'qbsub')}</div></div>
+    <div class="qz-row"><label>学科</label><div class="cf-seg" data-qbseg="sub">${segAttr([['all', '全部'], ['chem', '化学'], ['phy', '物理'], ['mech', '物理力学'], ['opt', '物理光与热']], bsub, 'qbsub')}</div></div>
     <div class="qz-row"><label>学段</label><div class="cf-seg" data-qbseg="grade">${segAttr([['all', '全部'], ['初中', '初中'], ['高中', '高中']], bgrade, 'qbgrade')}</div></div>
     <div class="qz-row"><label>题型</label><div class="cf-seg" data-qbseg="type">${segAttr(TYPE_LIST, btype, 'qbtype')}</div></div>
     <div class="qz-row"><label>章节</label><select class="cf-search qz-sel" id="qz-bch">${chOpts}</select></div>

@@ -138,9 +138,13 @@ check('物理闯关 5 关', phyQs && phyQs.cards === 5, JSON.stringify(phyQs));
 await ev('NB.api.qsClose(); NB.api.rpClose(); 1');
 await wait(150);
 
-/* 12. 顶栏按钮可点（移动端也无出界） */
-const btnRect = await ev(`(() => { const b = document.getElementById('chem-report').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; })()`);
-check('顶栏「报告」按钮可点尺寸 ≥36', btnRect && btnRect.h >= 36, JSON.stringify(btnRect));
+/* 12. 顶栏按钮可点（宽屏直接点；按钮被收进「更多 ⋯」面板时，先展开面板再量） */
+const inBar = await ev(`(function(){ const b=document.getElementById('chem-report'); return !!b.offsetWidth; })()`);
+if (!inBar) await ev("(function(){ const m=document.getElementById('act-more'); if (m && !m.hidden) m.click(); return 1; })()");
+await wait(200);
+const btnRect = await ev(`(() => { const b = document.getElementById('chem-report').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), inBar: ${inBar} }; })()`);
+check('顶栏「报告」按钮可点尺寸 ≥36（含 ⋯ 面板内）', btnRect && btnRect.h >= 36, JSON.stringify(btnRect));
+await ev("(function(){ const pop=document.getElementById('act-pop'); if (pop) pop.hidden = true; return 1; })()");
 
 console.log('\n== 通过 ==');
 ok.forEach(s => console.log('  ✓ ' + s));

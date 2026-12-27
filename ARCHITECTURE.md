@@ -60,7 +60,7 @@ bindPorts({ logIt, renderChem, renderInspector, setStatus, refreshPickUI });
 带副作用的注意点：`domain/chemdata.js` 里 `SP / PROD / RULES` 是纯数据表，**不要**往里塞 DOM 逻辑，
 否则 domain 会反向咬住 ui。
 
-### 3.3 `ui/labkit.js` —— 力学台与光学台的共用件
+### 3.3 `ui/labkit.js` —— 力学台与光热台的共用件
 
 `mech/ui.js` 与 `opt/ui.js` 的「读数卡 / 参数滑杆 / 数据记录表」曾经是逐字重复的两份（只差 id 前缀
 `mch-v-` / `opt-v-`、参数来源 `MECH[M.model].params` / `OPT[O.model].params`、取值对象 `M.p` / `O.p`、
@@ -78,7 +78,7 @@ setter `mechParam` / `optParam`）。现在统一调 `renderReads / renderParams
 | `exp/catalog/chem.js` | 1572 | 化学 77 个教材实验（原样搬移） |
 | `exp/catalog/phy.js` | 546 | 物理电学 25 个 |
 | `exp/catalog/mech.js` | 255 | 力学 25 个（11 个模型） |
-| `exp/catalog/opt.js` | 97 | 光学 8 个（5 个模型） |
+| `exp/catalog/opt.js` | 314 | 光与热 17 个（13 个模型：光学 9 + 热学 4） |
 | `exp/catalog/index.js` | 20 | 拼装四科 → `EXPS`，对外仍只导出 `{ EXP, EXPS }` |
 
 要点：**数据与判定逻辑一字未改**（条目里每条 `check()` 原封不动），只是搬了位置；
@@ -91,16 +91,20 @@ setter `mechParam` / `optParam`）。现在统一调 `renderReads / renderParams
   含**顶层声明重名**护栏（同名 const/function 在单文件模式会互相覆盖，宁可报错）。
 - `node tools/audit613.mjs`：架构体检 —— 依赖图、环检测、分层越界、孤儿模块、未使用导出、
   扇入扇出、>900 行大文件、近似重复函数体。**问题数 > 0 退出码 1**。
-- **`node tools/runall.mjs`（v5.95 新增）**：一条命令跑全套 17 项自检，并行 3 路、失败即停、
-  末尾打汇总表。实测墙钟 **97 秒**（此前手敲串行约 20 分钟）。视口敏感的 4 项（`probe608/609`、
-  `audit602/604`）会单独串行跑——Chrome 只渲染当前可见标签，多标签并行时非活动页的
+- **`node tools/runall.mjs`（v5.95 新增）**：一条命令跑全套自检（v5.97 起 **21 项**），并行 3 路、失败即停、
+  末尾打汇总表。实测墙钟 **98 秒**（此前手敲串行约 20 分钟）。视口敏感的项（`probe608/609`、
+  `audit602/604/612`）会单独串行跑——Chrome 只渲染当前可见标签，多标签并行时非活动页的
   `innerWidth / clientHeight` 会失真（曾导致「器材库 53px」这类假失败）。
 - **`tools/lib/cdp.mjs` + `tools/lib/assert.mjs`（v5.95 新增）**：`openPage({url,w,h,mobile})` 返回
   `{ ev, waitFor, shot, close, errors }`，统一 `PUT /json/new`、`Runtime.enable`、15s 超时、截图落盘、关标签；
   `createChecks()` 统一 PASS/FAIL 打印、计数与退出码。此前 26 个脚本各抄一遍 CDP 连接样板。
   新探针请直接用这两个 lib，不要再复制粘贴 20 行 WebSocket；写完登记进 `runall.mjs` 的 `SUITE`（视口/计时敏感项标 `serial: true`）。
 - 运行时回归：`probe594`（架构/四台视图/端口链路）、`probe603`～`probe613`、`audit598`（教材实验全量）、
-  `audit602/604`（多视口布局）、`audit610/611/612`（静态卫生与点击巡检）。
+  `audit602/604`（多视口布局）、`audit610/611/612`（静态卫生与点击巡检）、`probe597`（光与热 13 模型 / 17 实验）。
+- **光热台（`opt/`）结构**：`core.js` 里 `OPT` 表定义 13 个模型（每个含 `params` / `ops`），`optCalc()` 按 model
+  分支算量，`optReadout()` 出读数卡、`optRowText()` 出记录文本、`optSVG()` 分发到 13 个场景函数；`ui.js` 只负责
+  装配（模型按钮自动来自 `Object.keys(OPT)`，新增模型不必改界面）。加一个新模型 = OPT 加一条 + `optCalc/optReadout/
+  optRowText` 各加一个分支 + 一个场景函数 + `optSVG` 分发一行，最后在 `exp/catalog/opt.js` 补实验条目。
 
 ## 5. 当前状态（v5.95 体检快照）
 

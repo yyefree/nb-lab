@@ -41,6 +41,8 @@ const SUITE = [
   { key: 'probe595dev', title: '实验目录四科结构（dev）', cmd: 'tools/probe595.mjs' },
   { key: 'probe594dist', title: '端口链路（dist 单文件）', cmd: 'tools/probe594.mjs', args: ['dist'] },
   { key: 'probe595dist', title: '实验目录四科结构（dist）', cmd: 'tools/probe595.mjs', args: ['dist'], opt: 'dist' },
+  { key: 'probe597dev', title: '光与热 13 模型 / 17 实验（dev）', cmd: 'tools/probe597.mjs' },
+  { key: 'probe597dist', title: '光与热 13 模型 / 17 实验（dist）', cmd: 'tools/probe597.mjs', args: ['dist'], opt: 'dist' },
   { key: 'probe613dist', title: '属性面板拖拽/诊断页（dist）', cmd: 'tools/probe613.mjs', args: [DIST_URL], opt: 'dist' },
 ];
 

@@ -1,4 +1,4 @@
-/* opt/ui.js — 光学实验台界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
+/* opt/ui.js — 光与热实验台界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
 import { $, toast } from '../core/util.js';
 import { renderParams, renderReads, renderTable } from '../ui/labkit.js';
 import { O, OPT, optAct, optCSV, optCalc, optClearRows, optParam, optReadout, optRowText, optSet, optSVG, optSetRenderer } from './core.js';
@@ -26,6 +26,15 @@ export function optStatus(txt) {
   if (O.model === 'refract' && O.act.shine) extra = ' · r = ' + c.ref + '° < i';
   if (O.model === 'lens' && O.act.adjust) extra = ' · ' + c.kind;
   if (O.model === 'pinhole' && O.act.observe) extra = ' · h′ = ' + c.hi + ' cm';
+  /* v5.97 新增模型 */
+  if (O.model === 'shadow' && O.act.screen) extra = ' · 影长 L = ' + c.L + ' cm';
+  if (O.model === 'disperse' && O.act.shine) extra = ' · 紫光比红光多偏折 ' + c.spread + '°';
+  if (O.model === 'concave' && O.act.look) extra = ' · 虚像距 ' + c.v + ' cm（正立缩小）';
+  if (O.model === 'totrefl' && O.act.shine) extra = ' · 临界角 ' + c.crit + '°' + (c.tot ? '（已全反射）' : '');
+  if (O.model === 'thermo' && O.act.read) extra = ' · 读数 ' + c.t + ' ℃';
+  if (O.model === 'melt' && O.act.observe) extra = ' · ' + c.t + '℃ ' + c.state;
+  if (O.model === 'boil' && O.act.observe) extra = ' · ' + c.t + '℃ ' + c.state;
+  if (O.model === 'heatmix' && O.act.mix) extra = ' · 末温 ' + c.tmix + ' ℃';
   el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function optRenderReads() {
@@ -51,7 +60,39 @@ function optRenderOps() {
       const id = el.dataset.oop;
       const r = optAct(id);
       if (id === 'rec' && r) toast('已记录：' + (r.name || '') + ' 一组数据');
-      else if (id === 'emit') {
+      else if (O.model === 'disperse' && id === 'shine') {
+        const c = optCalc();
+        toast('白光被分解成七色光带：紫光偏折 ' + c.spread + '° 比红光更大');
+      } else if (O.model === 'disperse' && id === 'screen') toast('光屏上出现红→紫的连续彩色光带');
+      else if (O.model === 'shadow' && id === 'light') toast('点光源已点亮：光沿直线传播');
+      else if (O.model === 'shadow' && id === 'screen') {
+        const c = optCalc();
+        toast('光屏上影子长 ' + c.L + ' cm（= H(u+v)/u）');
+      } else if (O.model === 'concave' && id === 'place') toast('凹透镜、蜡烛已就位');
+      else if (O.model === 'concave' && id === 'look') {
+        const c = optCalc();
+        toast('透过凹透镜看到正立缩小的虚像，像距 ' + c.v + ' cm');
+      } else if (O.model === 'totrefl' && id === 'shine') {
+        const c = optCalc();
+        toast(c.tot ? '入射角 ' + c.inc + '° > 临界角 ' + c.crit + '°：发生全反射，没有折射光'
+          : '临界角 ' + c.crit + '°：折射角 ' + c.refr + '°，同时有反射光');
+      } else if (O.model === 'thermo' && id === 'insert') toast('温度计已插入液体，等液柱稳定');
+      else if (O.model === 'thermo' && id === 'read') {
+        const c = optCalc();
+        toast('平视读数：' + c.t + ' ℃（视线与液柱上表面相平）');
+      } else if ((O.model === 'melt' || O.model === 'boil') && id === 'heat') {
+        const c = optCalc();
+        toast('开始加热，拖动时间滑块观察温度变化（当前 ' + c.t + ' ℃）');
+      } else if ((O.model === 'melt' || O.model === 'boil') && id === 'observe') {
+        const c = optCalc();
+        toast(c.t + ' ℃ · ' + c.state);
+      } else if (O.model === 'heatmix' && id === 'mix') {
+        const c = optCalc();
+        toast('冷水倒入热水，末温 ' + c.tmix + ' ℃');
+      } else if (O.model === 'heatmix' && id === 'read') {
+        const c = optCalc();
+        toast('Q放 = ' + c.qout + ' kJ，Q吸 = ' + c.qin + ' kJ（不计热损失时相等）');
+      } else if (id === 'emit') {
         const c = optCalc();
         toast(c.inc === 0 ? '垂直入射：r = i = 0°' : '反射角 r = ' + c.ref + '°，与入射角相等');
       } else if (id === 'look') toast('镜后看到正立等大的虚像，距离相等');
@@ -114,7 +155,7 @@ export function buildOptUI() {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = '光学数据-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv';
+    a.href = url; a.download = '光与热数据-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 3000);
     toast('数据已导出 CSV');
