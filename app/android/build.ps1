@@ -23,17 +23,31 @@ $pub = Join-Path $root 'release'
 New-Item -ItemType Directory -Force -Path $out, $pub | Out-Null
 Get-ChildItem $out -Recurse -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
-# ---- 0. 版本号：跟随 package.json（versionCode 单独 +1 递增） ----
+# ---- 0. 版本号：跟随 package.json，Android 版本号用「日期型」保证跨批次单调递增 ----
+# versionCode = YYYYMMDD * 100 + 当日序号（同一天多次出包序号 +1，最多 99），
+#   好处：永远比历史上的小整数 versionCode 大，不会再出现「已存在更高版本，无法打开」；
+# versionName = 主版本.次版本，每次出包自动次版本 +1（4.4 → 4.5 …）。
 $pkg = [IO.File]::ReadAllText((Join-Path $root 'package.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 $webVer = $pkg.version                       # 2026.1227.074959
-$verCodeFile = Join-Path $here 'versionCode.txt'
-$verCode = if (Test-Path $verCodeFile) { [int](Get-Content $verCodeFile -Raw).Trim() } else { 0 }
-$verCode += 1
-$verCode | Set-Content $verCodeFile -NoNewline
-$major = [int]($webVer.Split('.')[0])
-$minor = [int]($webVer.Split('.')[1])
+$stamp = Join-Path $here 'versionStamp.txt'  # 记录 "yyyyMMdd:seq"
+$today = Get-Date -Format 'yyyyMMdd'
+$seq = 0
+if (Test-Path $stamp) {
+  $parts = ((Get-Content $stamp -Raw).Trim() -split ':')
+  if ($parts.Count -eq 2 -and $parts[0] -eq $today) { $seq = [int]$parts[1] }
+}
+$seq += 1
+if ($seq -gt 99) { throw "当天构建次数超过 99，请清理 $stamp 或改用更大进制" }
+"$today`:$seq" | Set-Content $stamp -NoNewline
+$verCode = [int64]$today * 100 + $seq
+# 兼容旧脚本：把当前值同步写回 versionCode.txt 作为参考（不再作为自增来源）
+$verCode | Set-Content (Join-Path $here 'versionCode.txt') -NoNewline
 $verNameFile = Join-Path $here 'versionName.txt'
 $verName = if (Test-Path $verNameFile) { (Get-Content $verNameFile -Raw).Trim() } else { '1.0' }
+$vp = $verName -split '\.'
+$newMinor = if ($vp.Count -ge 2) { [int]$vp[1] + 1 } else { 1 }
+$verName = "$($vp[0]).$newMinor"
+$verName | Set-Content $verNameFile -NoNewline
 
 # ---- 1. 同步网页本体到 assets ----
 $assets = Join-Path $here 'assets\www'

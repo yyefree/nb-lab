@@ -1,6 +1,6 @@
-# NB 虚拟实验室 · 安装包（Android / HarmonyOS）
+# 物化实验室 · 安装包（Android / HarmonyOS）
 
-网页本体始终是 `dist/NB虚拟实验室.html`（单文件、离线）。`app/` 下只是两种原生外壳，把这份 HTML 装进 WebView / ArkWeb，从而得到桌面图标和系统级全屏。
+网页本体始终是 `dist/物化实验室.html`（单文件、离线）。`app/` 下只是两种原生外壳，把这份 HTML 装进 WebView / ArkWeb，从而得到桌面图标和系统级全屏。
 
 ```
 app/
@@ -10,7 +10,8 @@ app/
 │   ├─ res/mipmap-*/ic_launcher.png          启动图标（tools/mkicon.mjs 生成）
 │   ├─ assets/www/index.html                 ← 由 build.ps1 自动同步 dist
 │   ├─ build.ps1                             一键构建
-│   └─ versionCode.txt                       versionCode 计数器
+│   ├─ versionStamp.txt                      当日构建序号（yyyyMMdd:seq）
+│   └─ versionCode.txt                       当前 versionCode（由 build.ps1 回写，仅作参考）
 └─ harmony/   DevEco Studio 工程（Stage 模型 + ArkWeb）
     ├─ AppScope/、entry/…                    工程骨架
     └─ entry/src/main/resources/rawfile/nblab.html   ← 同一份 HTML
@@ -21,9 +22,16 @@ app/
 产物：`release/NB-Lab.apk`（约 260 KB）
 
 - 包名 `com.nblab.lab`，`minSdk 24`（Android 7.0+），`targetSdk 35`
-- 桌面名称「NB虚拟实验室」，图标为蓝底白 NB
+- 桌面名称「物化实验室」，图标为蓝底白 NB
 - 用调试证书自签名（`nb-debug.keystore`，口令都是 `android`），手机装的时候需要允许「安装未知来源应用」
 - 横屏为主（`sensorLandscape`），系统栏全隐，屏幕常亮
+
+### 版本号规则（2026-12-27 起）
+
+- `versionCode = YYYYMMDD × 100 + 当日序号`（例：`2026122702` = 2026-12-27 第 2 次出包），由 `build.ps1` 读 `versionStamp.txt` 自动推导，当天多次构建序号自增（上限 99）
+- `versionName = 主版本.次版本`，每次出包自动次版本 +1（4.4 → 4.5 …）
+- 为什么不用小整数自增：历史包曾出现 versionCode 落后于已安装版本，安装器报「已存在更高版本，无法打开」；日期型编码跨批次天然单调递增，覆盖安装不会再被拦
+- 网页版本号仍跟随打包时间戳 `vYYYYMMDD-HHMMSS`，与 APK 各自独立
 
 重新构建：
 
@@ -81,4 +89,4 @@ App 每次启动会静默向局域网服务拉一次 `update.json`，比较 `ver
 
 - 平板和电脑要在同一局域网，且电脑上 `lanserve`（5200）在跑（双击 `装到平板.bat`）
 - 电脑 IP 变了要改 `Updater.java` 里的 `DEFAULT_MANIFEST`，或让平板仍用原 IP：更新只走局域网，不联网
-- 首次点「立即更新」系统会要求允许「NB虚拟实验室」安装未知来源应用，允许一次即可
+- 首次点「立即更新」系统会要求允许「物化实验室」安装未知来源应用，允许一次即可

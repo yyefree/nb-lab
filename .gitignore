@@ -1,16 +1,12 @@
-# 构建/运行产物与本地临时文件
 node_modules/
-probe*.html
-_shot_*.html
-_rp*.txt
-_chk*.js
-*.log
-.DS_Store
-Thumbs.db
-# 原生打包产物与签名材料
+.build/
 app/android/out/
 app/android/assets/
 app/android/nb-debug.keystore
 release/
-.build/
-.push/
+probe*.html
+_shot_*.html
+_rp*.txt
+.qr*
+install/
+app/android/versionCode.txt
