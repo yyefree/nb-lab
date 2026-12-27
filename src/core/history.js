@@ -8,7 +8,7 @@ import { renderPhyInspector } from '../phy/ui.js';
 import { toast } from './util.js';
 
 const LIMIT = 80;
-const MERGE_MS = 200;
+const MERGE_MS = 600;
 const DROP = ['temp', 'heating', 'boiling', 'gas', 'gasType', 'fired', 'bubbles'];
 const H = { undo: [], redo: [], sig: '', cur: null, lock: false };
 
@@ -80,13 +80,36 @@ function apply(s) {
   H.lock = false;
 }
 
+/* 手动/连续操作判定：拖拽、倒液、连线中途视为「连续变化」，入栈要合并；
+   其余（点按钮加件、删件、切实验）视为离散操作，立即入栈，保证按完就能撤销 */
+function busy() {
+  try {
+    return !!(P.drag || P.pending || C.pick || C.pour || C.linkEnd || C.linkHose);
+  } catch (e) { return false; }
+}
+
+/* 把「已发生但还没入栈」的变化补记一步；撤销/重做前先调它，
+   否则操作后 250ms 内按 Ctrl+Z 会因为采样还没跑到而完全失效 */
+function flush() {
+  if (H.lock) return;
+  const s = sig();
+  if (s === H.sig) return;
+  H.undo.push(H.cur);
+  if (H.undo.length > LIMIT) H.undo.shift();
+  H.redo.length = 0;
+  H.cur = snap();
+  H.sig = s;
+}
+
 export function undo() {
+  flush();
   if (!H.undo.length) { toast('没有可撤销的操作'); return; }
   H.redo.push(snap());
   apply(H.undo.pop());
   toast('已撤销');
 }
 export function redo() {
+  flush();
   if (!H.redo.length) { toast('没有可重做的操作'); return; }
   H.undo.push(snap());
   apply(H.redo.pop());
@@ -102,7 +125,9 @@ export function initHistory() {
     const s = sig();
     if (s === H.sig) return;
     const now = Date.now();
-    if (now - last > MERGE_MS) {
+    /* 连续操作（拖拽中）每 600ms 合并一步；离散操作立即入栈 */
+    const gate = busy() ? MERGE_MS : -1;
+    if (now - last > gate) {
       H.undo.push(H.cur);
       if (H.undo.length > LIMIT) H.undo.shift();
       H.redo.length = 0;
@@ -110,7 +135,7 @@ export function initHistory() {
     }
     H.cur = snap();
     H.sig = s;
-  }, 700);
+  }, 250);
   window.addEventListener('keydown', e => {
     const t = e.target;
     if (t && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) return;
