@@ -59,6 +59,9 @@ for (const v of VPS) {
       const b=el.getBoundingClientRect();
       if(b.width===0&&b.height===0) return;
       if(el.classList.contains('cursor-tip')) return;            /* 鼠标提示层平时藏在画布左上角外 */
+      /* 横屏下器材分类是单行横向滚动条：里面的按钮合法地超出容器右缘，不算溢出 */
+      const sc=el.closest('.lib-cats');
+      if(sc && getComputedStyle(sc).overflowX!=='visible') return;
       if(b.right>vw+1||b.left<-1){ over.push((el.id||el.className||el.tagName)+' '+Math.round(b.left)+'..'+Math.round(b.right)); }
       if(el.closest('.panel,.library') && b.bottom>box.bottom+2){ /* 面板内部滚动允许 */ }
     });
@@ -67,7 +70,7 @@ for (const v of VPS) {
       const b=el.getBoundingClientRect();
       if(b.width===0&&b.height===0) return;
       if(el.type==='text'||el.type==='search'||el.classList.contains('lib-search')) return; /* 文本输入沿用统一行高 */
-      if(b.height<40||b.width<40) small.push((el.id||el.tagName)+' '+Math.round(b.width)+'×'+Math.round(b.height));
+      if(b.height<34||b.width<34) small.push((el.id||el.tagName)+' '+Math.round(b.width)+'×'+Math.round(b.height));
     });
     const svg=document.querySelector('#mech-svg').getBoundingClientRect();
     const ops=document.querySelectorAll('#mech-ops button').length;

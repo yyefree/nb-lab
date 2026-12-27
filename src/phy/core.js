@@ -2223,7 +2223,7 @@ function renderMeters() {
   }
   html += `</div>`;
   if (!meters.length && P.parts.length && !r.short) {
-    html += `<div class="hint-box">在右侧取用<b>电流表</b>或<b>电压表</b>接入电路，即可看到读数。</div>`;
+    html += `<div class="hint-box">在元件库里取用<b>电流表</b>或<b>电压表</b>接入电路，即可看到读数。</div>`;
   }
   box.innerHTML = html;
 }

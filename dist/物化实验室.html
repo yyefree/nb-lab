@@ -13,6 +13,10 @@ html{forced-color-adjust:none}
   --brand:#3f8cff; --ok:#35b06a; --warn:#e0a33a; --danger:#e2554d;
   /* 顶栏高度：手机竖屏会换成两行，由 touch.css 改写这个变量 */
   --tb-h:52px;
+  /* 真实可见高度：由 main.js 按布局视口写入（毫秒级跟随旋转/地址栏收放）。
+     部分平板浏览器与 Android WebView 把 100vh/100dvh 算得比可见区高，
+     会把画布底部（实验台、变阻器）顶到屏幕外，故优先用这个值 */
+  --appvh:100dvh;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -25,7 +29,7 @@ button{font-family:inherit}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* 顶栏 */
-.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.app{display:flex;flex-direction:column;height:100vh;height:var(--appvh,100dvh);overflow:hidden}
 .topbar{height:var(--tb-h);flex:0 0 var(--tb-h);display:flex;align-items:center;gap:9px;
   padding:0 10px;padding-left:max(10px,env(safe-area-inset-left,0px));
   padding-right:max(10px,env(safe-area-inset-right,0px));
@@ -263,6 +267,12 @@ main{flex:1;min-height:0;position:relative}
   border:1px solid rgba(63,140,255,.35);border-radius:12px;padding:8px 12px 9px;display:none;
   box-shadow:0 10px 26px rgba(0,0,0,.4)}
 .steps.on{display:block}
+/* 收起态（平板/矮窗口默认）：只留一行「实验名 · 步骤 n/m · 分数」，箭头展开完整提示 */
+.steps .st-tog{margin-left:4px;border:0;background:transparent;color:#8fa6c0;font-size:12px;
+  line-height:1;cursor:pointer;padding:0 2px;min-width:22px;min-height:22px;border-radius:6px}
+.steps .st-tog:hover{background:rgba(255,255,255,.08);color:#dbe7f5}
+.steps.slim{padding:5px 10px 6px}
+.steps.slim .st-txt,.steps.slim .st-dots{display:none}
 .steps .st-top{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#8fa6c0}
 .steps .st-top b{color:#bcd7ff;font-size:11px}
 .steps .st-top .sc{margin-left:auto;padding-left:10px;color:#ffd166;font-weight:700;font-family:Consolas,monospace}
@@ -1328,6 +1338,29 @@ input[type=range]{height:34px}
 .curve-head .x{min-width:32px;min-height:32px}
 .lib-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 
+/* 顶栏动作行的「⋯ 更多」：≤620px 由 src/ui/actionmore.js 把放不下的按钮搬进面板 */
+.act-row{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.act-row>.top-actions{margin-left:0}
+/* 动作行允许被压缩：宽度不够时先横滑，仍然不够就把按钮交给「⋯」（桌面/平板横屏也适用） */
+.top-actions{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.top-actions::-webkit-scrollbar{display:none}
+.act-more{display:none;flex:0 0 auto;min-width:44px;padding:8px 10px;justify-content:center}
+body.act-more-on .act-more{display:flex}
+.act-pop{position:fixed;z-index:46;top:calc(var(--tb-h) - 2px);right:max(8px,env(safe-area-inset-right,0px));
+  width:min(248px,64vw);max-height:min(52vh,360px);overflow:auto;-webkit-overflow-scrolling:touch;
+  background:#1a1f26;border:1px solid #3a414a;border-radius:12px;padding:6px;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:0 16px 36px rgba(0,0,0,.6)}
+.act-pop[hidden]{display:none}
+.act-pop .tbtn{width:100%;justify-content:flex-start;min-height:44px;padding:10px;font-size:12px;gap:6px}
+.act-pop .tbtn i{display:inline;opacity:.9}
+@media (max-width:620px){
+  /* 动作行不再自己吃满一行：让出 44px 给「⋯」按钮，溢出部分才有地方去
+     （flex-basis 必须是 0%，用 auto 会按内容宽度撑满整行，把「⋯」挤到第三行） */
+  .top-actions{flex:1 1 0%;min-width:0}
+  #act-more{order:4}
+}
+
+
 /* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
 @media (min-width:820px){
   .view{grid-template-columns:minmax(0,1fr) 268px}
@@ -1343,7 +1376,8 @@ input[type=range]{height:34px}
   .brand{order:1}
   .tabs{order:2;margin-left:2px}
   #open-console{order:3;margin-left:auto}
-  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+  .act-row{order:4;flex:1 1 100%;min-width:0}
+  .top-actions{flex:1 1 0%;min-width:0;flex-wrap:nowrap;overflow-x:auto;
     scrollbar-width:none;padding-right:14px;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0));
     mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0))}
@@ -1351,6 +1385,8 @@ input[type=range]{height:34px}
   .top-actions>*{flex:0 0 auto}
   .tool-grid{grid-template-columns:repeat(3,1fr)}
   .dtable-wrap{width:min(300px,calc(100vw - 24px))}
+  /* 平板画布高、宽度有限：场景顶部的说明文字会被状态提示条压住，把 svg 往下让 30px */
+  #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 82px)}
 }
 
 /* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
@@ -1367,7 +1403,8 @@ input[type=range]{height:34px}
   #open-console{order:3;flex:0 0 40px;margin-left:auto;min-height:40px;width:40px;padding:8px 0;justify-content:center;font-size:14px}
   .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
   #open-console i{display:inline}   /* base.css 在 ≤1660px 隐藏了 .tbtn i，这里单独放出来 */
-  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+  .act-row{order:4;flex:1 1 100%;min-width:0;gap:5px}
+  .top-actions{flex:1 1 0%;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
     scrollbar-width:none;gap:5px;padding-bottom:1px;padding-right:14px;
     -webkit-overflow-scrolling:touch;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.15));
@@ -1385,14 +1422,27 @@ input[type=range]{height:34px}
   .lib-body{padding:0 10px 14px}
   .tool-grid{grid-template-columns:repeat(3,1fr);gap:7px}
 
-  .float-card{width:calc(100vw - 100px);max-width:230px;right:6px;top:44px;
-    max-height:calc(100% - 78px);font-size:11.5px}
-  .float-log{width:min(200px,52vw);left:auto;right:6px;bottom:6px;max-height:32%}
-  .dtable-wrap{width:min(280px,calc(100vw - 24px));right:6px;bottom:34px}
+  /* 浮动面板：手机上画布只有 ~320px 高，浮层一律「贴底 + 可长高 + 内部滚动」，
+     折叠时只留一条 46px 的标题条；展开后才允许铺满画布宽度，避免卡片被裁掉半截 */
+  .float-log{left:auto;right:6px;width:min(300px,calc(100vw - 16px));
+    bottom:52px;max-height:52px}
+  .float-log:not(.collapsed){left:6px;right:6px;width:auto;max-height:calc(100% - 58px)}
+  .float-log.collapsed{max-height:46px}
+  .float-log-body{padding:8px 10px;font-size:11.5px}
+  .readout{gap:6px;margin-bottom:6px}
+  .meter{padding:6px 8px}
+  .meter .lb{font-size:9.5px}
+  .meter .vl{font-size:14px}
+  .status-bar{font-size:11px;padding:7px 9px;margin-bottom:7px}
+  /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部 */
+  .float-card{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
+    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9}
+  /* 数据记录浮层同样贴底，高度上限留给标题条与缩放芯片 */
+  .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
-  /* 底部芯片别撞上右下角的浮层（电表读数 / 实验记录）：超宽就截断，不压字 */
-  .stage-status{max-width:calc(100% - 168px);overflow:hidden;flex-wrap:nowrap}
-  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 底部芯片行独占一行，不再和右下角浮层抢宽度 */
+  .stage-status{max-width:calc(100% - 16px);overflow:hidden;flex-wrap:nowrap;bottom:6px;left:8px;gap:6px}
+  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
   .steps{top:6px;width:calc(100% - 12px);padding:6px 8px}
   .pour-hint{top:8px;font-size:11.5px;max-width:calc(100% - 20px)}
 
@@ -1443,35 +1493,81 @@ input[type=range]{height:34px}
   .p3-btn{flex:0 0 auto;white-space:nowrap}
   .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
   #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
-  /* 化学实验台下方压着缩放芯片和实验记录条：把画布整体上抬 38px，实验台就不再被盖住 */
-  #chem-stage > svg{inset:0 0 38px 0;height:auto}
+  /* 平板竖屏：浮层高度按「画布高 - 标题条与芯片」给足，表格 / 电表卡片不再被裁成半截 */
+  .float-log{width:min(260px,44vw);max-height:calc(100% - 96px)}
+  .float-log.collapsed{max-height:46px}
+  .float-card{max-height:calc(100% - 96px)}
+  .dtable-wrap{max-height:calc(100% - 96px)}
 }
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
 @media (max-height:480px){
   :root{--tb-h:56px}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
-  .top-actions{flex:0 1 auto;margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
+  .act-row{flex:0 1 auto;margin-left:auto;min-width:0}
+  .top-actions{flex:1 1 0%;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
   #open-console{margin-left:6px}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
-  .view.active{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:none}
+  /* 横屏最缺的是高度：实验名让位、分类条压成一行横滑 */
+  .doc-title{display:none !important}
+  .tbtn{padding:7px 9px;font-size:11.5px;min-height:36px}
+  .tab{min-height:36px;padding:7px 10px;font-size:11.5px}
+  .view.active{grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}
+  .lib-top{padding:7px 8px 5px}
+  .lib-search{padding:7px 9px;min-height:38px}
+  .lib-toggle{height:38px}
+  .lib-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;padding:0 8px 5px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.25));
+    mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.25))}
+  .lib-cats::-webkit-scrollbar{display:none}
+  .lib-cat{flex:0 0 auto;min-height:34px;padding:6px 10px}
+  .lib-sec{margin:6px 0 5px}
   .tool-grid{grid-template-columns:1fr 1fr;gap:6px}
-  .tool{min-height:60px}
-  .float-card{top:8px;max-height:calc(100% - 56px)}
-  .float-log{left:auto;right:8px;bottom:8px;width:210px;max-height:44%}
+  .tool{min-height:58px}
+  .tool svg{width:34px;height:28px}
+  .stage-tipbar{font-size:10.5px;padding:4px 9px}
+  .steps{top:6px;width:calc(100% - 16px)}
+  .float-card{top:8px;max-height:calc(100% - 60px)}
+  .float-log{left:auto;right:8px;bottom:46px;width:min(260px,46vw);max-height:calc(100% - 88px)}
+  .dtable-wrap{bottom:46px;max-height:calc(100% - 88px)}
   .modal{padding:6px}
   .modal-box{height:100%;max-height:100%}
   .toast{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 
-/* 极窄（≤360px，老机型）：器材库让一格，按钮文字收紧 */
-@media (max-width:360px){
+/* 极窄（≤360px，老机型）：器材库让一格，按钮文字收紧 */@media (max-width:360px){
   .tool-grid{grid-template-columns:repeat(2,1fr)}
   .tab{padding:8px 9px;font-size:12px}
 }
 
 
+/* 宽屏（平板横屏 / 桌面）：步骤引导卡从画布顶居中改贴右上角，
+   原来居中时正好压在电源、开关、电流表上（真机反馈的遮挡问题） */
+@media (min-width:900px){
+  .steps{left:auto;right:10px;top:52px;transform:none;width:min(300px,26vw);padding:7px 11px 8px}
+  .steps .st-txt{font-size:11.5px}
+  .steps .st-dots{margin-top:6px}
+}
+
+/* 矮窗口（横屏 / 平板分屏）：步骤卡再压成紧凑两行，只留实验名、步骤进度和当前提示 */
+@media (max-height:520px){
+  .steps{left:auto;right:8px;top:6px;transform:none;width:min(300px,40vw);padding:5px 9px 6px}
+  .steps .st-dots{display:none}
+  .steps .st-txt{font-size:10.5px;margin-top:1px;line-height:1.35;max-height:30px;overflow:hidden}
+}
+
+/* 全尺寸通用：底部芯片行（缩放 + 环境读数）高 40px、距底 10px，画布统一让出 50px，
+   桌面端也不会把实验台 / 变阻器 / 底部读数压在芯片行下面 */
+#chem-stage > svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+#phy-svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+#mech-svg,#opt-svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+
+/* 平板竖屏（561–1000px）：力学 / 光学场景顶部的说明文字会被状态提示条压住，
+   把 svg 整体往下让 48px（放在文件末尾，才能盖住上面那条统一规则） */
+@media (min-width:561px) and (max-width:1000px){
+  #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 98px)}
+}
 </style>
 </head>
 <body>
@@ -1479,7 +1575,7 @@ input[type=range]{height:34px}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-163340</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261227-172836</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1489,6 +1585,7 @@ input[type=range]{height:34px}
     </nav>
     <div class="doc-title" id="doc-title" title="双击可修改实验名称">未命名实验</div>
     <button class="tbtn console-entry" id="open-console"><i>🗂</i><span class="oc-tx">文件控制台</span></button>
+    <div class="act-row">
     <div class="top-actions">
       <div class="grp on" data-grp="chem">
         <button class="tbtn" id="chem-exps"><i>▦</i>实验库</button>
@@ -1537,6 +1634,7 @@ input[type=range]{height:34px}
         <button class="tbtn" id="opt-quest"><i>🏅</i>闯关</button>
         <button class="tbtn" id="opt-report"><i>📄</i>报告</button>
       </div>
+    </div>
     </div>
   </header>
 
@@ -1671,7 +1769,7 @@ input[type=range]{height:34px}
         <div class="stage" id="mech-stage">
           <svg id="mech-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="cursor-tip" id="mech-tip"></div>
-          <div class="stage-tipbar" id="mech-status">右侧调参数、点「操作」推进实验</div>
+          <div class="stage-tipbar" id="mech-status">调参数 → 点「操作」推进实验</div>
           <div class="steps" id="mech-steps"></div>
           <div class="stage-status">
             <span class="env-info" id="mech-env">g = 10 N/kg</span>
@@ -1708,7 +1806,7 @@ input[type=range]{height:34px}
         <div class="stage" id="opt-stage">
           <svg id="opt-svg" viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="cursor-tip" id="opt-tip"></div>
-          <div class="stage-tipbar" id="opt-status">右侧调参数、点「操作」推进实验</div>
+          <div class="stage-tipbar" id="opt-status">调参数 → 点「操作」推进实验</div>
           <div class="steps" id="opt-steps"></div>
           <div class="stage-status">
             <span class="env-info" id="opt-env">光在同种均匀介质中沿直线传播</span>
@@ -3874,7 +3972,7 @@ function renderInspector() {
       : v.kind === 'cflask'
       ? '容量瓶<b>只用来配制确定浓度的溶液</b>，不能加热、不能长期存放、更不能直接溶解固体。加水到<b>接近</b>刻度线后改用<b>胶头滴管</b>逐滴加到<b>凹液面最低处与刻度线相切</b>，然后盖塞<b>倒转摇匀</b>。定容时<b>仰视</b>刻度线会加水偏多，浓度<b>偏低</b>；<b>俯视</b>则加少，浓度<b>偏高</b>。'
       : v.kind === 'spoon'
-      ? '燃烧匙只能放<b>少量固体</b>。先在右侧药品库点药品加到勺里，再点「🔥 在空气中点燃」，观察火焰颜色与生成物。'
+      ? '燃烧匙只能放<b>少量固体</b>。先先在药品库点药品加到勺里，再点「🔥 在空气中点燃」，观察火焰颜色与生成物。'
       : v.kind === 'trough'
       ? '水槽用于<b>排水法集气</b>：先点「💧 注满水」，再用集气瓶的「🔄 倒扣进水里」，最后把导管口对准瓶口。'
       : v.kind === 'gasjar'
@@ -8775,7 +8873,7 @@ function renderMeters() {
   }
   html += `</div>`;
   if (!meters.length && P.parts.length && !r.short) {
-    html += `<div class="hint-box">在右侧取用<b>电流表</b>或<b>电压表</b>接入电路，即可看到读数。</div>`;
+    html += `<div class="hint-box">在元件库里取用<b>电流表</b>或<b>电压表</b>接入电路，即可看到读数。</div>`;
   }
   box.innerHTML = html;
 }
@@ -11330,7 +11428,7 @@ function hookScene(c) {
     s += ARROW(x + 62, wy + 12, x + 62, wy + 12 + Math.min(90, c.G * 14), '#2f6fed');
     s += `<text x="${x + 68}" y="${wy + 26}" font-size="11" fill="#2f6fed">G = ${c.G} N</text>`;
   } else {
-    s += `<text x="${x}" y="${y + 190}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「挂上砝码」</text>`;
+    s += `<text x="${x}" y="${y + 190}" text-anchor="middle" font-size="12" fill="#9aa8bc">点操作栏「挂上砝码」</text>`;
   }
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">弹簧劲度 k = ${M.p.stiff} N/m · 伸长 x = F/k</text>`;
   return s;
@@ -11365,7 +11463,7 @@ function leverScene(c) {
   };
   s += hang(M.p.n1, M.p.l1, -1) + hang(M.p.n2, M.p.l2, 1);
   s += `<text x="${cx}" y="${cy + 122}" text-anchor="middle" font-size="12" fill="${c.bal ? '#1f9d55' : '#c47f00'}">` +
-    (M.act.place ? (c.bal ? '杠杆平衡 ✓  F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉')) : '点右侧「挂上两侧钩码」') + '</text>';
+    (M.act.place ? (c.bal ? '杠杆平衡 ✓  F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉')) : '点操作栏「挂上两侧钩码」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">每个钩码 0.5 N · 1 格 = ${unit}px（示意图）</text>`;
   return s;
 }
@@ -11435,7 +11533,7 @@ function buoyScene(c) {
     s += `<text x="${sx + 68}" y="${surfY + 22}" font-size="11" fill="#1f9d55">F浮 = ${c.Ff} N</text>`;
   }
   s += `<text x="${cx}" y="${beakerY + beakerH + 26}" text-anchor="middle" font-size="12" fill="#566a86">` +
-    (M.act.in ? ('浸入 ' + c.subRatio + '% · 示数 = G − F浮 = ' + c.shown + ' N') : '点右侧「浸入液体」') + '</text>';
+    (M.act.in ? ('浸入 ' + c.subRatio + '% · 示数 = G − F浮 = ' + c.shown + ' N') : '点操作栏「浸入液体」') + '</text>';
   return s;
 }
 
@@ -11456,10 +11554,10 @@ function frictionScene(c) {
     s += `<text x="${bx + bw / 2 - 8}" y="${by + 80}" text-anchor="end" font-size="11" fill="#e05555">f = ${c.f} N</text>`;
     s += `<text x="${bx}" y="${by - bh - 14}" font-size="11" fill="#7b8ba4">N = mg = ${c.N} N（μ = ${M.p.mu}）</text>`;
   } else {
-    s += `<text x="310" y="${by - 40}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「放上木块」</text>`;
+    s += `<text x="310" y="${by - 40}" text-anchor="middle" font-size="12" fill="#9aa8bc">点操作栏「放上木块」</text>`;
   }
   s += `<text x="310" y="${by + 118}" text-anchor="middle" font-size="12" fill="${c.moving ? '#1f9d55' : '#c47f00'}">` +
-    (M.act.pull ? (c.F >= c.f ? '匀速拉动：F = f = ' + c.f + ' N' : '拉不动：F ' + c.F + ' N < f ' + c.f + ' N') : '点右侧「水平匀速拉动」') + '</text>';
+    (M.act.pull ? (c.F >= c.f ? '匀速拉动：F = f = ' + c.f + ' N' : '拉不动：F ' + c.F + ' N < f ' + c.f + ' N') : '点操作栏「水平匀速拉动」') + '</text>';
   return s;
 }
 
@@ -11504,7 +11602,7 @@ function inclineScene(c) {
       ? (c.pullable
         ? ('拉上顶端：W有 = Gh = ' + c.Wh + ' J，W总 = FL = ' + c.Wt + ' J，η = ' + c.eta + '%')
         : ('拉不动：F = ' + c.F + ' N 小于需要的 ' + c.need + ' N（mg·h/L）'))
-      : '点右侧「沿斜面匀速拉上顶端」') + '</text>';
+      : '点操作栏「沿斜面匀速拉上顶端」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">斜面不省功：W总 = W有 + W额，η = W有/W总</text>`;
   return s;
 }
@@ -11564,7 +11662,7 @@ function liquidScene(c) {
   s += `<text x="${bx + 26}" y="${py + 4}" font-size="11" fill="#4d7f9e">h = ${c.h} m</text>`;
   s += `<text x="310" y="${byy + bh + 40}" text-anchor="middle" font-size="13" fill="#2f6fed">p = ρgh = ${c.kPa} kPa</text>`;
   s += `<text x="310" y="${byy + bh + 64}" text-anchor="middle" font-size="12" fill="#566a86">` +
-    (M.act.lower ? (M.act.side ? '同一深度各方向压强相等' : '深度越深，压强越大') : '点右侧「把探头放入液体」') + '</text>';
+    (M.act.lower ? (M.act.side ? '同一深度各方向压强相等' : '深度越深，压强越大') : '点操作栏「把探头放入液体」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">液体压强只与液体密度和深度有关：p = ρgh</text>`;
   return s;
 }
@@ -11588,7 +11686,7 @@ function workScene(c) {
     s += `<text x="${bx + 12}" y="${boxY - 24}" font-size="11" fill="#2f6fed">F = G = ${c.G} N</text>`;
     s += `<text x="${bx + 26}" y="${boxY + 74}" font-size="11" fill="#7b8ba4">用时 ${c.t} s</text>`;
   } else {
-    s += `<text x="${bx}" y="${boxY - 14}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「匀速提升物体」</text>`;
+    s += `<text x="${bx}" y="${boxY - 14}" text-anchor="middle" font-size="12" fill="#9aa8bc">点操作栏「匀速提升物体」</text>`;
   }
   /* 右下：W 与 P 两个读数块 */
   const rx = 430, ry = 250;
@@ -11641,7 +11739,7 @@ function energyScene(c) {
       ? (c.lost > 0
         ? ('有阻力：损失 ' + c.lost + ' J，机械能不守恒（Ek = ' + c.Ek + ' J）')
         : ('无阻力：Ep 全部转成 Ek，机械能守恒（½mv² = mgh）'))
-      : '点右侧「释放小球」') + '</text>';
+      : '点操作栏「释放小球」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">Ep = mgh；Ek = ½mv²；只有动能与势能相互转化时机械能守恒</text>`;
   return s;
 }
@@ -11680,7 +11778,7 @@ function connectScene(c) {
     }
   }
   s += `<text x="310" y="${baseY + 54}" text-anchor="middle" font-size="12" fill="${same ? '#1f9d55' : (filled ? '#c47f00' : '#9aa8bc')}">` +
-    (!filled ? '点右侧「向左侧容器倒水」'
+    (!filled ? '点操作栏「向左侧容器倒水」'
       : (same
         ? ('静止后三个容器液面总相平：底部压强都是 ρgh = ' + c.kPa + ' kPa')
         : '水还在流动，各容器液面尚未稳定')) + '</text>';
@@ -11735,7 +11833,7 @@ function mechStatus(txt) {
   if (M.model === 'work' && M.act.lift) extra = ' · W = ' + c.W + ' J · P = ' + c.P + ' W';
   if (M.model === 'energy' && M.act.release) extra = ' · v = ' + c.v + ' m/s';
   if (M.model === 'connect' && M.act.settle) extra = ' · 液面相平';
-  el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
+  el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function mechRenderReads() {
   const box = $('#mech-reads');
@@ -12160,7 +12258,7 @@ function mirrorScene() {
   }
   s += oText(mx, top - 14, '平面镜', { anchor: 'middle', size: 12, fill: '#5b6c86' });
   if (!O.act.place) {
-    s += oText(310, 250, '点右侧「把蜡烛立在镜前」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
+    s += oText(310, 250, '点操作栏「把蜡烛立在镜前」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
     return s;
   }
   /* 实物蜡烛 */
@@ -12258,7 +12356,7 @@ function lensScene() {
     s += oText(lx + sg * 2 * fpx, ax + 23, '2' + nm, { anchor: 'middle', size: 10.5, fill: '#9aa8bb' });
   });
   if (!O.act.place) {
-    s += oText(310, 150, '点右侧「放好蜡烛、透镜与光屏」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
+    s += oText(310, 150, '点操作栏「放好蜡烛、透镜与光屏」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
     return s;
   }
   /* 物（红色箭头） */
@@ -12335,7 +12433,7 @@ function pinholeScene() {
   s += '<line x1="' + (cx - 30) + '" y1="' + objTip + '" x2="' + (cx - 30) + '" y2="' + tableY + '" stroke="#e8543f" stroke-width="1.4" marker-end="url(#ah-e8543f)" marker-start="url(#ah-e8543f)"/>';
   s += oText(cx - 36, (objTip + tableY) / 2, 'H', { anchor: 'end', size: 11.5, fill: '#e8543f', weight: 600 });
   if (!O.act.light) {
-    s += oText(cx, objTip - 16, '点右侧「点燃蜡烛」', { anchor: 'middle', size: 12, fill: '#8493a8' });
+    s += oText(cx, objTip - 16, '点操作栏「点燃蜡烛」', { anchor: 'middle', size: 12, fill: '#8493a8' });
   } else {
     /* 光路：物的上下端点经小孔到达光屏，上下颠倒 */
     const yA = objTip, yB = tableY;
@@ -12401,7 +12499,7 @@ function optStatus(txt) {
   if (O.model === 'refract' && O.act.shine) extra = ' · r = ' + c.ref + '° < i';
   if (O.model === 'lens' && O.act.adjust) extra = ' · ' + c.kind;
   if (O.model === 'pinhole' && O.act.observe) extra = ' · h′ = ' + c.hi + ' cm';
-  el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
+  el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function optRenderReads() {
   const box = $('#opt-reads');
@@ -15798,6 +15896,23 @@ function goView(v){
   const t = document.querySelector('.tab[data-view="' + v + '"]');
   if (t) t.click();
 }
+/* 步骤卡在平板上会压住电源/开关/变阻器：平板与矮窗口默认收成一行（只留实验名·步骤·分数），
+   点行尾的小箭头展开完整提示；用户手动展开/收起后本次会话按用户的来 */
+let stSlim = null;
+function stWantSlim() {
+  if (stSlim !== null) return stSlim;
+  return window.innerWidth < 1400 || window.innerHeight < 700;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const b = t.closest('.st-tog');
+  if (!b) return;
+  const box = b.closest('.steps');
+  stSlim = !(box && box.classList.contains('slim'));
+  renderSteps();
+});
+
 function renderSteps(){
   const ids = { chem: '#chem-steps', phy: '#phy-steps', mech: '#mech-steps', opt: '#opt-steps' };
   const box = $(ids[EXP.view] || '#chem-steps');
@@ -15812,10 +15927,13 @@ function renderSteps(){
   box.classList.add('on');
   box.innerHTML =
     '<div class="st-top"><b>' + d.name + '</b><span>&nbsp;·&nbsp;步骤 ' +
-      (cur ? (EXP.step + 1) : n) + '/' + n + '</span><span class="sc">' + expShown() + ' 分</span></div>' +
+      (cur ? (EXP.step + 1) : n) + '/' + n + '</span><span class="sc">' + expShown() + ' 分</span>' +
+      '<button class="st-tog" type="button" aria-label="展开或收起实验提示">' +
+      (stWantSlim() ? '▾' : '▴') + '</button></div>' +
     '<div class="st-txt">' + (cur ? cur.t : '<span class="ok">✓ 实验完成，全部操作正确</span>') + '</div>' +
     '<div class="st-dots">' + d.steps.map((s, i) =>
       '<i class="' + (i < EXP.step ? 'done' : (i === EXP.step ? 'cur' : '')) + '"></i>').join('') + '</div>';
+  box.classList.toggle('slim', stWantSlim());
 }
 function expCheckWarn(){
   if (!EXP.def || !EXP.def.warns) return;
@@ -18136,14 +18254,14 @@ function autoConclusion(d) {
     if (d.mechRows.length) {
       const last = d.mechRows[d.mechRows.length - 1];
       out.push('力学数据共记录 ' + d.mechRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
-    } else out.push('还没有力学数据（在右侧点「记录」按钮）。');
+    } else out.push('还没有力学数据（点「记录」按钮）。');
     out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数、斜面要拉得动（F > mg·h/L）、液体压强要探头已在液体中。');
   } else if (d.view === 'opt') {
     if (d.optItems.length) out.push('实验装置：' + d.optItems.join('，') + '。');
     if (d.optRows.length) {
       const last = d.optRows[d.optRows.length - 1];
       out.push('光学数据共记录 ' + d.optRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
-    } else out.push('还没有光学数据（在右侧点「记录」按钮）。');
+    } else out.push('还没有光学数据（点「记录」按钮）。');
     out.push('光路读数也要看前提：反射角、入射角都量到法线；平面镜的像是虚像、不能用光屏承接；凸透镜成像要区分 u > f（实像）与 u < f（虚像）；小孔成像是倒立实像，与孔的形状无关。');
   } else if (d.view === 'phy') {
     if (d.rows.length) {
@@ -18340,6 +18458,149 @@ function initReport() {
       setTimeout(() => { try { w.focus(); w.print(); } catch (e) { } }, 300);
     } catch (e) { rpExport(); }
   });
+}
+
+
+/* ---- src/ui/actionmore.js ---- */
+/* actionmore.js — 窄屏顶栏「动作行」溢出菜单（v5.89）
+   手机/平板竖屏一行放不下 11 个动作按钮，原来只能横向滑动、右侧按钮看不见也摸不到。
+   做法：把放不下的按钮「搬」进 ⋯ 面板（搬的是真实 DOM 节点，事件监听全部保留），
+   宽屏再按原顺序搬回原分组。 */
+
+const AM_NARROW = 1000;       /* ≤1000px（手机 + 平板竖屏）才启用溢出菜单 */
+const amState = { inited: false, pop: null, btn: null, moved: [], orig: new Map() };
+
+function amDesc(el) {
+  return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '');
+}
+
+function amEnsureDom() {
+  if (amState.inited) return;
+  const bar = $('.top-actions');
+  if (!bar) return;
+  /* 记录每个按钮的分组与原始次序，供宽屏还原 */
+  $$('.top-actions .grp').forEach(g => {
+    Array.prototype.forEach.call(g.children, (el, i) => {
+      amState.orig.set(el, { grp: g, idx: i });
+    });
+  });
+
+  const btn = document.createElement('button');
+  btn.className = 'tbtn act-more';
+  btn.id = 'act-more';
+  btn.type = 'button';
+  btn.setAttribute('aria-label', '更多操作');
+  btn.innerHTML = '<i>⋯</i><span>更多</span>';
+  btn.hidden = true;
+  bar.parentNode.appendChild(btn);
+
+  const pop = document.createElement('div');
+  pop.className = 'act-pop';
+  pop.id = 'act-pop';
+  pop.hidden = true;
+  document.body.appendChild(pop);
+
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const open = pop.hidden;
+    pop.hidden = !open;
+    btn.classList.toggle('on', open);
+  });
+  pop.addEventListener('click', e => {
+    /* 点面板里的按钮：先让它自己的处理函数跑，再收起面板 */
+    if (e.target.closest('button')) setTimeout(amClose, 0);
+  });
+  document.addEventListener('click', e => {
+    if (pop.hidden) return;
+    if (e.target.closest('#act-pop') || e.target.closest('#act-more')) return;
+    amClose();
+  }, true);
+
+  amState.pop = pop;
+  amState.btn = btn;
+  amState.inited = true;
+}
+
+function amClose() {
+  if (!amState.pop) return;
+  amState.pop.hidden = true;
+  if (amState.btn) amState.btn.classList.remove('on');
+}
+
+function amRestore() {
+  /* 按原始次序把搬走的按钮放回原分组 */
+  const groups = new Map();
+  amState.moved.forEach(el => {
+    const o = amState.orig.get(el);
+    if (!o) return;
+    if (!groups.has(o.grp)) groups.set(o.grp, []);
+    groups.get(o.grp).push(el);
+  });
+  groups.forEach((els, grp) => {
+    els.forEach(el => grp.appendChild(el));
+  });
+  /* 每个分组整体按原始次序重排，保证按钮位置稳定 */
+  const seenGrp = new Set();
+  amState.orig.forEach(o => seenGrp.add(o.grp));
+  seenGrp.forEach(grp => {
+    Array.prototype.slice.call(grp.children)
+      .sort((a, b) => (amState.orig.get(a)?.idx ?? 0) - (amState.orig.get(b)?.idx ?? 0))
+      .forEach(el => grp.appendChild(el));
+  });
+  amState.moved = [];
+  if (amState.pop) amState.pop.innerHTML = '';
+}
+
+function relayoutActions() {
+  amEnsureDom();
+  if (!amState.inited) return;
+  const { pop, btn } = amState;
+  const bar = $('.top-actions');
+  if (!bar) return;
+  amClose();
+  amRestore();
+
+  const narrow = window.innerWidth <= AM_NARROW;
+  /* 宽屏但一行确实放不下（1024 / 1280 的平板横屏、小笔记本）也交给「⋯」，别让按钮被裁掉 */
+  const tight = bar.scrollWidth > bar.clientWidth + 1;
+  const usePop = narrow || tight;
+  btn.hidden = true;
+  pop.hidden = true;
+  document.body.classList.toggle('act-more-on', usePop);
+  if (!usePop) return;
+
+  const grp = bar.querySelector('.grp.on');
+  if (!grp) return;
+  const budget = (bar.clientWidth || window.innerWidth - 62) - 6;
+  let acc = 0;
+  let cut = false;
+  Array.prototype.forEach.call(grp.children, el => {
+    /* 被 CSS 隐藏的按钮（如手机端隐藏的「演示/资料」）不搬家、不占位 */
+    if (!el.offsetWidth && !el.offsetHeight) return;
+    if (cut) { amState.moved.push(el); return; }
+    const w = el.getBoundingClientRect().width || 64;
+    if (acc + w > budget && acc > 0) { cut = true; amState.moved.push(el); return; }
+    acc += w + 5;
+  });
+  if (!amState.moved.length) return;
+
+  amState.moved.forEach(el => pop.appendChild(el));
+  btn.hidden = false;
+}
+
+function initActionMore() {
+  amEnsureDom();
+  relayoutActions();
+  let t = 0;
+  const again = () => { clearTimeout(t); t = setTimeout(relayoutActions, 120); };
+  window.addEventListener('resize', again);
+  window.addEventListener('orientationchange', again);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', again);
+  /* 切换学科页签 → 动作组换了，重新分配 */
+  const tabs = $('#tabs');
+  if (tabs) tabs.addEventListener('click', () => setTimeout(relayoutActions, 0));
+  /* 切换视图后按钮上的数字（如「闯关 0/8」）会变宽，抖一下重排 */
+  document.addEventListener('nb:relayout', again);
 }
 
 
@@ -19979,7 +20240,7 @@ function p3bind() {
           p3handPlay(p, 'press');
           if (p3hintEl) p3hintEl.textContent = '👆 正在操作「' + dd.name + '」…';
         } else if (p3hintEl) {
-          p3hintEl.textContent = '已选中「' + dd.name + '」，属性卡在右侧';
+          p3hintEl.textContent = '已选中「' + dd.name + '」，属性卡已打开';
         }
       }
       drag = null;
@@ -19997,7 +20258,7 @@ function p3bind() {
           p3handPlay(p, 'press');
           if (p3hintEl) p3hintEl.textContent = '👆 正在操作「' + PARTS[p.type].name + '」…';
         } else if (p && p3hintEl) {
-          p3hintEl.textContent = '已选中「' + PARTS[p.type].name + '」，属性卡在右侧';
+          p3hintEl.textContent = '已选中「' + PARTS[p.type].name + '」，属性卡已打开';
         }
       }
     }
@@ -20121,6 +20382,7 @@ const P3 = { cam: p3cam, hand: p3hand, stat: p3stat };
 
 /* ---- src/main.js ---- */
 /* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
+
 
 
 
@@ -20307,10 +20569,10 @@ initReport();
 /* 实验完成 → 知识闯关打勾 */
 EXP.onDone = qsOnDone;
 
-/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开）
-   窗口从宽变窄（旋转 / 分屏 / 缩放）时也收一次，避免浮层压在读数条上 */
+/* 手机竖屏 / 手机横屏 / 平板：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开）
+   窗口从宽变窄（旋转 / 分屏 / 缩放）时也收一次，避免浮层压在读数条和电路上 */
 function adoptNarrowMeters() {
-  if (window.innerWidth > 560) return;
+  if (window.innerWidth > 1200 && window.innerHeight > 480) return;
   const mw = $('#phy-meterswrap');
   if (mw && !mw.classList.contains('collapsed')) mw.classList.add('collapsed');
 }
@@ -20321,9 +20583,25 @@ window.addEventListener('resize', () => {
   adamT = setTimeout(adoptNarrowMeters, 200);
 });
 
+/* 真机可见高度兜底：部分平板浏览器 / Android WebView 把 100vh、100dvh 算得比实际可见区高，
+   顶部照常显示、底部（实验台、变阻器、读数芯片）被顶出屏幕，表现为「画布大片空白 + 器材只剩一截」。
+   这里按布局视口实时写 --appvh，旋转、地址栏收放、分屏都会重算。 */
+function applyAppVH() {
+  const d = document.documentElement;
+  const h = Math.round(d.clientHeight || window.innerHeight || 0);
+  if (h > 0) d.style.setProperty('--appvh', h + 'px');
+}
+applyAppVH();
+window.addEventListener('resize', applyAppVH);
+window.addEventListener('orientationchange', () => setTimeout(applyAppVH, 60));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', applyAppVH);
+
+/* 窄屏顶栏动作行：放不下的按钮收进「⋯ 更多」面板（v5.89） */
+initActionMore();
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-163340',
+  version: 'v20261227-172836',
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

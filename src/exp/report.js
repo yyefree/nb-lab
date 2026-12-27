@@ -114,14 +114,14 @@ function autoConclusion(d) {
     if (d.mechRows.length) {
       const last = d.mechRows[d.mechRows.length - 1];
       out.push('力学数据共记录 ' + d.mechRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
-    } else out.push('还没有力学数据（在右侧点「记录」按钮）。');
+    } else out.push('还没有力学数据（点「记录」按钮）。');
     out.push('力学读数要满足前提才等于目标量：测力计先调零、杠杆要静止、摩擦力要匀速直线拉动、浮力要先读空气中的示数、斜面要拉得动（F > mg·h/L）、液体压强要探头已在液体中。');
   } else if (d.view === 'opt') {
     if (d.optItems.length) out.push('实验装置：' + d.optItems.join('，') + '。');
     if (d.optRows.length) {
       const last = d.optRows[d.optRows.length - 1];
       out.push('光学数据共记录 ' + d.optRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
-    } else out.push('还没有光学数据（在右侧点「记录」按钮）。');
+    } else out.push('还没有光学数据（点「记录」按钮）。');
     out.push('光路读数也要看前提：反射角、入射角都量到法线；平面镜的像是虚像、不能用光屏承接；凸透镜成像要区分 u > f（实像）与 u < f（虚像）；小孔成像是倒立实像，与孔的形状无关。');
   } else if (d.view === 'phy') {
     if (d.rows.length) {

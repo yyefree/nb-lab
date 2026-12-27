@@ -18,6 +18,23 @@ function goView(v){
   const t = document.querySelector('.tab[data-view="' + v + '"]');
   if (t) t.click();
 }
+/* 步骤卡在平板上会压住电源/开关/变阻器：平板与矮窗口默认收成一行（只留实验名·步骤·分数），
+   点行尾的小箭头展开完整提示；用户手动展开/收起后本次会话按用户的来 */
+let stSlim = null;
+function stWantSlim() {
+  if (stSlim !== null) return stSlim;
+  return window.innerWidth < 1400 || window.innerHeight < 700;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const b = t.closest('.st-tog');
+  if (!b) return;
+  const box = b.closest('.steps');
+  stSlim = !(box && box.classList.contains('slim'));
+  renderSteps();
+});
+
 function renderSteps(){
   const ids = { chem: '#chem-steps', phy: '#phy-steps', mech: '#mech-steps', opt: '#opt-steps' };
   const box = $(ids[EXP.view] || '#chem-steps');
@@ -32,10 +49,13 @@ function renderSteps(){
   box.classList.add('on');
   box.innerHTML =
     '<div class="st-top"><b>' + d.name + '</b><span>&nbsp;·&nbsp;步骤 ' +
-      (cur ? (EXP.step + 1) : n) + '/' + n + '</span><span class="sc">' + expShown() + ' 分</span></div>' +
+      (cur ? (EXP.step + 1) : n) + '/' + n + '</span><span class="sc">' + expShown() + ' 分</span>' +
+      '<button class="st-tog" type="button" aria-label="展开或收起实验提示">' +
+      (stWantSlim() ? '▾' : '▴') + '</button></div>' +
     '<div class="st-txt">' + (cur ? cur.t : '<span class="ok">✓ 实验完成，全部操作正确</span>') + '</div>' +
     '<div class="st-dots">' + d.steps.map((s, i) =>
       '<i class="' + (i < EXP.step ? 'done' : (i === EXP.step ? 'cur' : '')) + '"></i>').join('') + '</div>';
+  box.classList.toggle('slim', stWantSlim());
 }
 function expCheckWarn(){
   if (!EXP.def || !EXP.def.warns) return;

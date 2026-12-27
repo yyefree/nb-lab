@@ -5,6 +5,10 @@ html{forced-color-adjust:none}
   --brand:#3f8cff; --ok:#35b06a; --warn:#e0a33a; --danger:#e2554d;
   /* 顶栏高度：手机竖屏会换成两行，由 touch.css 改写这个变量 */
   --tb-h:52px;
+  /* 真实可见高度：由 main.js 按布局视口写入（毫秒级跟随旋转/地址栏收放）。
+     部分平板浏览器与 Android WebView 把 100vh/100dvh 算得比可见区高，
+     会把画布底部（实验台、变阻器）顶到屏幕外，故优先用这个值 */
+  --appvh:100dvh;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -17,7 +21,7 @@ button{font-family:inherit}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* 顶栏 */
-.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.app{display:flex;flex-direction:column;height:100vh;height:var(--appvh,100dvh);overflow:hidden}
 .topbar{height:var(--tb-h);flex:0 0 var(--tb-h);display:flex;align-items:center;gap:9px;
   padding:0 10px;padding-left:max(10px,env(safe-area-inset-left,0px));
   padding-right:max(10px,env(safe-area-inset-right,0px));

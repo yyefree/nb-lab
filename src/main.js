@@ -22,6 +22,7 @@ import { O, OPT, optAct, optCalc, optClearRows, optCSV, optParam, optRecord, opt
 import { buildOptUI, optCurrent, optPick, optRender, optStatus } from './opt/ui.js';
 import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
+import { initActionMore } from './ui/actionmore.js';
 import { SU, suAt, suFrac, suSetTemp } from './chem/solub.js';
 import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './chem/massfrac.js';
 import { initHistory, redo, undo } from './core/history.js';
@@ -186,10 +187,10 @@ initReport();
 /* 实验完成 → 知识闯关打勾 */
 EXP.onDone = qsOnDone;
 
-/* 手机竖屏：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开）
-   窗口从宽变窄（旋转 / 分屏 / 缩放）时也收一次，避免浮层压在读数条上 */
+/* 手机竖屏 / 手机横屏 / 平板：电表读数面板默认收起，把画布让给电路本身（点标题条随时展开）
+   窗口从宽变窄（旋转 / 分屏 / 缩放）时也收一次，避免浮层压在读数条和电路上 */
 function adoptNarrowMeters() {
-  if (window.innerWidth > 560) return;
+  if (window.innerWidth > 1200 && window.innerHeight > 480) return;
   const mw = $('#phy-meterswrap');
   if (mw && !mw.classList.contains('collapsed')) mw.classList.add('collapsed');
 }
@@ -200,9 +201,25 @@ window.addEventListener('resize', () => {
   adamT = setTimeout(adoptNarrowMeters, 200);
 });
 
+/* 真机可见高度兜底：部分平板浏览器 / Android WebView 把 100vh、100dvh 算得比实际可见区高，
+   顶部照常显示、底部（实验台、变阻器、读数芯片）被顶出屏幕，表现为「画布大片空白 + 器材只剩一截」。
+   这里按布局视口实时写 --appvh，旋转、地址栏收放、分屏都会重算。 */
+function applyAppVH() {
+  const d = document.documentElement;
+  const h = Math.round(d.clientHeight || window.innerHeight || 0);
+  if (h > 0) d.style.setProperty('--appvh', h + 'px');
+}
+applyAppVH();
+window.addEventListener('resize', applyAppVH);
+window.addEventListener('orientationchange', () => setTimeout(applyAppVH, 60));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', applyAppVH);
+
+/* 窄屏顶栏动作行：放不下的按钮收进「⋯ 更多」面板（v5.89） */
+initActionMore();
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261227-163340',
+  version: 'v20261227-172836',
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

@@ -1485,7 +1485,7 @@ function p3bind() {
           p3handPlay(p, 'press');
           if (p3hintEl) p3hintEl.textContent = '👆 正在操作「' + dd.name + '」…';
         } else if (p3hintEl) {
-          p3hintEl.textContent = '已选中「' + dd.name + '」，属性卡在右侧';
+          p3hintEl.textContent = '已选中「' + dd.name + '」，属性卡已打开';
         }
       }
       drag = null;
@@ -1503,7 +1503,7 @@ function p3bind() {
           p3handPlay(p, 'press');
           if (p3hintEl) p3hintEl.textContent = '👆 正在操作「' + PARTS[p.type].name + '」…';
         } else if (p && p3hintEl) {
-          p3hintEl.textContent = '已选中「' + PARTS[p.type].name + '」，属性卡在右侧';
+          p3hintEl.textContent = '已选中「' + PARTS[p.type].name + '」，属性卡已打开';
         }
       }
     }

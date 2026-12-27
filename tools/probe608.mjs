@@ -43,7 +43,7 @@ for (const view of ['chem', 'phy', 'mech', 'opt']) {
   await ev("[...document.querySelectorAll('.tab')].find(t=>t.dataset.view==='" + view + "').click(); 1");
   await wait(350);
   logs.length = 0;
-  const r = await ev("(function(){const b=document.querySelector('.grp.on [data-open=quiz]'); if(!b) return 'nobtn';"
+  const r = await ev("(function(){const b=document.querySelector('.grp.on [data-open=quiz]')||document.querySelector('#act-pop [data-open=quiz]'); if(!b) return 'nobtn';"
     + "b.click(); const m=document.querySelector('#qz-mask'); return {on:!!m && m.classList.contains('on'), btn:b.id||b.textContent.trim()};})()");
   await wait(300);
   await ev("(function(){const c=document.querySelector('#qz-close'); if(c) c.click(); return 1;})()");

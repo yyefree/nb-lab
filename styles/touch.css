@@ -58,6 +58,29 @@ input[type=range]{height:34px}
 .curve-head .x{min-width:32px;min-height:32px}
 .lib-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 
+/* 顶栏动作行的「⋯ 更多」：≤620px 由 src/ui/actionmore.js 把放不下的按钮搬进面板 */
+.act-row{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.act-row>.top-actions{margin-left:0}
+/* 动作行允许被压缩：宽度不够时先横滑，仍然不够就把按钮交给「⋯」（桌面/平板横屏也适用） */
+.top-actions{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}
+.top-actions::-webkit-scrollbar{display:none}
+.act-more{display:none;flex:0 0 auto;min-width:44px;padding:8px 10px;justify-content:center}
+body.act-more-on .act-more{display:flex}
+.act-pop{position:fixed;z-index:46;top:calc(var(--tb-h) - 2px);right:max(8px,env(safe-area-inset-right,0px));
+  width:min(248px,64vw);max-height:min(52vh,360px);overflow:auto;-webkit-overflow-scrolling:touch;
+  background:#1a1f26;border:1px solid #3a414a;border-radius:12px;padding:6px;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:0 16px 36px rgba(0,0,0,.6)}
+.act-pop[hidden]{display:none}
+.act-pop .tbtn{width:100%;justify-content:flex-start;min-height:44px;padding:10px;font-size:12px;gap:6px}
+.act-pop .tbtn i{display:inline;opacity:.9}
+@media (max-width:620px){
+  /* 动作行不再自己吃满一行：让出 44px 给「⋯」按钮，溢出部分才有地方去
+     （flex-basis 必须是 0%，用 auto 会按内容宽度撑满整行，把「⋯」挤到第三行） */
+  .top-actions{flex:1 1 0%;min-width:0}
+  #act-more{order:4}
+}
+
+
 /* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
 @media (min-width:820px){
   .view{grid-template-columns:minmax(0,1fr) 268px}
@@ -73,7 +96,8 @@ input[type=range]{height:34px}
   .brand{order:1}
   .tabs{order:2;margin-left:2px}
   #open-console{order:3;margin-left:auto}
-  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+  .act-row{order:4;flex:1 1 100%;min-width:0}
+  .top-actions{flex:1 1 0%;min-width:0;flex-wrap:nowrap;overflow-x:auto;
     scrollbar-width:none;padding-right:14px;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0));
     mask-image:linear-gradient(90deg,#000 calc(100% - 16px),rgba(0,0,0,0))}
@@ -81,6 +105,8 @@ input[type=range]{height:34px}
   .top-actions>*{flex:0 0 auto}
   .tool-grid{grid-template-columns:repeat(3,1fr)}
   .dtable-wrap{width:min(300px,calc(100vw - 24px))}
+  /* 平板画布高、宽度有限：场景顶部的说明文字会被状态提示条压住，把 svg 往下让 30px */
+  #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 82px)}
 }
 
 /* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
@@ -97,7 +123,8 @@ input[type=range]{height:34px}
   #open-console{order:3;flex:0 0 40px;margin-left:auto;min-height:40px;width:40px;padding:8px 0;justify-content:center;font-size:14px}
   .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
   #open-console i{display:inline}   /* base.css 在 ≤1660px 隐藏了 .tbtn i，这里单独放出来 */
-  .top-actions{order:4;flex:1 1 100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
+  .act-row{order:4;flex:1 1 100%;min-width:0;gap:5px}
+  .top-actions{flex:1 1 0%;min-width:0;margin-left:0;flex-wrap:nowrap;overflow-x:auto;
     scrollbar-width:none;gap:5px;padding-bottom:1px;padding-right:14px;
     -webkit-overflow-scrolling:touch;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.15));
@@ -115,14 +142,27 @@ input[type=range]{height:34px}
   .lib-body{padding:0 10px 14px}
   .tool-grid{grid-template-columns:repeat(3,1fr);gap:7px}
 
-  .float-card{width:calc(100vw - 100px);max-width:230px;right:6px;top:44px;
-    max-height:calc(100% - 78px);font-size:11.5px}
-  .float-log{width:min(200px,52vw);left:auto;right:6px;bottom:6px;max-height:32%}
-  .dtable-wrap{width:min(280px,calc(100vw - 24px));right:6px;bottom:34px}
+  /* 浮动面板：手机上画布只有 ~320px 高，浮层一律「贴底 + 可长高 + 内部滚动」，
+     折叠时只留一条 46px 的标题条；展开后才允许铺满画布宽度，避免卡片被裁掉半截 */
+  .float-log{left:auto;right:6px;width:min(300px,calc(100vw - 16px));
+    bottom:52px;max-height:52px}
+  .float-log:not(.collapsed){left:6px;right:6px;width:auto;max-height:calc(100% - 58px)}
+  .float-log.collapsed{max-height:46px}
+  .float-log-body{padding:8px 10px;font-size:11.5px}
+  .readout{gap:6px;margin-bottom:6px}
+  .meter{padding:6px 8px}
+  .meter .lb{font-size:9.5px}
+  .meter .vl{font-size:14px}
+  .status-bar{font-size:11px;padding:7px 9px;margin-bottom:7px}
+  /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部 */
+  .float-card{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
+    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9}
+  /* 数据记录浮层同样贴底，高度上限留给标题条与缩放芯片 */
+  .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
-  /* 底部芯片别撞上右下角的浮层（电表读数 / 实验记录）：超宽就截断，不压字 */
-  .stage-status{max-width:calc(100% - 168px);overflow:hidden;flex-wrap:nowrap}
-  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 底部芯片行独占一行，不再和右下角浮层抢宽度 */
+  .stage-status{max-width:calc(100% - 16px);overflow:hidden;flex-wrap:nowrap;bottom:6px;left:8px;gap:6px}
+  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
   .steps{top:6px;width:calc(100% - 12px);padding:6px 8px}
   .pour-hint{top:8px;font-size:11.5px;max-width:calc(100% - 20px)}
 
@@ -173,31 +213,78 @@ input[type=range]{height:34px}
   .p3-btn{flex:0 0 auto;white-space:nowrap}
   .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
   #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
-  /* 化学实验台下方压着缩放芯片和实验记录条：把画布整体上抬 38px，实验台就不再被盖住 */
-  #chem-stage > svg{inset:0 0 38px 0;height:auto}
+  /* 平板竖屏：浮层高度按「画布高 - 标题条与芯片」给足，表格 / 电表卡片不再被裁成半截 */
+  .float-log{width:min(260px,44vw);max-height:calc(100% - 96px)}
+  .float-log.collapsed{max-height:46px}
+  .float-card{max-height:calc(100% - 96px)}
+  .dtable-wrap{max-height:calc(100% - 96px)}
 }
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
 @media (max-height:480px){
   :root{--tb-h:56px}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
-  .top-actions{flex:0 1 auto;margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
+  .act-row{flex:0 1 auto;margin-left:auto;min-width:0}
+  .top-actions{flex:1 1 0%;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
   #open-console{margin-left:6px}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
-  .view.active{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:none}
+  /* 横屏最缺的是高度：实验名让位、分类条压成一行横滑 */
+  .doc-title{display:none !important}
+  .tbtn{padding:7px 9px;font-size:11.5px;min-height:36px}
+  .tab{min-height:36px;padding:7px 10px;font-size:11.5px}
+  .view.active{grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}
+  .lib-top{padding:7px 8px 5px}
+  .lib-search{padding:7px 9px;min-height:38px}
+  .lib-toggle{height:38px}
+  .lib-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;padding:0 8px 5px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.25));
+    mask-image:linear-gradient(90deg,#000 calc(100% - 14px),rgba(0,0,0,.25))}
+  .lib-cats::-webkit-scrollbar{display:none}
+  .lib-cat{flex:0 0 auto;min-height:34px;padding:6px 10px}
+  .lib-sec{margin:6px 0 5px}
   .tool-grid{grid-template-columns:1fr 1fr;gap:6px}
-  .tool{min-height:60px}
-  .float-card{top:8px;max-height:calc(100% - 56px)}
-  .float-log{left:auto;right:8px;bottom:8px;width:210px;max-height:44%}
+  .tool{min-height:58px}
+  .tool svg{width:34px;height:28px}
+  .stage-tipbar{font-size:10.5px;padding:4px 9px}
+  .steps{top:6px;width:calc(100% - 16px)}
+  .float-card{top:8px;max-height:calc(100% - 60px)}
+  .float-log{left:auto;right:8px;bottom:46px;width:min(260px,46vw);max-height:calc(100% - 88px)}
+  .dtable-wrap{bottom:46px;max-height:calc(100% - 88px)}
   .modal{padding:6px}
   .modal-box{height:100%;max-height:100%}
   .toast{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 
-/* 极窄（≤360px，老机型）：器材库让一格，按钮文字收紧 */
-@media (max-width:360px){
+/* 极窄（≤360px，老机型）：器材库让一格，按钮文字收紧 */@media (max-width:360px){
   .tool-grid{grid-template-columns:repeat(2,1fr)}
   .tab{padding:8px 9px;font-size:12px}
 }
 
+
+/* 宽屏（平板横屏 / 桌面）：步骤引导卡从画布顶居中改贴右上角，
+   原来居中时正好压在电源、开关、电流表上（真机反馈的遮挡问题） */
+@media (min-width:900px){
+  .steps{left:auto;right:10px;top:52px;transform:none;width:min(300px,26vw);padding:7px 11px 8px}
+  .steps .st-txt{font-size:11.5px}
+  .steps .st-dots{margin-top:6px}
+}
+
+/* 矮窗口（横屏 / 平板分屏）：步骤卡再压成紧凑两行，只留实验名、步骤进度和当前提示 */
+@media (max-height:520px){
+  .steps{left:auto;right:8px;top:6px;transform:none;width:min(300px,40vw);padding:5px 9px 6px}
+  .steps .st-dots{display:none}
+  .steps .st-txt{font-size:10.5px;margin-top:1px;line-height:1.35;max-height:30px;overflow:hidden}
+}
+
+/* 全尺寸通用：底部芯片行（缩放 + 环境读数）高 40px、距底 10px，画布统一让出 50px，
+   桌面端也不会把实验台 / 变阻器 / 底部读数压在芯片行下面 */
+#chem-stage > svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+#phy-svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+#mech-svg,#opt-svg{inset:0 0 auto 0;height:calc(100% - 50px)}
+
+/* 平板竖屏（561–1000px）：力学 / 光学场景顶部的说明文字会被状态提示条压住，
+   把 svg 整体往下让 48px（放在文件末尾，才能盖住上面那条统一规则） */
+@media (min-width:561px) and (max-width:1000px){
+  #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 98px)}
+}

@@ -296,7 +296,7 @@ function mirrorScene() {
   }
   s += oText(mx, top - 14, '平面镜', { anchor: 'middle', size: 12, fill: '#5b6c86' });
   if (!O.act.place) {
-    s += oText(310, 250, '点右侧「把蜡烛立在镜前」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
+    s += oText(310, 250, '点操作栏「把蜡烛立在镜前」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
     return s;
   }
   /* 实物蜡烛 */
@@ -394,7 +394,7 @@ function lensScene() {
     s += oText(lx + sg * 2 * fpx, ax + 23, '2' + nm, { anchor: 'middle', size: 10.5, fill: '#9aa8bb' });
   });
   if (!O.act.place) {
-    s += oText(310, 150, '点右侧「放好蜡烛、透镜与光屏」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
+    s += oText(310, 150, '点操作栏「放好蜡烛、透镜与光屏」开始实验', { anchor: 'middle', size: 13, fill: '#8493a8' });
     return s;
   }
   /* 物（红色箭头） */
@@ -471,7 +471,7 @@ function pinholeScene() {
   s += '<line x1="' + (cx - 30) + '" y1="' + objTip + '" x2="' + (cx - 30) + '" y2="' + tableY + '" stroke="#e8543f" stroke-width="1.4" marker-end="url(#ah-e8543f)" marker-start="url(#ah-e8543f)"/>';
   s += oText(cx - 36, (objTip + tableY) / 2, 'H', { anchor: 'end', size: 11.5, fill: '#e8543f', weight: 600 });
   if (!O.act.light) {
-    s += oText(cx, objTip - 16, '点右侧「点燃蜡烛」', { anchor: 'middle', size: 12, fill: '#8493a8' });
+    s += oText(cx, objTip - 16, '点操作栏「点燃蜡烛」', { anchor: 'middle', size: 12, fill: '#8493a8' });
   } else {
     /* 光路：物的上下端点经小孔到达光屏，上下颠倒 */
     const yA = objTip, yB = tableY;

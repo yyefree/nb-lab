@@ -29,7 +29,7 @@ export function mechStatus(txt) {
   if (M.model === 'work' && M.act.lift) extra = ' · W = ' + c.W + ' J · P = ' + c.P + ' W';
   if (M.model === 'energy' && M.act.release) extra = ' · v = ' + c.v + ' m/s';
   if (M.model === 'connect' && M.act.settle) extra = ' · 液面相平';
-  el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
+  el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function mechRenderReads() {
   const box = $('#mech-reads');

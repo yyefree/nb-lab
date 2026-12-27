@@ -25,7 +25,7 @@ export function optStatus(txt) {
   if (O.model === 'refract' && O.act.shine) extra = ' · r = ' + c.ref + '° < i';
   if (O.model === 'lens' && O.act.adjust) extra = ' · ' + c.kind;
   if (O.model === 'pinhole' && O.act.observe) extra = ' · h′ = ' + c.hi + ' cm';
-  el.innerHTML = '<b>' + n + '</b>' + extra + '　参数在右侧调整，点「操作」推进实验';
+  el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function optRenderReads() {
   const box = $('#opt-reads');

@@ -445,7 +445,7 @@ function hookScene(c) {
     s += ARROW(x + 62, wy + 12, x + 62, wy + 12 + Math.min(90, c.G * 14), '#2f6fed');
     s += `<text x="${x + 68}" y="${wy + 26}" font-size="11" fill="#2f6fed">G = ${c.G} N</text>`;
   } else {
-    s += `<text x="${x}" y="${y + 190}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「挂上砝码」</text>`;
+    s += `<text x="${x}" y="${y + 190}" text-anchor="middle" font-size="12" fill="#9aa8bc">点操作栏「挂上砝码」</text>`;
   }
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">弹簧劲度 k = ${M.p.stiff} N/m · 伸长 x = F/k</text>`;
   return s;
@@ -480,7 +480,7 @@ function leverScene(c) {
   };
   s += hang(M.p.n1, M.p.l1, -1) + hang(M.p.n2, M.p.l2, 1);
   s += `<text x="${cx}" y="${cy + 122}" text-anchor="middle" font-size="12" fill="${c.bal ? '#1f9d55' : '#c47f00'}">` +
-    (M.act.place ? (c.bal ? '杠杆平衡 ✓  F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉')) : '点右侧「挂上两侧钩码」') + '</text>';
+    (M.act.place ? (c.bal ? '杠杆平衡 ✓  F₁L₁ = F₂L₂' : '不平衡：' + (c.t1 > c.t2 ? '左边下沉' : '右边下沉')) : '点操作栏「挂上两侧钩码」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">每个钩码 0.5 N · 1 格 = ${unit}px（示意图）</text>`;
   return s;
 }
@@ -550,7 +550,7 @@ function buoyScene(c) {
     s += `<text x="${sx + 68}" y="${surfY + 22}" font-size="11" fill="#1f9d55">F浮 = ${c.Ff} N</text>`;
   }
   s += `<text x="${cx}" y="${beakerY + beakerH + 26}" text-anchor="middle" font-size="12" fill="#566a86">` +
-    (M.act.in ? ('浸入 ' + c.subRatio + '% · 示数 = G − F浮 = ' + c.shown + ' N') : '点右侧「浸入液体」') + '</text>';
+    (M.act.in ? ('浸入 ' + c.subRatio + '% · 示数 = G − F浮 = ' + c.shown + ' N') : '点操作栏「浸入液体」') + '</text>';
   return s;
 }
 
@@ -571,10 +571,10 @@ function frictionScene(c) {
     s += `<text x="${bx + bw / 2 - 8}" y="${by + 80}" text-anchor="end" font-size="11" fill="#e05555">f = ${c.f} N</text>`;
     s += `<text x="${bx}" y="${by - bh - 14}" font-size="11" fill="#7b8ba4">N = mg = ${c.N} N（μ = ${M.p.mu}）</text>`;
   } else {
-    s += `<text x="310" y="${by - 40}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「放上木块」</text>`;
+    s += `<text x="310" y="${by - 40}" text-anchor="middle" font-size="12" fill="#9aa8bc">点操作栏「放上木块」</text>`;
   }
   s += `<text x="310" y="${by + 118}" text-anchor="middle" font-size="12" fill="${c.moving ? '#1f9d55' : '#c47f00'}">` +
-    (M.act.pull ? (c.F >= c.f ? '匀速拉动：F = f = ' + c.f + ' N' : '拉不动：F ' + c.F + ' N < f ' + c.f + ' N') : '点右侧「水平匀速拉动」') + '</text>';
+    (M.act.pull ? (c.F >= c.f ? '匀速拉动：F = f = ' + c.f + ' N' : '拉不动：F ' + c.F + ' N < f ' + c.f + ' N') : '点操作栏「水平匀速拉动」') + '</text>';
   return s;
 }
 
@@ -619,7 +619,7 @@ function inclineScene(c) {
       ? (c.pullable
         ? ('拉上顶端：W有 = Gh = ' + c.Wh + ' J，W总 = FL = ' + c.Wt + ' J，η = ' + c.eta + '%')
         : ('拉不动：F = ' + c.F + ' N 小于需要的 ' + c.need + ' N（mg·h/L）'))
-      : '点右侧「沿斜面匀速拉上顶端」') + '</text>';
+      : '点操作栏「沿斜面匀速拉上顶端」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">斜面不省功：W总 = W有 + W额，η = W有/W总</text>`;
   return s;
 }
@@ -679,7 +679,7 @@ function liquidScene(c) {
   s += `<text x="${bx + 26}" y="${py + 4}" font-size="11" fill="#4d7f9e">h = ${c.h} m</text>`;
   s += `<text x="310" y="${byy + bh + 40}" text-anchor="middle" font-size="13" fill="#2f6fed">p = ρgh = ${c.kPa} kPa</text>`;
   s += `<text x="310" y="${byy + bh + 64}" text-anchor="middle" font-size="12" fill="#566a86">` +
-    (M.act.lower ? (M.act.side ? '同一深度各方向压强相等' : '深度越深，压强越大') : '点右侧「把探头放入液体」') + '</text>';
+    (M.act.lower ? (M.act.side ? '同一深度各方向压强相等' : '深度越深，压强越大') : '点操作栏「把探头放入液体」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">液体压强只与液体密度和深度有关：p = ρgh</text>`;
   return s;
 }
@@ -703,7 +703,7 @@ function workScene(c) {
     s += `<text x="${bx + 12}" y="${boxY - 24}" font-size="11" fill="#2f6fed">F = G = ${c.G} N</text>`;
     s += `<text x="${bx + 26}" y="${boxY + 74}" font-size="11" fill="#7b8ba4">用时 ${c.t} s</text>`;
   } else {
-    s += `<text x="${bx}" y="${boxY - 14}" text-anchor="middle" font-size="12" fill="#9aa8bc">点右侧「匀速提升物体」</text>`;
+    s += `<text x="${bx}" y="${boxY - 14}" text-anchor="middle" font-size="12" fill="#9aa8bc">点操作栏「匀速提升物体」</text>`;
   }
   /* 右下：W 与 P 两个读数块 */
   const rx = 430, ry = 250;
@@ -756,7 +756,7 @@ function energyScene(c) {
       ? (c.lost > 0
         ? ('有阻力：损失 ' + c.lost + ' J，机械能不守恒（Ek = ' + c.Ek + ' J）')
         : ('无阻力：Ep 全部转成 Ek，机械能守恒（½mv² = mgh）'))
-      : '点右侧「释放小球」') + '</text>';
+      : '点操作栏「释放小球」') + '</text>';
   s += `<text class="mch-cap" x="24" y="36" font-size="12" fill="#7b8ba4">Ep = mgh；Ek = ½mv²；只有动能与势能相互转化时机械能守恒</text>`;
   return s;
 }
@@ -795,7 +795,7 @@ function connectScene(c) {
     }
   }
   s += `<text x="310" y="${baseY + 54}" text-anchor="middle" font-size="12" fill="${same ? '#1f9d55' : (filled ? '#c47f00' : '#9aa8bc')}">` +
-    (!filled ? '点右侧「向左侧容器倒水」'
+    (!filled ? '点操作栏「向左侧容器倒水」'
       : (same
         ? ('静止后三个容器液面总相平：底部压强都是 ρgh = ' + c.kPa + ' kPa')
         : '水还在流动，各容器液面尚未稳定')) + '</text>';
