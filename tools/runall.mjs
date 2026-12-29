@@ -48,6 +48,8 @@ const SUITE = [
   { key: 'probe614dist', title: '平板档 1280dp（dist）', cmd: 'tools/probe614.mjs', args: ['dist'], opt: 'dist', serial: true },
   { key: 'probe615dev', title: '顶栏实验名同步（dev）', cmd: 'tools/probe615.mjs', serial: true },
   { key: 'probe615dist', title: '顶栏实验名同步（dist）', cmd: 'tools/probe615.mjs', args: ['dist'], opt: 'dist', serial: true },
+  { key: 'probe616dev', title: '返回键层级退出 + 光热报告数据（dev）', cmd: 'tools/probe616.mjs', serial: true },
+  { key: 'probe616dist', title: '返回键层级退出 + 光热报告数据（dist）', cmd: 'tools/probe616.mjs', args: ['dist'], opt: 'dist', serial: true },
 ];
 
 const list = SUITE.filter(s => (!ONLY || s.key.includes(ONLY)) && !(flag('skip-dist') && s.opt === 'dist'));

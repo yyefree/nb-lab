@@ -78,6 +78,17 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+
+            /* v5.102 网页把浮层都关完之后，返回键的「退应用」由网页回调这里执行，
+               这样返回键的语义是：先关最上层浮层 → 再退应用，而不是一按全没了。 */
+            @JavascriptInterface
+            public void exit() {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        finish();
+                    }
+                });
+            }
         }, "NBAndroid");
 
         web.loadUrl("file:///android_asset/www/index.html");

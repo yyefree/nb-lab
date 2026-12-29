@@ -27,6 +27,7 @@ import { initDragSheet } from './ui/dragsheet.js';
 import { SU, suAt, suFrac, suSetTemp } from './domain/solub.js';
 import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './domain/massfrac.js';
 import { initHistory, redo, undo } from './app/history.js';
+import { initBackKey } from './app/backkey.js';
 import { weighClose, weighOpen } from './chem/weigh.js';
 import { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor } from './chem/kinetics.js';
 import { p3matProbe, p3labelProbe, p3shadeProbe, p3projProbe, p3groundProbe, p3poseProbe, p3endProbe, p3termProbe, p3newProbe, p3ptProbe, p3setOn, p3isOn, p3resetCam, p3orbit, p3zoom, p3play, p3handPose, p3handIdle, p3handState, p3camState, p3stats, p3setHook, P3 } from './phy3d/scene3d.js';
@@ -81,6 +82,19 @@ function escOverlay(e) {
   return false;
 }
 document.addEventListener('keydown', e => { if (escLab(e)) return; escOverlay(e); });
+
+/* ---------------- v5.102 返回键层级退出 ----------------
+   外壳里 BACK 只在 web.canGoBack() 时才 goBack()，网页原先不入 history，
+   结果浮层开着按返回键直接退应用。压哨兵 + 浮层开合同步 history 深度，见 app/backkey.js。*/
+initBackKey([
+  ['#bal-modal', () => balClose()],
+  ['#kb-modal', () => $('#kb-modal').classList.remove('on')],
+  ['#rp-mask', () => rpClose()],
+  ['#qz-mask', () => qzClose()],
+  ['#qs-mask', () => qsClose()],
+  ['#cf-mask', () => closeConsole()],
+  ['#drawer', () => closeDrawer()]
+]);
 
 /* ---------------- 抽屉与资料面板入口 ---------------- */
 $('#chem-exps').addEventListener('click', () => openDrawer('chem'));
@@ -241,7 +255,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261229-131554',
+  version: 'v20261229-140413',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

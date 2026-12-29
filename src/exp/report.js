@@ -92,7 +92,18 @@ export function rpData() {
     else if (r.model === 'mirror') { ps = '物到镜面 ' + r.d + ' m，物高 ' + r.h + ' m'; rs = '像到镜面 ' + r.dh + ' m，像高 ' + r.hh + ' m，正立等大虚像'; }
     else if (r.model === 'refract') { ps = 'i = ' + r.inc + '°，n = ' + r.n; rs = '折射角 r = ' + r.ref + '°（r < i）'; }
     else if (r.model === 'lens') { ps = 'u = ' + r.u + ' cm，f = ' + r.f + ' cm'; rs = 'v = ' + r.v + ' cm，' + r.kind; }
-    else { ps = 'H = ' + r.H + ' cm，u = ' + r.u + ' cm，v = ' + r.v + ' cm'; rs = '像高 h′ = ' + r.hi + ' cm（倒立实像）'; }
+    else if (r.model === 'pinhole') { ps = 'H = ' + r.H + ' cm，u = ' + r.u + ' cm，v = ' + r.v + ' cm'; rs = '像高 h′ = ' + r.hi + ' cm（倒立实像）'; }
+    /* v5.97 光：影子 / 色散 / 凹透镜 / 全反射 */
+    else if (r.model === 'shadow') { ps = '物高 H = ' + r.H + ' cm，光源距 u = ' + r.u + ' cm，屏距 v = ' + r.v + ' cm'; rs = '影长 L = ' + r.L + ' cm（L/H = ' + r.ratio + '）'; }
+    else if (r.model === 'disperse') { ps = '入射角 i = ' + r.inc + '°'; rs = '红光折射角 ' + r.rred + '°，紫光 ' + r.rviolet + '°，紫光多偏折 ' + r.spread + '°'; }
+    else if (r.model === 'concave') { ps = 'f = ' + r.f + ' cm，u = ' + r.u + ' cm'; rs = '虚像距 ' + r.v + ' cm，放大 ' + r.mag + ' 倍，' + r.kind; }
+    else if (r.model === 'totrefl') { ps = 'i = ' + r.inc + '°，n = ' + r.n; rs = '临界角 C = ' + r.crit + '°，' + (r.tot ? '发生全反射（无折射光）' : '仍有折射光，折射角 ' + r.refr + '°'); }
+    /* v5.97 热：温度计 / 熔化 / 沸腾 / 热平衡 */
+    else if (r.model === 'thermo') { ps = '温度计量程 -20 ~ 110 ℃'; rs = '平视读数 = ' + r.t + ' ℃'; }
+    else if (r.model === 'melt') { ps = '加热时间 t = ' + r.tt + ' min，熔点 48 ℃'; rs = '温度 ' + r.t + ' ℃，' + r.state; }
+    else if (r.model === 'boil') { ps = '加热时间 t = ' + r.tt + ' min，沸点 ' + r.bp + ' ℃'; rs = '温度 ' + r.t + ' ℃，' + r.state; }
+    else if (r.model === 'heatmix') { ps = '热水 m₁ = ' + r.m1 + ' g / ' + r.t1 + ' ℃，冷水 m₂ = ' + r.m2 + ' g / ' + r.t2 + ' ℃'; rs = '混合末温 ' + r.tmix + ' ℃，Q放 = ' + r.qout + ' kJ，Q吸 = ' + r.qin + ' kJ'; }
+    else { ps = '—'; rs = '—'; }
     return { i: i + 1, name: r.name, ps, rs };
   });
   const res = P.res || {};
