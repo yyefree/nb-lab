@@ -1607,7 +1607,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261229-140413</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261229-142657</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -19153,9 +19153,12 @@ function partSpec(p) {
 }
 
 /* 当前实验台的报告数据 */
-function rpData() {
-  const def = EXP.def || null;
-  const view = def ? EXP.view : RP.view;
+function rpData(viewArg) {
+  /* 报告要跟着「当前实验台」走：载入的教材实验只在它自己的台上生效，
+     换了台就当自由探究处理，不再把别台的步骤/记录套到这份报告上 */
+  const cur = viewArg || RP.view;
+  const def = (EXP.def && EXP.view === cur) ? EXP.def : null;
+  const view = def ? EXP.view : cur;
   const steps = def ? (def.steps || []) : [];
   const step = def ? (EXP.step || 0) : 0;
   const score = def ? Math.max(0, Math.min(100, Math.round((EXP.score || 0) - (EXP.pen || 0)))) : null;
@@ -19307,8 +19310,8 @@ function bodyHTML(d) {
   '</div>';
 }
 
-function rpRender() {
-  const d = rpData();
+function rpRender(view) {
+  const d = rpData(view);
   RP.html = bodyHTML(d);
   const body = $('#rp-body');
   if (body) body.innerHTML = RP.html;
@@ -19321,7 +19324,7 @@ function rpOpen(view) {
   const mask = $('#rp-mask');
   if (!mask) return;
   mask.classList.add('on');
-  rpRender();
+  rpRender(RP.view);
 }
 function rpClose() { const m = $('#rp-mask'); if (m) m.classList.remove('on'); }
 
@@ -21811,7 +21814,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261229-140413',
+  version: 'v20261229-142657',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,

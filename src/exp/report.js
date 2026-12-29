@@ -42,9 +42,12 @@ function partSpec(p) {
 }
 
 /* 当前实验台的报告数据 */
-export function rpData() {
-  const def = EXP.def || null;
-  const view = def ? EXP.view : RP.view;
+export function rpData(viewArg) {
+  /* 报告要跟着「当前实验台」走：载入的教材实验只在它自己的台上生效，
+     换了台就当自由探究处理，不再把别台的步骤/记录套到这份报告上 */
+  const cur = viewArg || RP.view;
+  const def = (EXP.def && EXP.view === cur) ? EXP.def : null;
+  const view = def ? EXP.view : cur;
   const steps = def ? (def.steps || []) : [];
   const step = def ? (EXP.step || 0) : 0;
   const score = def ? Math.max(0, Math.min(100, Math.round((EXP.score || 0) - (EXP.pen || 0)))) : null;
@@ -196,8 +199,8 @@ function bodyHTML(d) {
   '</div>';
 }
 
-export function rpRender() {
-  const d = rpData();
+export function rpRender(view) {
+  const d = rpData(view);
   RP.html = bodyHTML(d);
   const body = $('#rp-body');
   if (body) body.innerHTML = RP.html;
@@ -210,7 +213,7 @@ export function rpOpen(view) {
   const mask = $('#rp-mask');
   if (!mask) return;
   mask.classList.add('on');
-  rpRender();
+  rpRender(RP.view);
 }
 export function rpClose() { const m = $('#rp-mask'); if (m) m.classList.remove('on'); }
 

@@ -50,6 +50,8 @@ const SUITE = [
   { key: 'probe615dist', title: '顶栏实验名同步（dist）', cmd: 'tools/probe615.mjs', args: ['dist'], opt: 'dist', serial: true },
   { key: 'probe616dev', title: '返回键层级退出 + 光热报告数据（dev）', cmd: 'tools/probe616.mjs', serial: true },
   { key: 'probe616dist', title: '返回键层级退出 + 光热报告数据（dist）', cmd: 'tools/probe616.mjs', args: ['dist'], opt: 'dist', serial: true },
+  { key: 'probe617dev', title: '报告跨台锚定（dev）', cmd: 'tools/probe617.mjs', serial: true },
+  { key: 'probe617dist', title: '报告跨台锚定（dist）', cmd: 'tools/probe617.mjs', args: ['dist'], opt: 'dist', serial: true },
 ];
 
 const list = SUITE.filter(s => (!ONLY || s.key.includes(ONLY)) && !(flag('skip-dist') && s.opt === 'dist'));
