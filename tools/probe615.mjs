@@ -57,6 +57,19 @@ const auto = await p.ev(`(() => {
 })()`);
 check('清掉手动标记后切页签恢复自动同步', auto && /杠杆|平衡/.test(auto.t1) && /凸透镜/.test(auto.t2) && auto.manual === false, JSON.stringify(auto));
 
+/* ⑤ 化学 / 物理电学台：没有“实验模型名”，落到各自的台名，不带别的台的名字 */
+const seats = await p.ev(`(() => {
+  localStorage.removeItem('nbDocTitleManual.v1');
+  NB.api.optPick('disperse', {});
+  const tabs = document.querySelectorAll('.tab');
+  tabs[0].click();
+  const chem = (document.querySelector('#doc-title')||{}).textContent;
+  tabs[1].click();
+  const phy = (document.querySelector('#doc-title')||{}).textContent;
+  return { chem, phy };
+})()`);
+check('化学台 / 物理电学台顶栏落到各自台名', seats && seats.chem === '化学实验台' && seats.phy === '物理电学实验台', JSON.stringify(seats));
+
 const errs = await p.ev(NB_ERRORS);
 check('全程无运行时异常', Array.isArray(errs) && errs.length === 0, JSON.stringify((errs || []).slice(0, 2)));
 await p.close();

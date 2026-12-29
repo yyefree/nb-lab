@@ -120,9 +120,9 @@ function autoConclusion(d) {
     if (d.optItems.length) out.push('实验装置：' + d.optItems.join('，') + '。');
     if (d.optRows.length) {
       const last = d.optRows[d.optRows.length - 1];
-      out.push('光学数据共记录 ' + d.optRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
-    } else out.push('还没有光学数据（点「记录」按钮）。');
-    out.push('光路读数也要看前提：反射角、入射角都量到法线；平面镜的像是虚像、不能用光屏承接；凸透镜成像要区分 u > f（实像）与 u < f（虚像）；小孔成像是倒立实像，与孔的形状无关。');
+      out.push('光与热数据共记录 ' + d.optRows.length + ' 组，末组（' + last.name + '）：' + last.rs + '。');
+    } else out.push('还没有光与热数据（点「记录」按钮）。');
+    out.push('光路读数也要看前提（做光路实验时）：反射角、入射角都量到法线；平面镜的像是虚像、不能用光屏承接；凸透镜成像要区分 u > f（实像）与 u < f（虚像）；小孔成像是倒立实像，与孔的形状无关。');
   } else if (d.view === 'phy') {
     if (d.rows.length) {
       const last = d.rows[d.rows.length - 1];
@@ -154,7 +154,7 @@ function bodyHTML(d) {
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>实验</th><th>参数</th><th>读数</th></tr></thead><tbody>' +
         d.optRows.map(r => '<tr><td>' + r.i + '</td><td>' + rpEsc(r.name) + '</td><td>' + rpEsc(r.ps) + '</td><td>' + rpEsc(r.rs) + '</td></tr>').join('') +
         '</tbody></table>'
-      : '<p class="rp-mute">还没有光学数据。</p>')
+      : '<p class="rp-mute">还没有光与热数据。</p>')
     : d.view === 'phy'
     ? (d.rows.length
       ? '<table class="rp-t"><thead><tr><th>序号</th><th>电压 U/V</th><th>电流 I/A</th><th>功率 P/W</th></tr></thead><tbody>' +
@@ -263,7 +263,7 @@ export function rpMarkdown() {
     if (d.optRows.length) {
       L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');
       d.optRows.forEach(r => L.push('| ' + r.i + ' | ' + r.name + ' | ' + r.ps + ' | ' + r.rs + ' |'));
-    } else L.push('（还没有光学数据）');
+    } else L.push('（还没有光与热数据）');
   } else if (d.view === 'mech') {
     if (d.mechRows.length) {
       L.push('| 序号 | 实验 | 参数 | 读数 |'); L.push('| --- | --- | --- | --- |');

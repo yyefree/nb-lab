@@ -37,10 +37,10 @@ $$('.tab').forEach(t => t.addEventListener('click', () => {
   const v = t.dataset.view;
   $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
   $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
-  if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
+  if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); docTitleAuto('物理电学实验台'); }
   else if (v === 'mech') { mechRender(); docTitleAuto(MECH[mechCurrent()] && MECH[mechCurrent()].name); }
   else if (v === 'opt') { optRender(); docTitleAuto(OPT[optCurrent()] && OPT[optCurrent()].name); }
-  else { renderChem(); renderInspector(); }
+  else { renderChem(); renderInspector(); docTitleAuto('化学实验台'); }
 }));
 
 /* ---------------- 实验名称就地编辑（改名结果记到本机，刷新不丢） ---------------- */
@@ -241,7 +241,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261229-122359',
+  version: 'v20261229-131554',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
