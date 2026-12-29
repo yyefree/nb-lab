@@ -1,5 +1,5 @@
 /* mech/ui.js — 力学实验台的界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
-import { $, toast } from '../core/util.js';
+import { $, docTitleAuto, toast } from '../core/util.js';
 import { renderParams, renderReads, renderTable } from '../ui/labkit.js';
 import { M, MECH, mechAct, mechCSV, mechCalc, mechClearRows, mechParam, mechReadout, mechSet, mechSVG, mechSetRenderer } from './core.js';
 
@@ -91,6 +91,7 @@ export function mechPick(model, patch) {
   if (!MECH[model]) return;
   CUR = model;
   mechSet(model, patch);
+  docTitleAuto(MECH[model].name);
   Array.prototype.forEach.call(document.querySelectorAll('#mech-cats .lib-cat'), b =>
     b.classList.toggle('on', b.dataset.mmodel === model));
   mechRender();

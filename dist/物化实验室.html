@@ -1607,7 +1607,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261228-021252</p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261229-122359</p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -2020,16 +2020,29 @@ function toast(t) {
 }
 /* 实验名：顶栏那只可双击改名，并持久化到本机（刷新后仍是你起的名字） */
 const DOC_TITLE_KEY = 'nbDocTitle.v1';
+const DOC_TITLE_MANUAL_KEY = 'nbDocTitleManual.v1';
 const DOC_TITLE_DEF = '未命名实验';
 function docTitleGet() {
   try { return localStorage.getItem(DOC_TITLE_KEY) || ''; } catch (e) { return ''; }
 }
-function docTitleSet(name) {
+/* manual=true 表示这个名字是用户双击亲手改的，之后就让位给自动同步 */
+function docTitleSet(name, manual) {
   const t = String(name == null ? '' : name).trim() || DOC_TITLE_DEF;
   const el = document.getElementById('doc-title');
   if (el) el.textContent = t;
   try { localStorage.setItem(DOC_TITLE_KEY, t); } catch (e) { }
+  if (manual === true) { try { localStorage.setItem(DOC_TITLE_MANUAL_KEY, '1'); } catch (e) { } }
   return t;
+}
+function docTitleIsManual() {
+  try { return localStorage.getItem(DOC_TITLE_MANUAL_KEY) === '1'; } catch (e) { return false; }
+}
+/* v5.100：顶栏实验名跟着当前实验走（原来只在跑引导实验时写过一次，
+   在力学 / 光热台里切模型后还挂着上一个实验的名字，像「弹簧测力计」台顶着「光的色散」）。
+   用户双击改过名就不再自动覆盖。 */
+function docTitleAuto(name) {
+  if (docTitleIsManual()) return docTitleGet();
+  return docTitleSet(name, false);
 }
 
 
@@ -16156,6 +16169,7 @@ function mechPick(model, patch) {
   if (!MECH[model]) return;
   CUR = model;
   mechSet(model, patch);
+  docTitleAuto(MECH[model].name);
   Array.prototype.forEach.call(document.querySelectorAll('#mech-cats .lib-cat'), b =>
     b.classList.toggle('on', b.dataset.mmodel === model));
   mechRender();
@@ -16576,6 +16590,7 @@ function optPick(model, patch) {
   if (!OPT[model]) return;
   OCUR = model;
   optSet(model, patch);
+  docTitleAuto(OPT[model].name);
   Array.prototype.forEach.call(document.querySelectorAll('#opt-cats .lib-cat'), b =>
     b.classList.toggle('on', b.dataset.omodel === model));
   optRender();
@@ -21511,8 +21526,8 @@ $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
   $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
   if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
-  else if (v === 'mech') { mechRender(); }
-  else if (v === 'opt') { optRender(); }
+  else if (v === 'mech') { mechRender(); docTitleAuto(MECH[mechCurrent()] && MECH[mechCurrent()].name); }
+  else if (v === 'opt') { optRender(); docTitleAuto(OPT[optCurrent()] && OPT[optCurrent()].name); }
   else { renderChem(); renderInspector(); }
 }));
 
@@ -21528,7 +21543,7 @@ docTitle.addEventListener('dblclick', () => {
 });
 docTitle.addEventListener('blur', () => {
   docTitle.contentEditable = 'false';
-  docTitleSet(docTitle.textContent);
+  docTitleSet(docTitle.textContent, true);
 });
 docTitle.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); docTitle.blur(); } });
 
@@ -21714,7 +21729,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261228-021252',
+  version: 'v20261229-122359',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
@@ -21735,7 +21750,7 @@ window.NB = {
   M, MECH, mechCalc, mechSet, mechParam, mechRecord, mechClearRows, mechCSV, mechReset, mechRender, mechPick, mechStatus, mechCurrent, mechAct, buildMechUI, EXPS, EXP, expTick,
   O, OPT, optCalc, optSet, optParam, optRecord, optClearRows, optCSV, optReset, optRender, optPick, optStatus, optCurrent, optAct, buildOptUI,
   RP, rpOpen, rpClose, rpRender, rpExport, rpCopy, rpMarkdown, rpData,
-  docTitleGet, docTitleSet,
+  docTitleGet, docTitleSet, docTitleAuto, docTitleIsManual,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,
     groupOf, groupParts, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale,
   groupRename, groupMerge, groupNest, groupUnnest, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupLevel, groupPath, groupFromParts, partsInBox, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireBranchAt, wireDrop, wireEndPos, isJKey, jMake, jParse, wireAB, key, wireCurrentOf, wireLenOf, wireAnchors, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopKey, wireHopSpotKey, wireHopOwner, wireHopToggle, wireHopPairs, wireCrossList, wireHopR, wireHopSide, wirePathRich, wirePathHops, wirePathMix, wireSameNet, wireSegX, selList, selBox, selRotate, selMirror, selDelete, duplicateGroup,

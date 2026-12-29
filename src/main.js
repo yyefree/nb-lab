@@ -1,5 +1,5 @@
 /* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
-import { $, $$, CLOCK, docTitleGet, docTitleSet, toast } from './core/util.js';
+import { $, $$, CLOCK, docTitleAuto, docTitleGet, docTitleIsManual, docTitleSet, toast } from './core/util.js';
 import { C, DROP_V, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, igniteAir, ionReport, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, platesOf, pourUpper, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './chem/engine.js';
 import { refreshPickUI, renderChemLib } from './chem/library.js';
 import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setStatus } from './chem/view.js';
@@ -38,8 +38,8 @@ $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.view').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + v));
   $$('.top-actions .grp').forEach(g => g.classList.toggle('on', g.dataset.grp === v));
   if (v === 'phy') { P.res = solveCircuit(); renderPhy(); renderPhyInspector(); }
-  else if (v === 'mech') { mechRender(); }
-  else if (v === 'opt') { optRender(); }
+  else if (v === 'mech') { mechRender(); docTitleAuto(MECH[mechCurrent()] && MECH[mechCurrent()].name); }
+  else if (v === 'opt') { optRender(); docTitleAuto(OPT[optCurrent()] && OPT[optCurrent()].name); }
   else { renderChem(); renderInspector(); }
 }));
 
@@ -55,7 +55,7 @@ docTitle.addEventListener('dblclick', () => {
 });
 docTitle.addEventListener('blur', () => {
   docTitle.contentEditable = 'false';
-  docTitleSet(docTitle.textContent);
+  docTitleSet(docTitle.textContent, true);
 });
 docTitle.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); docTitle.blur(); } });
 
@@ -241,7 +241,7 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261228-021252',
+  version: 'v20261229-122359',
   errors: NB_ERRORS,
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
@@ -262,7 +262,7 @@ window.NB = {
   M, MECH, mechCalc, mechSet, mechParam, mechRecord, mechClearRows, mechCSV, mechReset, mechRender, mechPick, mechStatus, mechCurrent, mechAct, buildMechUI, EXPS, EXP, expTick,
   O, OPT, optCalc, optSet, optParam, optRecord, optClearRows, optCSV, optReset, optRender, optPick, optStatus, optCurrent, optAct, buildOptUI,
   RP, rpOpen, rpClose, rpRender, rpExport, rpCopy, rpMarkdown, rpData,
-  docTitleGet, docTitleSet,
+  docTitleGet, docTitleSet, docTitleAuto, docTitleIsManual,
     MEAS, CLOCK, measSetMode, measPush, measSnap, measClear, measValue,
     groupOf, groupParts, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale,
   groupRename, groupMerge, groupNest, groupUnnest, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupLevel, groupPath, groupFromParts, partsInBox, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireBranchAt, wireDrop, wireEndPos, isJKey, jMake, jParse, wireAB, key, wireCurrentOf, wireLenOf, wireAnchors, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopKey, wireHopSpotKey, wireHopOwner, wireHopToggle, wireHopPairs, wireCrossList, wireHopR, wireHopSide, wirePathRich, wirePathHops, wirePathMix, wireSameNet, wireSegX, selList, selBox, selRotate, selMirror, selDelete, duplicateGroup,

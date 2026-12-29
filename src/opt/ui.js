@@ -1,5 +1,5 @@
 /* opt/ui.js — 光与热实验台界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
-import { $, toast } from '../core/util.js';
+import { $, docTitleAuto, toast } from '../core/util.js';
 import { renderParams, renderReads, renderTable } from '../ui/labkit.js';
 import { O, OPT, optAct, optCSV, optCalc, optClearRows, optParam, optReadout, optRowText, optSet, optSVG, optSetRenderer } from './core.js';
 
@@ -118,6 +118,7 @@ export function optPick(model, patch) {
   if (!OPT[model]) return;
   OCUR = model;
   optSet(model, patch);
+  docTitleAuto(OPT[model].name);
   Array.prototype.forEach.call(document.querySelectorAll('#opt-cats .lib-cat'), b =>
     b.classList.toggle('on', b.dataset.omodel === model));
   optRender();

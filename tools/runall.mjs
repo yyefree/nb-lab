@@ -46,6 +46,8 @@ const SUITE = [
   { key: 'probe613dist', title: '属性面板拖拽/诊断页（dist）', cmd: 'tools/probe613.mjs', args: [DIST_URL], opt: 'dist' },
   { key: 'probe614dev', title: '平板档 1280dp（顶栏不裁切/加热推进/调零）', cmd: 'tools/probe614.mjs', serial: true },
   { key: 'probe614dist', title: '平板档 1280dp（dist）', cmd: 'tools/probe614.mjs', args: ['dist'], opt: 'dist', serial: true },
+  { key: 'probe615dev', title: '顶栏实验名同步（dev）', cmd: 'tools/probe615.mjs', serial: true },
+  { key: 'probe615dist', title: '顶栏实验名同步（dist）', cmd: 'tools/probe615.mjs', args: ['dist'], opt: 'dist', serial: true },
 ];
 
 const list = SUITE.filter(s => (!ONLY || s.key.includes(ONLY)) && !(flag('skip-dist') && s.opt === 'dist'));
