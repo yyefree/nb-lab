@@ -1,8 +1,10 @@
 /* main.js — 应用入口：绑定视图切换/快捷键，装配两个实验室并启动加热节拍 */
 import { $, $$, CLOCK, docTitleAuto, docTitleGet, docTitleIsManual, docTitleSet, toast } from './core/util.js';
-import { C, DROP_V, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, electrodesOf, electrolyze, electrolyzeStop, flaskConc, flaskEye, flaskFill, flaskShake, galvanicEmf, galvanicSetup, galvanicStop, galvanize, igniteAir, ionReport, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, platesOf, pourUpper, settleLayers, shakeExtract, stir, suck, waterEly, waterElyStop, waterGasTest } from './chem/engine.js';
+import { C, DROP_V, addItem, addReagent, balanceReading, benchMass, buretteDrop, buretteFill, buretteRead, doFilter, drawLower, drip, dropAll, flaskConc, flaskEye, flaskFill, flaskShake, igniteAir, layerSummary, liquidStyle, omegaOf, satInfo, phOf, phPaper, pipDeliver, pipFill, pourUpper, settleLayers, shakeExtract, stir, suck } from './chem/engine.js';
 import { refreshPickUI, renderChemLib } from './chem/library.js';
 import { cylRead, lampPlace, logIt, renderChem, renderInspector, renderLog, setStatus } from './chem/view.js';
+/* 属性卡交互绑定：副作用注册，须在 view.js 之后加载 */
+import './chem/inspbind.js';
 import { bindChemStage, buildChemUI, pourInto } from './chem/interact.js';
 import { startHeatLoop } from './chem/heat.js';
 import { DT, P, TB, partSize, MEAS, key, wireAB, groupOf, groupParts, groupAllParts, groupChildren, groupParentOf, groupDesc, groupDepth, groupLevel, groupPath, groupNew, groupJoin, groupDisband, groupLeave, groupRotate, groupMirror, groupScale, groupRename, groupMerge, groupNest, groupUnnest, groupFromParts, partsInBox, wireInsertPoint, wireMovePoint, wireSnapPoint, wireDelPoint, wireClearPoints, wireAutoRoute, wireAutoRouteAll, wireBranchAt, wireDrop, wireEndPos, isJKey, jMake, jParse, wireCurrentOf, wireLenOf, wireAnchors, wireLock, wireCornerAt, wireSetCornerAt, wireHopList, wireHopKey, wireHopSpotKey, wireHopOwner, wireHopToggle, wireHopPairs, wireCrossList, wireHopR, wireHopSide, wirePathRich, wirePathHops, wirePathMix, wireSameNet, wireSegX, selList, selBox, selRotate, selMirror, selDelete, addTable, measClear, measPush, measSetMode, measSnap, measValue, ohmMeasure, renderPhy, setPhyView, setPhyZoom, solveCircuit, syncTbLayer } from './phy/core.js';
@@ -33,6 +35,8 @@ import { initBackKey } from './app/backkey.js';
 import { weighClose, weighOpen } from './chem/weigh.js';
 import { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor } from './chem/kinetics.js';
 import { p3matProbe, p3labelProbe, p3shadeProbe, p3projProbe, p3groundProbe, p3poseProbe, p3endProbe, p3termProbe, p3newProbe, p3ptProbe, p3setOn, p3isOn, p3resetCam, p3orbit, p3zoom, p3play, p3handPose, p3handIdle, p3handState, p3camState, p3stats, p3setHook, P3 } from './phy3d/scene3d.js';
+import { electrodesOf, electrolyze, electrolyzeStop, galvanicEmf, galvanicSetup, galvanicStop, galvanize, platesOf, waterEly, waterElyStop, waterGasTest } from './chem/electro.js';
+import { ionReport } from './chem/iontest.js';
 
 /* ---------------- 视图切换 ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => {
@@ -269,7 +273,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-213329',
+  version: 'v20261231-062148',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
@@ -301,4 +305,3 @@ window.NB = {
     phy3d: { on: p3setOn, isOn: p3isOn, mat: p3matProbe, label: p3labelProbe, shade: p3shadeProbe, proj: p3projProbe, ground: p3groundProbe, ppose: p3poseProbe, ends: p3endProbe, terms: p3termProbe, news: p3newProbe, pts: p3ptProbe, resetCam: p3resetCam, orbit: p3orbit, zoom: p3zoom, play: p3play, handIdle: p3handIdle, pose: p3handPose, handState: p3handState, cam: p3camState, stats: p3stats, demo: p3demoRun, P3 }
   }
 };
-

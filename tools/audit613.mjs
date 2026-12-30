@@ -31,6 +31,13 @@ const exportNames = new Map(); /* file -> [name] */
 for (const f of files) {
   const raw = stripComments(code.get(f));
   const deps = [];
+  /* 副作用 import（import './x.js';）同样构成依赖边 */
+  for (const m of raw.matchAll(/^import\s+'([^']+)';/gm)) {
+    const dep = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
+    deps.push(dep);
+    if (!imported.has(dep)) imported.set(dep, []);
+    imported.get(dep).push({ from: f, names: [] });
+  }
   for (const m of raw.matchAll(/^import\s+([\s\S]*?)\s+from\s+'([^']+)';/gm)) {
     const dep = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2]));
     deps.push(dep);

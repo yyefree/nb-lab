@@ -1,7 +1,8 @@
 /* opt/ui.js — 光与热实验台界面装配：模型切换、参数滑杆、操作按钮、读数卡、数据记录表 */
 import { $, docTitleAuto, toast } from '../core/util.js';
 import { renderParams, renderReads, renderTable } from '../ui/labkit.js';
-import { O, OPT, optAct, optCSV, optCalc, optClearRows, optParam, optReadout, optRowText, optSet, optSVG, optSetRenderer } from './core.js';
+import { O, OPT, optAct, optCSV, optCalc, optClearRows, optParam, optReadout, optRowText, optSet, optSetRenderer } from './core.js';
+import { optSVG } from './svg.js';
 
 let OCUR = 'reflect';
 
