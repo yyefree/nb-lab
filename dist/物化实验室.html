@@ -1768,6 +1768,20 @@ body.act-more-on .act-more{display:flex}
   .modal-head .x{width:44px;height:44px;flex:0 0 44px;font-size:17px}
 }
 
+/* 4.7 极窄手机（≤400px，375/390/360 档）：四个页签 + 图标按钮必须挤进第一行。
+   否则 #open-console 被挤到第二行，动作行被推到第三行（y≈90–133），
+   顶栏只有 96px 高 → 工具栏溢出到画布上，正好被 stage-tipbar（stage top:12px）压住。
+   页签改为可收缩 + 可横滑，保证顶栏严格两行。 */
+@media (max-width:400px){
+  /* flex-basis:0 才能「占剩余宽度 + 内部横滑」；用 auto 时天然宽度超过一行，
+     flex-wrap 会直接把图标挤到下一行（360/320 档就是这么坏掉的） */
+  .tabs{min-width:0;flex:1 1 0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:8px 5px}
+  /* margin-left:auto 会先吃掉剩余宽度，把 40px 图标挤出第一行 —— 极窄档改成固定间距 */
+  #open-console{margin-left:4px;flex:0 0 40px}
+}
+
 /* ================= ⑤ 浮层统一（v5.110 批 3，位置见下）=================
    `.float-log` 的结构归 chem.css，`.dtable-wrap` 的结构归 phy.css，
    这里只放「触摸端往哪挪、给多大」：同一组件在同一尺寸档只出现一次。
@@ -1832,7 +1846,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-111827 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-121200 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -22445,7 +22459,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-111827',
+  version: 'v20261230-121200',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
