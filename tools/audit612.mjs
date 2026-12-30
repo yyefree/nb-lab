@@ -79,7 +79,9 @@ function codeOnly(src) {
     /* 声明（含 let a = 1, b = 2 这种逗号连写） */
     for (const m of raw.matchAll(/\b(?:const|let|var)\s+([^;{}]+)/g)) {
       m[1].split(',').forEach((p) => {
-        const n = p.split('=')[0].trim().replace(/^[[{]/, '');
+        /* 解构声明 `let [A, B, C] = h` 拆开后首段带 "["、末段带 "]"（如 "H] = h"），
+           两头都要剥掉，否则末位变量会被误报成隐式全局（license.js 的 SHA-256 就踩过） */
+        const n = p.split('=')[0].trim().replace(/^[[{]/, '').replace(/[\]}]$/, '');
         if (/^[A-Za-z_$][\w$]*$/.test(n)) declared.add(n);
       });
     }

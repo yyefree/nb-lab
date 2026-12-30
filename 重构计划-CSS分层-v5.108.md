@@ -3,6 +3,19 @@
 > 目的：把「11 个互相重叠的媒体查询 + 3 个文件反复覆盖同一组件」收敛成一条能预测的层叠链。
 > 原则：**零视觉变化优先、每批可单独回滚、零依赖与单文件 dist 不动。**
 
+## 〇、执行状态：四批全部完成（2026-12-30）
+
+| 批 | 内容 | 版本 | 提交 | 验收 |
+| --- | --- | --- | --- | --- |
+| 1 | 抽 `styles/tokens.css`（纯搬移） | v5.108 / `v20261230-095008` | `690c2f6` | 六视口几何量不变、md5 6/6 一致 |
+| 2 | 断点 11 → 5，库位置改由方向判定 | v5.109 / `v20261230-105210` | `cb4d7f4` | 10 视口全 0、探针 52+29 全过 |
+| 3 | 浮层归位去重（`.float-log`/`.dtable-wrap`/`.modal`） | v5.110 / `v20261230-110534` | `526cb17` | 几何量与批 2 逐项相同 |
+| 4 | `probe109` 上锁 13 个 token + 临时块并入正式层级 | v5.111 / `v20261230-111827` | `ca3e20c` | probe109 34 项、107/108 复跑全过 |
+| 收尾 | 三套 UI 探针纳入 `tools/runall.mjs` 套件 | `ca3e20c` 后 | 见仓库 | `runall --only=probe10` 3 项 PASS |
+
+结果：断点 11 宽度档 + 2 高度档 → **5 宽度档（1660/1180/880/640/360）+ 2 高度档（520/480）**；尺寸唯一出口 `tokens.css`；浮层触摸端一处定义；自检 115 项 + 10 视口审计。
+
+
 ## 一、体检结果（v5.107 现状）
 
 样式共 11 个文件、1,578 行，`index.html` 的加载顺序即层叠顺序：
@@ -136,11 +149,12 @@ node tools/build.mjs
 node tools/audit602.mjs http://127.0.0.1:5199/index.html --shot shots/cssP<N>   # 目录须先建
 node tools/probe107-ui.mjs
 node tools/probe108-ui.mjs
-# 批 4 起加
-node tools/probe109-tokens.mjs
+node tools/probe109-tokens.mjs                 # 批 4 起
+node tools/runall.mjs --only=probe10            # 三套 UI 探针一次跑完（批 4 收尾接入）
+node tools/runall.mjs                           # 全套自检（含架构体检/静态卫生/全流程）
 ```
 
-硬指标（与本轮一致，不得回退）：六视口 `hScroll=0`、`over` 为空、`smallTotal=0`；`probe107` 52 项、`probe108` 29 项全过。
+硬指标（与本轮一致，不得回退）：10 视口 `hScroll=0`、`over` 为空、`smallTotal=0`；`probe107` 52 项、`probe108` 29 项、`probe109` 34 项全过。
 
 ## 六、明确不做
 
