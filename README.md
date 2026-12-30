@@ -11,6 +11,8 @@
 ## 更新 · v5.111（批 4）：库位置 token 上锁，触控细化并入正式层级
 
 > 收尾补记（同版本，未重出 dist/APK）：`tools/runall.mjs` 套件从 29 项扩到 **32 项**，把 `probe107`（52）/`probe108`（29）/`probe109`（34）三套 UI 探针按「视口敏感、独占跑」接入，一条 `node tools/runall.mjs` 覆盖架构体检、静态卫生、全流程与 CSS 收口；顺手修了 `audit612` 的隐式全局误报（解构声明 `let [A, B, …] = h` 末位变量没被认成声明，曾把 `license.js` 的 SHA-256 常量误判）。全套实跑 **32 项全 PASS**。
+>
+> **真机竖屏实测打通**：MuMu 的方向由它自己的虚拟显示分辨率决定（`MuMuManager setting -v 0 -k resolution_width.custom/resolution_height.custom` + `control -v 0 restart`），手机设置里的 `user_rotation` 对它无效 —— 之前「MuMu 只能测横屏」的结论由此翻案，APP 本身一直是 `screenOrientation="unspecified"` 跟随设备。封装成 `pwsh -File tools/mumu-portrait.ps1`（`-Landscape` 切回横屏、`-NoInstall` 跳过装包），跑完自动截图到 `shots/mumu-<portrait|landscape>.png`。竖屏 1000×1600 @200dpi = **800dp 宽**，正好覆盖「平板竖屏 800×1280」这一档：实测顶栏两行、器材库在底三列、收起后底部窄轨居中、实验记录浮层不压芯片行，与桌面 CDP 同档位一致。
 
 - **新增自检 `tools/probe109-tokens.mjs`**：在 6 个视口下直接读 `:root` 的 computed 自定义属性，逐项断言 13 个库位置 token 的取值（`--lib-cols / --lib-rows / --lib-rail-cols / --lib-rail-rows / --lib-border-left / --lib-border-top / --lib-top-dir / --lib-top-jc / --lib-top-pad / --lib-rail-wm / --lib-rail-ls / --lib-rail-fs / --lib-rail-toggle`），再顺手验证「库变量说在侧、盒模型真的在右」「说在底、真的在画布下方」。现行脚本 **34 项全过**。
 - **`touch.css` 结构收口**：v5.107 那批「临时补丁」不再是游离段落 —— 按压反馈提到无断点区（③），其余按 `4.1 滚动条 / 4.2 窄轨 / 4.3 画布铺满 / 4.4 折叠胶囊 / 4.5 矮屏触控 / 4.6 竖屏顶栏` 六小节编号归位，和 `⑤ 浮层统一` 一起构成文件末尾的正式层级。
