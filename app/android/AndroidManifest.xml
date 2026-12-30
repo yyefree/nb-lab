@@ -15,6 +15,7 @@
         android:usesCleartextTraffic="true"
         android:allowBackup="true"
         android:supportsRtl="false"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
 
         <activity

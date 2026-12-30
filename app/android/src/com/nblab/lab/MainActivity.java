@@ -12,6 +12,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 /**
  * 物化实验室 —— 单 Activity + WebView 外壳。
@@ -23,6 +24,13 @@ public class MainActivity extends Activity {
     private WebView web;
     private long lastCheck = 0L;
     private static final long CHECK_GAP_MS = 30L * 60 * 1000;   // 半小时内不重复检查
+
+    /* 返回键 / 侧滑「常规退出」节奏：第一次只提示，2 秒内再按一次才退出。
+       v5.119 之前是「一按就 finish()」，手势侧滑时手指一划应用就没了，学生以为崩溃。 */
+    private long lastExitAt = 0L;
+    private static final long EXIT_GAP_MS = 2000L;
+    private Toast exitToast;
+    private Object backCallback;   // android.window.OnBackInvokedCallback（API 33+，反射持有避免低版本类加载）
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -85,7 +93,7 @@ public class MainActivity extends Activity {
             public void exit() {
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        finish();
+                        askExit();
                     }
                 });
             }
@@ -129,6 +137,61 @@ public class MainActivity extends Activity {
         hideSystemBars();
         web.setFocusable(true);
         web.requestFocus();
+        registerBackCallback();
+    }
+
+    /* Android 13+（targetSdk 33 以上）手势返回 / 侧滑走 OnBackInvokedCallback，
+       根本不会经过 onKeyDown / onBackPressed；不注册就等于「一划就 finish()」。
+       这里把它接进同一套 handleBack 逻辑。 */
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        try {
+            android.window.OnBackInvokedCallback cb = new android.window.OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    handleBack();
+                }
+            };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            backCallback = cb;
+        } catch (Throwable t) {
+            backCallback = null;
+        }
+    }
+
+    private void unregisterBackCallback() {
+        if (Build.VERSION.SDK_INT < 33 || backCallback == null) return;
+        try {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                    (android.window.OnBackInvokedCallback) backCallback);
+        } catch (Throwable ignored) { }
+        backCallback = null;
+    }
+
+    /* 统一的返回语义：网页还有可退的层级（浮层历史）就先关浮层；
+       退干净了才进入「再按一次退出」。 */
+    private void handleBack() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+            return;
+        }
+        askExit();
+    }
+
+    /* 网页侧 popstate 层全部关完后通过 NBAndroid.exit() 调到这里，和「退无可退」共用同一套节奏 */
+    private void askExit() {
+        long now = System.currentTimeMillis();
+        if (now - lastExitAt <= EXIT_GAP_MS) {
+            lastExitAt = 0L;
+            if (exitToast != null) { exitToast.cancel(); exitToast = null; }
+            finish();
+            return;
+        }
+        lastExitAt = now;
+        if (exitToast != null) exitToast.cancel();
+        exitToast = Toast.makeText(this, "再按一次返回退出物化实验室", Toast.LENGTH_SHORT);
+        exitToast.show();
     }
 
     private void hideSystemBars() {
@@ -161,15 +224,24 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int code, KeyEvent e) {
-        if (code == KeyEvent.KEYCODE_BACK && web != null && web.canGoBack()) {
-            web.goBack();
+        if (code == KeyEvent.KEYCODE_BACK) {
+            handleBack();
             return true;
         }
         return super.onKeyDown(code, e);
     }
 
+    /* API 32 及以下（含三键导航、老设备的物理返回键）走这里 */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        handleBack();
+    }
+
     @Override
     protected void onDestroy() {
+        unregisterBackCallback();
+        if (exitToast != null) { exitToast.cancel(); exitToast = null; }
         if (web != null) {
             web.loadUrl("about:blank");
             web.destroy();

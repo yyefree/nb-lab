@@ -1,11 +1,11 @@
 {
-  "versionCode": 2026123019,
-  "versionName": "4.40",
+  "versionCode": 2026123020,
+  "versionName": "4.41",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
-  "size": 669664,
-  "sha256": "42870784ce05609af6659e70a2993d80799a485f37b19d97bf438e57433ff713",
-  "note": "v5.118 结构重构：物理电学台 phy/core.js 2248 行拆为 state/model/draw/wire/core 五层，对外 API 不变；修打包器不剥 export-from 导致 dist 残留 export 的缺陷；audit613 问题 0、runall 36 项全 PASS",
+  "size": 673760,
+  "sha256": "8724163d651d51f75830e32d8031c7587c6edae8ff29c5df58de04044c511b8f",
+  "note": "APK 4.41：返回键/手势侧滑按常规 APP 退出（先关浮层，退到底后第一次提示、2 秒内再按才退出）；注册 OnBackInvokedCallback 覆盖 Android 13+ 手势返回",
   "channel": "atomgit",
-  "published": "2026-12-30 16:55"
+  "published": "2026-12-30 21:31"
 }

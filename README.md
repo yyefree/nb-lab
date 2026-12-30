@@ -8,6 +8,13 @@
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
 - 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
 
+## 更新 · APK 4.41（vc 2026123020）：返回键 / 手势侧滑按常规 APP 退出
+
+- **问题**：targetSdk 35 + 手势导航时，侧滑返回走 Android 13 的 `OnBackInvokedCallback` 通道，根本不经过 `onKeyDown`；外壳没注册回调，系统就按默认 `finish()` 处理 —— 手指一划，应用直接退到后台。三键导航下则因为首屏哨兵记录让 `canGoBack()` 恒为真，`goBack() → popstate → NBAndroid.exit() → finish()`，同样是一按就没。
+- **改法**：外壳统一一个 `handleBack()`：能退网页层级就先 `web.goBack()`（关浮层）；退到底后进 `askExit()` —— 第一次只弹「再按一次返回退出物化实验室」，2 秒内再按才 `finish()`。网页侧 `NBAndroid.exit()` 桥改为调 `askExit()`，所以按键、手势、网页回调三条路共用同一套节奏。
+- **接线**：`MainActivity` 在 API 33+ 用 `getOnBackInvokedDispatcher().registerOnBackInvokedCallback()` 注册，`onDestroy` 注销；API 32 及以下仍走 `onBackPressed()` / `onKeyDown(KEYCODE_BACK)`；manifest 显式声明 `android:enableOnBackInvokedCallback="true"`。
+- **实测（MuMu Android 12 / API 32，480×1000）**：① 首屏按一次返回 → 停在应用内并弹提示（`topResumedActivity` 仍是 `com.nblab.lab/.MainActivity`）；② 0.8 秒内再按 → 退到后台（top 变成上一个任务）；③ 打开「资料」浮层后按一次返回 → 浮层关闭、应用不退出。
+- **说明**：网页代码未改，dist 与网页版本号 `v20261230-165459` 保持不变；本批只出 Android 包。
 ## 更新 · v5.118：物理电学台拆成四层（2248 行 → 5 个模块，零行为变化）
 
 - **拆法**：`src/phy/core.js` 原来 2248 行，既是状态容器、又是求解器、又是绘制、又是导线几何、又是分组与测量。按职责拆成五层，依赖只允许向下：
