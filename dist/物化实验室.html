@@ -1538,13 +1538,8 @@ body.act-more-on .act-more{display:flex}
   .lib-body{padding:0 10px 14px}
   .tool-grid{grid-template-columns:repeat(3,1fr);gap:7px}
 
-  /* 浮动面板：手机上画布只有 ~320px 高，浮层一律「贴底 + 可长高 + 内部滚动」，
-     折叠时只留一条 46px 的标题条；展开后才允许铺满画布宽度，避免卡片被裁掉半截 */
-  .float-log{left:auto;right:6px;width:min(300px,calc(100vw - 16px));
-    bottom:52px;max-height:52px}
-  .float-log:not(.collapsed){left:6px;right:6px;width:auto;max-height:calc(100% - 58px)}
-  .float-log.collapsed{max-height:46px}
-  .float-log-body{padding:8px 10px;font-size:11.5px}
+  /* 浮动面板（浮层）：手机上画布只有 ~320px 高，浮层一律「贴底 + 可长高 + 内部滚动」，
+     具体数值统一放在文件末尾「v5.110 浮层统一」一节，这里不再重复写 */
   .readout{gap:6px;margin-bottom:6px}
   .meter{padding:6px 8px}
   .meter .lb{font-size:9.5px}
@@ -1560,8 +1555,6 @@ body.act-more-on .act-more{display:flex}
     width:46px;height:5px;border-radius:3px;background:rgba(150,175,205,.5)}
   .float-card> .ins-grip:active::after{background:rgba(120,180,255,.95);width:60px}
   .float-card{transition:height .18s ease,max-height .18s ease}
-  /* 数据记录浮层同样贴底，高度上限留给标题条与缩放芯片 */
-  .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
   .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
   /* 底部芯片行独占一行，不再和右下角浮层抢宽度 */
   .stage-status{max-width:calc(100% - 16px);overflow:hidden;flex-wrap:nowrap;bottom:6px;left:8px;gap:6px}
@@ -1623,11 +1616,8 @@ body.act-more-on .act-more{display:flex}
   .p3-btn{flex:0 0 auto;white-space:nowrap}
   .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
   #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
-  /* 平板竖屏：浮层高度按「画布高 - 标题条与芯片」给足，表格 / 电表卡片不再被裁成半截 */
-  .float-log{width:min(260px,44vw);max-height:calc(100% - 96px)}
-  .float-log.collapsed{max-height:46px}
+  /* 浮层尺寸见文件末尾「v5.110 浮层统一」一节 */
   .float-card{max-height:calc(100% - 96px)}
-  .dtable-wrap{max-height:calc(100% - 96px)}
 }
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
@@ -1658,8 +1648,6 @@ body.act-more-on .act-more{display:flex}
   .stage-tipbar{font-size:10.5px;padding:4px 9px}
   .steps{top:6px;width:calc(100% - 16px)}
   .float-card{top:8px;max-height:calc(100% - 60px)}
-  .float-log{left:auto;right:8px;bottom:46px;width:min(260px,46vw);max-height:calc(100% - 88px)}
-  .dtable-wrap{bottom:46px;max-height:calc(100% - 88px)}
   .modal{padding:6px}
   .modal-box{height:100%;max-height:100%}
   .toast{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
@@ -1770,6 +1758,36 @@ body.act-more-on .act-more{display:flex}
   .tab{font-size:12px;padding:8px 8px}
   .tbtn{min-height:42px;padding:7px 11px}
   .lib-toggle{width:42px;height:42px;flex:0 0 42px}
+  /* 手机弹窗铺满时，关闭键给足 44px（原来只有 40px，贴在右上角不好点） */
+  .modal-head .x{width:44px;height:44px;flex:0 0 44px;font-size:17px}
+}
+
+/* ================= v5.110（批 3）：浮层统一 =================
+   `.float-log` 的结构归 chem.css，`.dtable-wrap` 的结构归 phy.css，
+   这里只放「触摸端往哪挪、给多大」：同一组件在同一尺寸档只出现一次。
+   档位与批 2 的断点一致：≤880（平板/手机）→ ≤640（手机竖屏）→ 高 ≤480（手机横屏）。 */
+/* 全尺寸：让开底部 40px 芯片行，别压住 100% / 25℃ */
+.float-log,.dtable-wrap{bottom:56px}
+
+@media (max-width:880px){
+  /* 平板/手机：高度按「画布高 - 标题条与芯片」给足，表格 / 电表卡片不再被裁成半截 */
+  .float-log{width:min(260px,44vw);max-height:calc(100% - 96px)}
+  .dtable-wrap{max-height:calc(100% - 96px)}
+  .float-log:not(.collapsed){bottom:52px}         /* 展开时仍贴底，但让开芯片行 */
+}
+
+@media (max-width:640px){
+  /* 手机竖屏：贴底、可长高、内部滚动；展开后才允许铺满宽度 */
+  .float-log{left:auto;right:6px;bottom:52px;width:min(300px,calc(100vw - 16px));max-height:52px}
+  .float-log:not(.collapsed){left:6px;right:6px;width:auto;max-height:calc(100% - 58px)}
+  .float-log-body{padding:8px 10px;font-size:11.5px}
+  .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
+}
+
+@media (max-height:480px){
+  /* 手机横屏：最缺高度，浮层压到芯片行上方 */
+  .float-log{left:auto;right:8px;bottom:46px;width:min(260px,46vw);max-height:calc(100% - 88px)}
+  .dtable-wrap{bottom:46px;max-height:calc(100% - 88px)}
 }
 
 /* styles/license.css */
@@ -1808,7 +1826,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-105210 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-110534 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -22421,7 +22439,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-105210',
+  version: 'v20261230-110534',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

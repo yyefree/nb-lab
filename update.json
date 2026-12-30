@@ -1,10 +1,10 @@
 {
-  "versionCode": 2026123010,
-  "versionName": "4.31",
+  "versionCode": 2026123011,
+  "versionName": "4.32",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 665568,
-  "note": "v5.109 批2：断点 11→5，器材库位置改由方向判定（竖屏≤880 底部，其余侧栏），删除 820/880 打架补丁；六视口几何量不变，10 视口审计 0 出界",
+  "note": "v5.110（CSS 收口批 3）：把散落在各断点的实验记录/数据表/弹窗浮层规则收进 touch.css 末尾统一段，同档位只出现一次；手机弹窗关闭键补到 44px。外观与 v5.109 一致（10 视口几何量逐项相同、探测 52+29 全过）。",
   "channel": "atomgit",
-  "published": "2026-12-30 10:48"
+  "published": "2026-12-30 11:05"
 }
