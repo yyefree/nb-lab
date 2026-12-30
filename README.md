@@ -8,6 +8,16 @@
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
 - 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
 
+## 更新 · v5.104：APK 应用图标换成「锥形烧瓶 + 青绿液体 + 星芒」（网页无改动）
+
+- **旧图标**：蓝底圆角方块 + 白色像素字母 NB（5 个密度 606~1706 B 的 `ic_launcher.png`），只有 `<icon>` 一个，没有圆形图标、没有自适应图标
+- **新图标主图**：深蓝→亮蓝对角渐变底 + 白色线条锥形烧瓶 + 瓶内青绿液体与气泡 + 瓶口右上四角星芒，源图 2048×2048 存 `app/android/icon/ic_launcher_source.png`（随仓库入库，脚本直接读它）
+- **抠底**：`tools/make-icons.ps1`（pwsh 运行，C# 内联 + LockBits 像素级）用两条判据把渐变底变透明——`b − max(r,g) > 12`（蓝压过红绿）或 `b < 90 && r < 60`（暗部蓝调）；白线与青绿液体都过不了这两条，因此保留。只用 `b − max(r,g)` 一条时左上角渐变暗部会残留一块暗斑，加上暗部判据才干净
+- **产出**：5 密度 `ic_launcher.png`（48/72/96/144/192，圆角比 0.22，先 4× 再切角再缩回目标尺寸）、`ic_launcher_round.png`（圆形裁剪）、`ic_launcher_foreground.png`（108/162/216/324/432，内容按 0.62 居中留安全区）
+- **自适应图标**：新增 `res/drawable/ic_launcher_bg.xml`（linear gradient 315°，`#0B1A2B`→`#1E63E8`）+ `res/mipmap-anydpi-v26/{ic_launcher,ic_launcher_round}.xml`；Manifest 补 `android:roundIcon="@mipmap/ic_launcher_round"`
+- **实机验证（MuMu，Android 12，1600×1000 平板档）**：装 4.24 后桌面「物化实验室」显示渐变蓝底烧瓶图标、无白底方框（自适应生效，圆角由桌面形状裁）；启动进化学台正常
+- 版本：APK **4.24 / vc2026123002**（0.62 MB；比上版 0.4 MB 大是因为多了 15 张图标 PNG 与自适应资源）；网页 dist 仍为 `v20261229-142657`，本轮未改
+
 ## 更新 · v5.97：物理补「光与热」——光学 5 → 9 个模型、热学 0 → 4 个模型、实验 8 → 17 条
 
 - **光学 9 个模型**：原有反射 / 平面镜 / 折射 / 凸透镜 / 小孔成像，新增 `shadow` 光的直线传播与影子（L = H(u+v)/u）、`disperse` 光的色散（红 1.51 / 紫 1.53，r = arcsin(sin i / n)）、`concave` 凹透镜成像（虚像距 fu/(u+f)，永远正立缩小）、`totrefl` 全反射与临界角（C = arcsin(1/n)，n=1.5 → 41.81°）
