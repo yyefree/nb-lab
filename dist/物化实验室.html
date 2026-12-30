@@ -1431,8 +1431,7 @@ button,.tab,.tbtn,.btn,.chip,.tool,.reagent,.lib-cat,.lib-toggle,.exp-item,
 .zoom-btn{min-height:40px;min-width:58px;font-size:13px}
 .zoom-menu button{min-height:44px;font-size:12.5px}
 .float-log-head{min-height:40px;padding:8px 10px;font-size:12px}
-.float-log{bottom:56px}          /* 别压住左下角 100% / 25℃ 芯片 */
-.dtable-wrap{bottom:56px}
+/* 浮层让位芯片行的 bottom 已收进文件末尾「浮层统一」一节（v5.110 批 3），此处不再重复声明 */
 .insp-title .x,.dtable-head .x,.drawer-head .x,.modal-head .x{
   min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
 .seg button{min-height:36px;padding:7px 10px;font-size:12px}
@@ -1689,11 +1688,23 @@ body.act-more-on .act-more{display:flex}
   #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 98px)}
 }
 
-/* ================= v5.107：手机 / 平板 UI 细化 =================
-   四件事：① 触摸端不露粗滚动条 ② 器材库收成窄轨（可点回来）③ 实验记录折叠条贴角
-   ④ 顶栏与卡片加按压反馈、竖屏顶栏再压 12px */
+/* ③ 通用按压反馈（无断点，全尺寸生效）
+   手指点下去要有形变，才知道点到了；桌面鼠标点也一样，不额外区分 */
+.tbtn:active,.tab:active,.lib-cat:active,.tool:active,.exp-item:active,
+.zoom-btn:active,.btn:active,.qz-chip:active,.p3-btn:active,.reagent:active{
+  transform:scale(.965);transition:transform .07s ease}
+.tbtn,.tab,.lib-cat,.exp-item,.zoom-btn,.btn,.reagent{transition:transform .12s ease,background .12s ease,border-color .12s ease}
 
-/* ① 触摸端/窄屏隐藏滚动条（内容照常可滚，只是不画那条灰杠） */
+/* ================= ④ 触控与视觉细化（v5.107 起，v5.111 并入正式层级）=================
+   4.1 触摸端隐藏粗滚动条（≤1180）
+   4.2 器材库收成窄轨、可点回来（跨断点，token 驱动）
+   4.3 收起后画布铺满（仅手机竖屏）
+   4.4 实验记录折叠成右下角胶囊（≤880）
+   4.5 矮屏触控尺寸抬到 40px（高 ≤480）
+   4.6 竖屏顶栏压到 96px（≤640）
+   顺序即优先级：同档位有冲突时，后面的块压前面的块。 */
+
+/* 4.1 触摸端/窄屏隐藏滚动条（内容照常可滚，只是不画那条灰杠） */
 @media (max-width:1180px){
   .lib-body,.lib-cats,.cf-body,.cf-tabs,.act-pop,.modal-body,.drawer-body,
   .dtable-wrap,.dtable-body,.top-actions,.tabs,.qz-body,.cf-grid{scrollbar-width:none}
@@ -1704,12 +1715,8 @@ body.act-more-on .act-more{display:flex}
   .cf-grid::-webkit-scrollbar{width:0;height:0;display:none}
 }
 
-/* ② 器材库收成窄轨：只留标题行 + 开关按钮，画布立刻变宽/变高；
+/* 4.2 器材库收成窄轨：只留标题行 + 开关按钮，画布立刻变宽/变高；
       按钮跟着库一起留着，所以随时点得回来（旧版 display:none 是死路） */
-/* 收起后的记录条不管什么屏幕都只占自己那么宽，别再拉一条 296px 的空长条 */
-.float-log.collapsed .float-log-body,
-.float-log.collapsed .chem-chart{display:none}
-.float-log.collapsed{width:auto;max-width:min(320px,60vw)}
 /* 收起态：轨道、边框、标题排法全部来自 tokens.css 的 --lib-rail-* / --lib-top-*（批 2 起唯一出口） */
 .view.lib-collapsed{grid-template-columns:var(--lib-rail-cols);grid-template-rows:var(--lib-rail-rows)}
 .view.lib-collapsed .library{border-left:var(--lib-border-left);border-top:var(--lib-border-top)}
@@ -1723,12 +1730,16 @@ body.act-more-on .act-more{display:flex}
 .view.lib-collapsed .lib-toggle{width:var(--lib-rail-toggle);height:var(--lib-rail-toggle);
   flex:0 0 var(--lib-rail-toggle);font-size:15px}
 @media (max-width:640px){
-  /* 手机竖屏画布原来是 82vw 定高，收起库后让画布按剩余高度铺满 */
+  /* 4.3 手机竖屏画布原来是 82vw 定高，收起库后让画布按剩余高度铺满 */
   .view.lib-collapsed .canvas-wrap{height:auto;min-height:0;max-height:none}
 }
 
-/* ③ 实验记录折叠条：手机/平板收成右下角一枚小胶囊，跟底部芯片行同排但不打架
+/* 4.4 实验记录折叠条：手机/平板收成右下角一枚小胶囊，跟底部芯片行同排但不打架
       （原来它贴底居中压住实验台，收紧成小胶囊后只占角落） */
+/* 收起后的记录条不管什么屏幕都只占自己那么宽，别再拉一条 296px 的空长条 */
+.float-log.collapsed .float-log-body,
+.float-log.collapsed .chem-chart{display:none}
+.float-log.collapsed{width:auto;max-width:min(320px,60vw)}
 @media (max-width:880px){
   .float-log.collapsed{left:auto;right:8px;bottom:8px;width:auto;
     max-width:min(142px,42vw);max-height:40px;border-radius:10px}
@@ -1739,19 +1750,14 @@ body.act-more-on .act-more{display:flex}
   .float-log:not(.collapsed){bottom:52px}
 }
 
-/* ④ 按压反馈：手机上给所有可点元素一点「按下去」的形变，手指才知道点到了 */
-.tbtn:active,.tab:active,.lib-cat:active,.tool:active,.exp-item:active,
-.zoom-btn:active,.btn:active,.qz-chip:active,.p3-btn:active,.reagent:active{
-  transform:scale(.965);transition:transform .07s ease}
-.tbtn,.tab,.lib-cat,.exp-item,.zoom-btn,.btn,.reagent{transition:transform .12s ease,background .12s ease,border-color .12s ease}
-/* 手机横屏（矮屏）顶栏按钮原来只有 36px 高，抬到 40px 保证手指点得准 */
+/* 4.5 矮屏触控尺寸：手机横屏顶栏按钮原来只有 36px 高，抬到 40px 保证手指点得准 */
 @media (max-height:480px){
   .tab,.tbtn{min-height:40px;padding-top:7px;padding-bottom:7px}
   .lib-cat{min-height:40px;display:inline-flex;align-items:center}
   .view .lib-toggle{min-width:40px;min-height:40px}
 }
 
-/* ⑤ 竖屏顶栏再压 12px：108 → 96，两行各 44px，正好卡住 44pt 触控下限 */
+/* 4.6 竖屏顶栏再压 12px：108 → 96，两行各 44px，正好卡住 44pt 触控下限 */
 @media (max-width:640px){
   :root{--tb-h:var(--tb-h-phone)}
   .topbar{padding-top:2px;padding-bottom:2px;gap:2px 6px}
@@ -1762,7 +1768,7 @@ body.act-more-on .act-more{display:flex}
   .modal-head .x{width:44px;height:44px;flex:0 0 44px;font-size:17px}
 }
 
-/* ================= v5.110（批 3）：浮层统一 =================
+/* ================= ⑤ 浮层统一（v5.110 批 3，位置见下）=================
    `.float-log` 的结构归 chem.css，`.dtable-wrap` 的结构归 phy.css，
    这里只放「触摸端往哪挪、给多大」：同一组件在同一尺寸档只出现一次。
    档位与批 2 的断点一致：≤880（平板/手机）→ ≤640（手机竖屏）→ 高 ≤480（手机横屏）。 */
@@ -1826,7 +1832,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-110534 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-111827 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -22439,7 +22445,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-110534',
+  version: 'v20261230-111827',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
