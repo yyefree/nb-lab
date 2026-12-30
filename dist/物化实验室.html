@@ -1600,6 +1600,89 @@ body.act-more-on .act-more{display:flex}
 @media (min-width:561px) and (max-width:1000px){
   #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 98px)}
 }
+
+/* ================= v5.107：手机 / 平板 UI 细化 =================
+   四件事：① 触摸端不露粗滚动条 ② 器材库收成窄轨（可点回来）③ 实验记录折叠条贴角
+   ④ 顶栏与卡片加按压反馈、竖屏顶栏再压 12px */
+
+/* ① 触摸端/窄屏隐藏滚动条（内容照常可滚，只是不画那条灰杠） */
+@media (max-width:1180px){
+  .lib-body,.lib-cats,.cf-body,.cf-tabs,.act-pop,.modal-body,.drawer-body,
+  .dtable-wrap,.dtable-body,.top-actions,.tabs,.qz-body,.cf-grid{scrollbar-width:none}
+  .lib-body::-webkit-scrollbar,.lib-cats::-webkit-scrollbar,.cf-body::-webkit-scrollbar,
+  .cf-tabs::-webkit-scrollbar,.act-pop::-webkit-scrollbar,.modal-body::-webkit-scrollbar,
+  .drawer-body::-webkit-scrollbar,.dtable-wrap::-webkit-scrollbar,.dtable-body::-webkit-scrollbar,
+  .top-actions::-webkit-scrollbar,.tabs::-webkit-scrollbar,.qz-body::-webkit-scrollbar,
+  .cf-grid::-webkit-scrollbar{width:0;height:0;display:none}
+}
+
+/* ② 器材库收成窄轨：只留标题行 + 开关按钮，画布立刻变宽/变高；
+      按钮跟着库一起留着，所以随时点得回来（旧版 display:none 是死路） */
+/* 收起后的记录条不管什么屏幕都只占自己那么宽，别再拉一条 296px 的空长条 */
+.float-log.collapsed .float-log-body,
+.float-log.collapsed .chem-chart{display:none}
+.float-log.collapsed{width:auto;max-width:min(320px,60vw)}
+.view.lib-collapsed{grid-template-columns:minmax(0,1fr) 54px}
+.view.lib-collapsed .library{border-left:1px solid #313841}
+.view.lib-collapsed .lib-search,
+.view.lib-collapsed .lib-cats,
+.view.lib-collapsed .lib-body{display:none}
+.view.lib-collapsed .lib-top{flex-direction:column;justify-content:flex-start;gap:10px;padding:10px 7px}
+.view.lib-collapsed .lib-top::before{content:"器材库";writing-mode:vertical-rl;letter-spacing:3px;
+  font-size:11px;color:#8d99a7;line-height:1}
+.view.lib-collapsed .lib-toggle{width:40px;height:40px;flex:0 0 40px;font-size:15px}
+/* 竖屏（手机 ≤560px + 平板竖屏 ≤880px，库都在下方）→ 收成一条 52px 的底栏
+   （矮屏/手机横屏 min-height ≤480 时不走这条，库在右侧、按下面第 ③ 条收成窄条） */
+@media (max-width:880px) and (min-height:481px){
+  .view.active.lib-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 52px}
+  .view.lib-collapsed .library{border-left:0;border-top:1px solid #313841}
+  .view.lib-collapsed .lib-top{flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:6px 10px}
+  .view.lib-collapsed .lib-top::before{writing-mode:horizontal-tb;letter-spacing:1px;font-size:12.5px}
+  .view.lib-collapsed .lib-toggle{width:44px;height:44px;flex:0 0 44px}
+}
+@media (max-width:560px){
+  /* 手机竖屏画布原来是 82vw 定高，收起库后让画布按剩余高度铺满 */
+  .view.lib-collapsed .canvas-wrap{height:auto;min-height:0;max-height:none}
+}
+/* 手机横屏（矮屏）：库在右侧 → 收成右侧窄条 */
+@media (max-height:480px){
+  .view.active.lib-collapsed{grid-template-columns:minmax(0,1fr) 54px;grid-template-rows:none}
+  .view.lib-collapsed .library{border-left:1px solid #313841;border-top:0}
+}
+
+/* ③ 实验记录折叠条：手机/平板收成右下角一枚小胶囊，跟底部芯片行同排但不打架
+      （原来它贴底居中压住实验台，收紧成小胶囊后只占角落） */
+@media (max-width:900px){
+  .float-log.collapsed{left:auto;right:8px;bottom:8px;width:auto;
+    max-width:min(142px,42vw);max-height:40px;border-radius:10px}
+  .float-log.collapsed .float-log-head{min-height:38px;padding:8px 10px;font-size:11.5px;gap:5px}
+  .float-log.collapsed .float-log-head .dot{width:5px;height:5px}
+  .float-log.collapsed .float-log-head .arr{font-size:9px}
+  /* 展开时仍是贴底大面板，别盖住底部芯片行 */
+  .float-log:not(.collapsed){bottom:52px}
+}
+
+/* ④ 按压反馈：手机上给所有可点元素一点「按下去」的形变，手指才知道点到了 */
+.tbtn:active,.tab:active,.lib-cat:active,.tool:active,.exp-item:active,
+.zoom-btn:active,.btn:active,.qz-chip:active,.p3-btn:active,.reagent:active{
+  transform:scale(.965);transition:transform .07s ease}
+.tbtn,.tab,.lib-cat,.exp-item,.zoom-btn,.btn,.reagent{transition:transform .12s ease,background .12s ease,border-color .12s ease}
+/* 手机横屏（矮屏）顶栏按钮原来只有 36px 高，抬到 40px 保证手指点得准 */
+@media (max-height:480px){
+  .tab,.tbtn{min-height:40px;padding-top:7px;padding-bottom:7px}
+  .lib-cat{min-height:40px;display:inline-flex;align-items:center}
+  .view .lib-toggle{min-width:40px;min-height:40px}
+}
+
+/* ⑤ 竖屏顶栏再压 12px：108 → 96，两行各 44px，正好卡住 44pt 触控下限 */
+@media (max-width:560px){
+  :root{--tb-h:96px}
+  .topbar{padding-top:2px;padding-bottom:2px;gap:2px 6px}
+  .tab{font-size:12px;padding:8px 8px}
+  .tbtn{min-height:42px;padding:7px 11px}
+  .lib-toggle{width:42px;height:42px;flex:0 0 42px}
+}
+
 /* styles/license.css */
 /* license.css — 授权面板与顶栏授权小标 */
 .lic-tag{display:inline-block;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.08);color:#8d99a7;font-size:10px;line-height:15px;vertical-align:1px}
@@ -1636,7 +1719,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-093318 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-100837 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -1849,6 +1932,7 @@ body.act-more-on .act-more{display:flex}
       <aside class="library" id="mech-lib">
         <div class="lib-top">
           <input class="lib-search" id="mech-search" placeholder="搜索力学实验">
+          <button class="lib-toggle" id="mech-libtoggle" title="收起/展开器材库">⟩</button>
         </div>
         <div class="lib-cats" id="mech-cats"></div>
         <div class="lib-body">
@@ -1886,6 +1970,7 @@ body.act-more-on .act-more{display:flex}
       <aside class="library" id="opt-lib">
         <div class="lib-top">
           <input class="lib-search" id="opt-search" placeholder="搜索光与热实验">
+          <button class="lib-toggle" id="opt-libtoggle" title="收起/展开器材库">⟩</button>
         </div>
         <div class="lib-cats" id="opt-cats"></div>
         <div class="lib-body">
@@ -6230,11 +6315,7 @@ function buildChemUI() {
   $('#chem-help').addEventListener('click', () => {
     toast('拖动器材摆到台面 · 选试剂后点容器 · 酒精灯拖到容器下方加热 · Esc 取消');
   });
-  $('#chem-libtoggle').addEventListener('click', () => {
-    const lib = $('#chem-lib');
-    const hid = lib.style.display === 'none';
-    lib.style.display = hid ? '' : 'none';
-  });
+  /* 器材库开关统一在 src/ui/libcollapse.js 里绑定（v5.107 起收成窄轨，不再 display:none） */
   $('#chem-zoom').addEventListener('click', () => $('#chem-zoom-menu').classList.toggle('on'));
   $('#chem-zoom-menu').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -11134,10 +11215,7 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
       t.style.display = (!q || PARTS[t.dataset.type].name.toLowerCase().includes(q)) ? '' : 'none';
     });
   });
-  $('#phy-libtoggle').addEventListener('click', () => {
-    const lib = $('#phy-tools').closest('.library');
-    lib.style.display = lib.style.display === 'none' ? '' : 'none';
-  });
+  /* 器材库开关统一在 src/ui/libcollapse.js 里绑定 */
   $('#phy-mhead').addEventListener('click', () => $('#phy-meterswrap').classList.toggle('collapsed'));
 }
 
@@ -19959,6 +20037,77 @@ function initActionMore() {
 
 
 
+/* ---- src/ui/libcollapse.js ---- */
+/* libcollapse.js — 器材库「收成窄轨」的收起/展开（v5.107）
+ *
+ * 旧实现的死路：直接把 .library 设成 display:none，而切换按钮就在这个库里，
+ * 一按下去整个库连同按钮一起消失，再也点不回来（手机端真机反馈）。
+ * 现在只给 .view 挂 .lib-collapsed，由 CSS 把库收成 52–54px 的窄轨，
+ * 按钮始终留在窄轨上，点一下原路展开。 */
+function viewOf(lib) { return lib ? lib.closest('.view') : null; }
+
+/* 库在下方还是右侧，不能只看屏宽：手机横屏/平板竖屏的断点不一样，
+   直接问 CSS 算出来的网格轨道最稳（库在下方时只有 1 列、至少 2 行）。 */
+function isBottomLayout(view) {
+  const v = view || document.querySelector('.view.active');
+  if (!v) return window.matchMedia('(max-width:560px)').matches;
+  const cs = getComputedStyle(v);
+  const cols = (cs.gridTemplateColumns || '').trim().split(/\s+/).filter((s) => s && s !== 'none');
+  const rows = (cs.gridTemplateRows || '').trim().split(/\s+/).filter((s) => s && s !== 'none');
+  return cols.length <= 1 && rows.length >= 2;
+}
+
+function paint(lib, on) {
+  const btn = lib.querySelector('.lib-toggle');
+  if (!btn) return;
+  const bottom = isBottomLayout(viewOf(lib));
+  /* 库在下方 → 上下箭头；库在右侧 → 左右箭头 */
+  btn.textContent = bottom ? (on ? '⌃' : '⌄') : (on ? '⟨' : '⟩');
+  btn.setAttribute('aria-expanded', String(!on));
+  btn.title = on ? '展开器材库' : '收起器材库';
+}
+
+/** 收起/展开某个库（传 .library 元素或其中任意子元素） */
+function setLibCollapsed(node, on) {
+  const lib = node && node.closest ? node.closest('.library') : null;
+  const view = viewOf(lib);
+  if (!view) return;
+  view.classList.toggle('lib-collapsed', !!on);
+  paint(lib, !!on);
+  /* 顶栏动作行要重新算宽度（画布变宽后按钮可能能搬回来） */
+  document.dispatchEvent(new CustomEvent('nb:relayout'));
+}
+
+function isLibCollapsed(node) {
+  const lib = node && node.closest ? node.closest('.library') : null;
+  const view = viewOf(lib);
+  return !!(view && view.classList.contains('lib-collapsed'));
+}
+
+function toggleLib(node) { setLibCollapsed(node, !isLibCollapsed(node)); }
+
+/** 屏幕转屏后箭头方向可能变，重画一次 */
+function refreshLibToggles() {
+  document.querySelectorAll('.view.lib-collapsed .library').forEach((lib) => paint(lib, true));
+  document.querySelectorAll('.view:not(.lib-collapsed) .library').forEach((lib) => paint(lib, false));
+}
+
+/** 四个学科的器材库开关统一在启动时绑定（化学/物理/力学/光热各一个） */
+function initLibToggles() {
+  document.querySelectorAll('.library .lib-toggle').forEach((btn) => {
+    if (btn.dataset.libBound) return;
+    btn.dataset.libBound = '1';
+    btn.addEventListener('click', () => toggleLib(btn));
+  });
+  refreshLibToggles();
+  window.addEventListener('resize', () => setTimeout(refreshLibToggles, 150));
+  /* 手机/平板转屏：库从下方换到右侧（或反过来）时，箭头方向和顶栏都要重算 */
+  window.addEventListener('orientationchange', () => setTimeout(() => {
+    refreshLibToggles();
+    document.dispatchEvent(new CustomEvent('nb:relayout'));
+  }, 200));
+}
+
 /* ---- src/ui/dragsheet.js ---- */
 /* ui/dragsheet.js — 手机竖屏把「属性面板」变成可拖拽的底部抽屉（v5.93）
    原来 ≤560px 时 #chem-inspector / #phy-inspector 固定贴底、最高 72%，
@@ -21954,6 +22103,7 @@ const P3 = { cam: p3cam, hand: p3hand, stat: p3stat };
 
 
 
+
 /* ---------------- 视图切换 ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => {
   $$('.tab').forEach(x => x.classList.toggle('active', x === t));
@@ -22176,9 +22326,12 @@ initActionMore();
 /* 手机竖屏：属性面板改成可拖拽抽屉（v5.93） */
 initDragSheet();
 
+/* 四个学科的器材库都可收成窄轨（v5.107，修「一收就点不回来」的死路） */
+initLibToggles();
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-093318',
+  version: 'v20261230-100837',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

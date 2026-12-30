@@ -186,11 +186,7 @@ function buildChemUI() {
   $('#chem-help').addEventListener('click', () => {
     toast('拖动器材摆到台面 · 选试剂后点容器 · 酒精灯拖到容器下方加热 · Esc 取消');
   });
-  $('#chem-libtoggle').addEventListener('click', () => {
-    const lib = $('#chem-lib');
-    const hid = lib.style.display === 'none';
-    lib.style.display = hid ? '' : 'none';
-  });
+  /* 器材库开关统一在 src/ui/libcollapse.js 里绑定（v5.107 起收成窄轨，不再 display:none） */
   $('#chem-zoom').addEventListener('click', () => $('#chem-zoom-menu').classList.toggle('on'));
   $('#chem-zoom-menu').addEventListener('click', e => {
     const b = e.target.closest('button');

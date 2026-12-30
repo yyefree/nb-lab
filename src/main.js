@@ -23,6 +23,7 @@ import { buildOptUI, optCurrent, optPick, optRender, optStatus } from './opt/ui.
 import { BAL, BALQ, balAnswer, balCheck, balClose, balDoCheck, balFormula, balGcd, balHint, balJump, balNext, balOpen, balPrev, bindBalance } from './exp/balance.js';
 import { kbShow } from './ui/ref.js';
 import { initActionMore } from './ui/actionmore.js';
+import { initLibToggles } from './ui/libcollapse.js';
 import { initDragSheet } from './ui/dragsheet.js';
 import { SU, suAt, suFrac, suSetTemp } from './domain/solub.js';
 import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './domain/massfrac.js';
@@ -255,9 +256,12 @@ initActionMore();
 /* 手机竖屏：属性面板改成可拖拽抽屉（v5.93） */
 initDragSheet();
 
+/* 四个学科的器材库都可收成窄轨（v5.107，修「一收就点不回来」的死路） */
+initLibToggles();
+
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-093318',
+  version: 'v20261230-100837',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

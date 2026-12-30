@@ -1999,10 +1999,7 @@ $('#phy-preset-cell').addEventListener('click', () => preset('cell'));
       t.style.display = (!q || PARTS[t.dataset.type].name.toLowerCase().includes(q)) ? '' : 'none';
     });
   });
-  $('#phy-libtoggle').addEventListener('click', () => {
-    const lib = $('#phy-tools').closest('.library');
-    lib.style.display = lib.style.display === 'none' ? '' : 'none';
-  });
+  /* 器材库开关统一在 src/ui/libcollapse.js 里绑定 */
   $('#phy-mhead').addEventListener('click', () => $('#phy-meterswrap').classList.toggle('collapsed'));
 }
 

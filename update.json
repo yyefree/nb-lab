@@ -1,10 +1,10 @@
 {
-  "versionCode": 2026123005,
-  "versionName": "4.27",
+  "versionCode": 2026123007,
+  "versionName": "4.29",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
-  "size": 661472,
-  "note": "物化实验室 v4.27（vc2026123005）：新增授权码体系（离线 RSA 验签）+ 发码后台；报告导出/打印、班级管理改为授权版能力；安卓端报告导出改走 saveText 落系统下载目录。",
+  "size": 665568,
+  "note": "v5.107 手机/平板 UI 优化：器材库可收成窄轨、滚动条隐藏、实验记录胶囊、按压反馈、横屏触控 40px",
   "channel": "atomgit",
-  "published": "2026-12-30 09:39"
+  "published": "2026-12-30 10:15"
 }
