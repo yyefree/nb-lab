@@ -3,6 +3,7 @@
    班级页加成绩统计柱状图，并支持导出 Excel 多表（成绩单 / 作业统计 / 分数分布）。 */
 import { $ } from '../core/util.js';
 import { QB, QZ, QZ_TYPE, QZ_LV, qzAnsText, qzScoreRate, qzPool, qzCount, qzChapters, qzGenerate, qzAnswer, qzGrade, qzSubmit, qzSavePaper, qzLoadPaper, qzDelPaper, clsAdd, clsDel, clsAddStudents, clsAssign, clsRecord, clsStats, clsCSV, clsXLS, qzSaveLocal, qzLoadLocal, BAL_NICE } from './quiz.js';
+import { lcAllow, lcOpenPanel } from '../license/license.js';
 
 const QSUBJ = { chem: '化学', phy: '物理', mech: '物理力学', opt: '物理光与热', all: '综合' };
 const qesc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -44,8 +45,8 @@ export function qzRender() {
   else if (QZ.tab === 'paper') body.innerHTML = viewPaper();
   else if (QZ.tab === 'bank') body.innerHTML = viewBank();
   else if (QZ.tab === 'mine') body.innerHTML = viewMine();
-  else body.innerHTML = viewCls();
-  if (QZ.tab === 'cls') drawClsChart();
+  else if (lcAllow('cls')) { body.innerHTML = viewCls(); drawClsChart(); }
+  else body.innerHTML = viewClsLock();
 }
 
 function viewGen() {
@@ -178,6 +179,16 @@ function viewMine() {
     <div class="qz-it"><b>${qesc(p.title)}</b><span class="qz-sub">${new Date(p.at).toLocaleString('zh-CN')} · ${p.submitted ? '得分 ' + p.score + '/' + p.max : '未提交'}</span></div>
     <div class="qz-ia"><button class="btn sm" data-qopen="${p.id}">打开</button><button class="btn sm danger" data-qdel="${p.id}">删除</button></div>
   </div>`).join('')}</div>`;
+}
+
+/* 班级管理是授权版能力：未授权时给一块说明，而不是空着一个不能用的页 */
+function viewClsLock() {
+  return `<div class="lic-lock">
+    <b>班级管理需要授权</b>
+    <p>建班级、批量导入学生名单、把试卷布置成作业、成绩统计与导出 Excel / 图表 PNG，属于授权版（教师版 / 学校版）能力。<br>
+    免费版的实验台、闯关、试卷、报告查看与复制文本都不受影响。</p>
+    <button class="btn primary" id="qz-cls-unlock">去激活授权码</button>
+  </div>`;
 }
 
 function viewCls() {
@@ -348,6 +359,7 @@ export function bindQuiz() {
     if (op) { qzLoadPaper(op.dataset.qopen); qzRender(); return; }
     const dl = e.target.closest('[data-qdel]');
     if (dl) { qzDelPaper(dl.dataset.qdel); qzRender(); return; }
+    if (e.target.id === 'qz-cls-unlock') { lcOpenPanel(); return; }
     if (e.target.id === 'qz-cls-add') {
       const inp = $('#qz-cls-name');
       const c = clsAdd(inp ? inp.value : '');

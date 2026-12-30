@@ -4,6 +4,7 @@
 import { SU, suHTML, suWire } from '../domain/solub.js';
 import { MF, mfHTML, mfWire } from '../domain/massfrac.js';
 import { gearHTML, gearWire } from '../domain/gear.js';
+import { lcPanelHTML, lcWire } from '../license/license.js';
 import { $, toast } from '../core/util.js';
 
 /* 实验资料面板 */
@@ -56,6 +57,8 @@ const KB_HTML = {
   frac(){ return mfHTML(); },
   /* 电路计算：串并联等效电阻、功率分配、两挡加热 */
   gear(){ return gearHTML(); },
+  /* 授权：状态 / 设备码 / 激活 / 解除（离线 RSA 验签） */
+  lic(){ return lcPanelHTML(); },
   /* 诊断信息：本机版本、视口、已记录的运行时异常（NB.errors），可一键复制 / 清空 */
   diag(){ return diagHTML(); }
 };
@@ -71,6 +74,12 @@ function diagRows() {
     ['画布高度变量', (getComputedStyle(document.documentElement).getPropertyValue('--appvh') || '未设置').trim()],
     ['可见区高度', String(document.documentElement.clientHeight)],
     ['外壳', window.NBAndroid ? 'Android App' : '浏览器'],
+    ['授权', (function () {
+      try {
+        const s = window.NB && NB.license ? NB.license.status() : null;
+        return s ? (s.ok ? s.planName + ' · ' + s.exp + ' · 剩 ' + s.daysLeft + ' 天' : '免费版' + (s.error ? '（' + s.error + '）' : '')) : '—';
+      } catch (e) { return '—'; }
+    })()],
     ['已记录异常', errs.length ? errs.length + ' 条' : '无']
   ];
   let html = '<table><tbody>' + rows.map((r) =>
@@ -141,6 +150,7 @@ function kbShow(tab){
   if (tab === 'curve') suWire($('#kb-body'));
   if (tab === 'frac') mfWire($('#kb-body'));
   if (tab === 'gear') gearWire($('#kb-body'));
+  if (tab === 'lic') lcWire($('#kb-body'));
   if (tab === 'diag') diagWire($('#kb-body'));
 }
 

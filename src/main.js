@@ -27,6 +27,7 @@ import { initDragSheet } from './ui/dragsheet.js';
 import { SU, suAt, suFrac, suSetTemp } from './domain/solub.js';
 import { MF, mfCalcA, mfCalcB, mfCalcC, mfWire, wPct } from './domain/massfrac.js';
 import { initHistory, redo, undo } from './app/history.js';
+import { LC, lcAllow, lcBoot, lcClear, lcDeviceCode, lcGate, lcOpenPanel, lcPanelHTML, lcRefreshUI, lcStatus, lcActivate, lcWire } from './license/license.js';
 import { initBackKey } from './app/backkey.js';
 import { weighClose, weighOpen } from './chem/weigh.js';
 import { eqK, KIN, curveToggle, exportCurveCSV, recRun, renderCurve, resetKinetics, startKinetics, tFactor } from './chem/kinetics.js';
@@ -211,6 +212,7 @@ function installErrorGuard() {
   window.addEventListener('unhandledrejection', (e) => push('promise', (e.reason && e.reason.message) || e.reason));
 }
 installErrorGuard();
+lcBoot();
 startHeatLoop();
 startKinetics();
 initHistory();
@@ -255,8 +257,9 @@ initDragSheet();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261229-142657',
+  version: 'v20261230-093318',
   errors: NB_ERRORS,
+  license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
   catalog: EXPS,
   api: {

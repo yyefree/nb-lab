@@ -10,3 +10,8 @@ _rp*.txt
 .qr*
 install/
 app/android/versionCode.txt
+
+# 授权码私钥与签发流水（绝不能入库）
+keys/
+# 界面自检截图
+shots/

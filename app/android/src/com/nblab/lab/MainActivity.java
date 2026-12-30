@@ -89,6 +89,39 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+
+            /* 授权版「导出报告 HTML」：WebView 不处理 blob 下载，这里直接写进系统下载目录。
+               返回 "OK:路径" 或 "ERR:原因"，网页据此提示。 */
+            @JavascriptInterface
+            public String saveText(String name, String content) {
+                try {
+                    byte[] data = content.getBytes("UTF-8");
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        android.content.ContentValues cv = new android.content.ContentValues();
+                        cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                        cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/html");
+                        cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                                android.os.Environment.DIRECTORY_DOWNLOADS);
+                        android.net.Uri uri = getContentResolver()
+                                .insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                        if (uri == null) return "ERR:无法创建文件";
+                        java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                        if (os == null) return "ERR:无法写入";
+                        os.write(data);
+                        os.close();
+                        return "OK:下载/" + name;
+                    }
+                    java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+                    if (dir != null && !dir.exists()) dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, name);
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                    fo.write(data);
+                    fo.close();
+                    return "OK:" + f.getAbsolutePath();
+                } catch (Exception e) {
+                    return "ERR:" + e.getMessage();
+                }
+            }
         }, "NBAndroid");
 
         web.loadUrl("file:///android_asset/www/index.html");

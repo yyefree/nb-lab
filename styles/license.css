@@ -1,0 +1,27 @@
+/* license.css — 授权面板与顶栏授权小标 */
+.lic-tag{display:inline-block;padding:0 5px;border-radius:6px;background:rgba(255,255,255,.08);color:#8d99a7;font-size:10px;line-height:15px;vertical-align:1px}
+.lic-tag.on{background:rgba(63,140,255,.22);color:#9dc2ff}
+
+.lic-panel .lic-state{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:9px;margin-bottom:10px;border:1px solid #3b434e;background:#252b33}
+.lic-panel .lic-state b{font-size:12.5px;color:#e7edf5}
+.lic-panel .lic-state span{font-size:10.5px;color:#8d99a7;word-break:break-all}
+.lic-panel .lic-state.ok{border-color:#2f6b4a;background:rgba(47,140,90,.12)}
+.lic-panel .lic-state.ok b{color:#82dcaa}
+.lic-panel .lic-state.free{border-color:#4a3f2a;background:rgba(140,110,40,.10)}
+.lic-panel .lic-state.free b{color:#f0c67c}
+
+.lic-panel .lic-dev{display:flex;align-items:center;gap:8px;margin:8px 0 10px;font-size:11px;color:#8d99a7;flex-wrap:wrap}
+.lic-panel .lic-dev code{font-family:ui-monospace,Consolas,monospace;color:#e7edf5;background:#1b2027;border:1px solid #333b45;border-radius:6px;padding:2px 7px;letter-spacing:.5px}
+
+.lic-panel .lic-act textarea{width:100%;min-height:74px;resize:vertical;background:#1b2027;color:#dfe7f0;border:1px solid #333b45;border-radius:8px;padding:8px 9px;font-size:11px;font-family:ui-monospace,Consolas,monospace;line-height:1.5;word-break:break-all}
+.lic-panel .lic-act textarea:focus{outline:none;border-color:#3f8cff}
+.lic-panel .lic-ops{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.lic-panel .lic-msg{margin-top:8px;font-size:11px;min-height:14px}
+.lic-panel .lic-msg.ok{color:#82dcaa}
+.lic-panel .lic-msg.err{color:#f08a8a}
+.lic-panel .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* 锁定页出现在浅色控制台里（试卷 / 班级页），文字用深色 */
+.lic-lock{padding:26px 16px;text-align:center;color:#5b6c86}
+.lic-lock b{display:block;font-size:14px;color:#1b2739;margin-bottom:8px}
+.lic-lock p{font-size:12px;line-height:1.9;margin:0 0 14px;color:#5b6c86}

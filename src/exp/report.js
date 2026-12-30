@@ -3,6 +3,7 @@
    数据记录（物理取数据表 DT.rows，化学取实验记录 C.log）、结论与反思。
    支持「导出 HTML」（本机下载，离线可打印）与「复制 Markdown」。 */
 import { $, docTitleGet, toast } from '../core/util.js';
+import { lcGate } from '../license/license.js';
 import { C } from '../chem/engine.js';
 import { nameOf } from '../chem/geom.js';
 import { DT, P } from '../phy/core.js';
@@ -219,6 +220,7 @@ export function rpClose() { const m = $('#rp-mask'); if (m) m.classList.remove('
 
 /* 导出独立 HTML 文件（内联样式，离线可打开、可 Ctrl+P 打印） */
 export function rpExport() {
+  if (!lcGate('rep', '报告导出')) return;
   const d = rpData();
   const css = 'body{margin:0;background:#f4f6fa;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#1b2739}' +
     '.rp-doc{max-width:820px;margin:24px auto;background:#fff;padding:34px 40px 40px;box-shadow:0 6px 24px rgba(20,40,70,.1);border-radius:10px}' +
@@ -240,11 +242,22 @@ export function rpExport() {
     '<title>实验报告 · ' + rpEsc(d.name) + '</title><style>' + css + '</style></head><body>' + bodyHTML(d) + '</body></html>';
   const stamp = d.stamp.replace(/[: ]/g, '-');
   const safe = String(d.name).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+  const fileName = '实验报告-' + safe + '-' + stamp + '.html';
+  /* 安卓外壳里 WebView 不处理 blob 下载（没有 DownloadListener），
+     走外壳的 saveText() 直接落到系统「下载」目录，微信/文件管理器里能直接打开 */
+  const bridge = window.NBAndroid;
+  if (bridge && typeof bridge.saveText === 'function') {
+    let r = '';
+    try { r = String(bridge.saveText(fileName, html)); } catch (e) { r = 'ERR:' + e; }
+    if (r.indexOf('OK:') === 0) { toast('已保存到 ' + r.slice(3)); return; }
+    toast('保存失败：' + r.replace(/^ERR:/, '') + '（可改用「复制文本」）');
+    return;
+  }
   try {
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = '实验报告-' + safe + '-' + stamp + '.html';
+    a.href = url; a.download = fileName;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     toast('报告已导出为 HTML 文件');
@@ -320,6 +333,7 @@ export function initReport() {
   $('#rp-export').addEventListener('click', rpExport);
   $('#rp-copy').addEventListener('click', rpCopy);
   $('#rp-print').addEventListener('click', () => {
+    if (!lcGate('rep', '报告打印')) return;
     /* 只打印报告本身：新开窗口塞进同一份 HTML 再调 print */
     try {
       const w = window.open('', '_blank');
