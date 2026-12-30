@@ -86,14 +86,14 @@ body.act-more-on .act-more{display:flex}
 
 /* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
 @media (min-width:820px){
-  .view{grid-template-columns:minmax(0,1fr) 268px}
-  .view.active{grid-template-columns:minmax(0,1fr) 268px}
+  .view{grid-template-columns:minmax(0,1fr) var(--lib-w)}
+  .view.active{grid-template-columns:minmax(0,1fr) var(--lib-w)}
 }
 
 /* 平板竖屏 / 中窄窗口（561–1000px）：动作按钮多到一行放不下 → 页签与动作分两行，
    动作行仍可横滑，右缘加渐隐提示 */
 @media (min-width:561px) and (max-width:1000px){
-  :root{--tb-h:100px}
+  :root{--tb-h:var(--tb-h-tablet)}
   .topbar{flex-wrap:wrap;align-items:center;gap:4px 8px;padding-top:4px;padding-bottom:4px;
     height:var(--tb-h);overflow:visible}
   .brand{order:1}
@@ -114,7 +114,7 @@ body.act-more-on .act-more{display:flex}
 
 /* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
 @media (max-width:560px){
-  :root{--tb-h:108px}
+  :root{--tb-h:var(--tb-h-phone)}
   .topbar{flex-wrap:wrap;align-items:center;gap:3px 6px;padding-top:3px;padding-bottom:3px;
     overflow:visible;height:var(--tb-h)}
   .brand{order:1;gap:7px}
@@ -232,7 +232,7 @@ body.act-more-on .act-more{display:flex}
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
 @media (max-height:480px){
-  :root{--tb-h:56px}
+  :root{--tb-h:var(--tb-h-short)}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
   .act-row{flex:0 1 auto;margin-left:auto;min-width:0}
   .top-actions{flex:1 1 0%;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
@@ -242,7 +242,7 @@ body.act-more-on .act-more{display:flex}
   .doc-title{display:none !important}
   .tbtn{padding:7px 9px;font-size:11.5px;min-height:36px}
   .tab{min-height:36px;padding:7px 10px;font-size:11.5px}
-  .view.active{grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:none}
+  .view.active{grid-template-columns:minmax(0,1fr) var(--lib-w-short);grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}
   .lib-top{padding:7px 8px 5px}
   .lib-search{padding:7px 9px;min-height:38px}
@@ -323,7 +323,7 @@ body.act-more-on .act-more{display:flex}
 .float-log.collapsed .float-log-body,
 .float-log.collapsed .chem-chart{display:none}
 .float-log.collapsed{width:auto;max-width:min(320px,60vw)}
-.view.lib-collapsed{grid-template-columns:minmax(0,1fr) 54px}
+.view.lib-collapsed{grid-template-columns:minmax(0,1fr) var(--lib-rail-side)}
 .view.lib-collapsed .library{border-left:1px solid #313841}
 .view.lib-collapsed .lib-search,
 .view.lib-collapsed .lib-cats,
@@ -335,7 +335,7 @@ body.act-more-on .act-more{display:flex}
 /* 竖屏（手机 ≤560px + 平板竖屏 ≤880px，库都在下方）→ 收成一条 52px 的底栏
    （矮屏/手机横屏 min-height ≤480 时不走这条，库在右侧、按下面第 ③ 条收成窄条） */
 @media (max-width:880px) and (min-height:481px){
-  .view.active.lib-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 52px}
+  .view.active.lib-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) var(--lib-rail-bottom)}
   .view.lib-collapsed .library{border-left:0;border-top:1px solid #313841}
   .view.lib-collapsed .lib-top{flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:6px 10px}
   .view.lib-collapsed .lib-top::before{writing-mode:horizontal-tb;letter-spacing:1px;font-size:12.5px}
@@ -347,7 +347,7 @@ body.act-more-on .act-more{display:flex}
 }
 /* 手机横屏（矮屏）：库在右侧 → 收成右侧窄条 */
 @media (max-height:480px){
-  .view.active.lib-collapsed{grid-template-columns:minmax(0,1fr) 54px;grid-template-rows:none}
+  .view.active.lib-collapsed{grid-template-columns:minmax(0,1fr) var(--lib-rail-side);grid-template-rows:none}
   .view.lib-collapsed .library{border-left:1px solid #313841;border-top:0}
 }
 
@@ -377,7 +377,7 @@ body.act-more-on .act-more{display:flex}
 
 /* ⑤ 竖屏顶栏再压 12px：108 → 96，两行各 44px，正好卡住 44pt 触控下限 */
 @media (max-width:560px){
-  :root{--tb-h:96px}
+  :root{--tb-h:var(--tb-h-phone)}
   .topbar{padding-top:2px;padding-bottom:2px;gap:2px 6px}
   .tab{font-size:12px;padding:8px 8px}
   .tbtn{min-height:42px;padding:7px 11px}

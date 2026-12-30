@@ -4,7 +4,6 @@ html{forced-color-adjust:none}
   --bg:#1b1f24; --panel:#242830; --ink:#e7edf5; --sub:#93a0b0; --line:#3a414a;
   --brand:#3f8cff; --ok:#35b06a; --warn:#e0a33a; --danger:#e2554d;
   /* 顶栏高度：手机竖屏会换成两行，由 touch.css 改写这个变量 */
-  --tb-h:52px;
   /* 真实可见高度：由 main.js 按布局视口写入（毫秒级跟随旋转/地址栏收放）。
      部分平板浏览器与 Android WebView 把 100vh/100dvh 算得比可见区高，
      会把画布底部（实验台、变阻器）顶到屏幕外，故优先用这个值 */
@@ -67,7 +66,7 @@ button{font-family:inherit}
 
 /* 布局 */
 main{flex:1;min-height:0;position:relative}
-.view{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) 252px}
+.view{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) var(--lib-w-base)}
 .view.active{display:grid}
 .canvas-wrap{position:relative;min-width:0;min-height:0;overflow:hidden}
 

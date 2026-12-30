@@ -5,6 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>物化实验室 · 化学 / 物理电学</title>
 <style>
+/* styles/tokens.css */
+/* tokens.css — 全站唯一尺寸源（v5.108 批 1）
+ *
+ * 层叠顺序：tokens.css 必须最先加载（index.html 里排在 base.css 之前）。
+ * 规则：其它样式文件只许引用这里的变量，不再写裸数字。
+ * 批 1 只做「搬移」：所有取值与改造前完全一致，视觉零变化；
+ * 批 2 才会合并断点、批 3 才会把组件收到唯一主文件。
+ */
+:root{
+  /* ── 顶栏高度（原来散落在 4 处：52 / 100 / 108(死值) / 56 / 96） ── */
+  --tb-h:52px;            /* 桌面宽屏 */
+  --tb-h-tablet:100px;    /* 竖屏平板、中窄窗口（561–1000px） */
+  --tb-h-phone:96px;      /* 手机竖屏（两行各 44px） */
+  --tb-h-short:56px;      /* 矮屏（手机横屏，顶栏收回一行） */
+
+  /* ── 器材库宽度 ── */
+  --lib-w-base:252px;     /* base 默认（>1180 且未命中其它规则时的起始值） */
+  --lib-w:268px;          /* 桌面 / 横屏平板 / 新平板断点 */
+  --lib-w-compact:224px;  /* 窄桌面 ≤1180px */
+  --lib-w-short:216px;    /* 矮屏横屏（≤480px 高） */
+
+  /* ── 器材库收起后的窄轨 ── */
+  --lib-rail-side:54px;   /* 库在右侧 → 右侧窄条 */
+  --lib-rail-bottom:52px; /* 库在下方 → 底部窄条 */
+  --lib-bottom-h:38%;     /* 竖屏未收起时库占的高度 */
+
+  /* ── 触控尺寸下限 ── */
+  --tap-min:40px;         /* 矮屏最小可点高度 */
+  --tap-min-phone:42px;   /* 手机竖屏动作按钮最小高 */
+  --tap-main:44px;        /* 主按钮 / 关闭键 */
+
+  /* ── 实验记录折叠胶囊 ── */
+  --log-pill-h:38px;
+  --log-pill-w:min(142px,42vw);
+}
+
 /* styles/base.css */
 /* 系统高对比度下保持自定义配色（整页） */
 html{forced-color-adjust:none}
@@ -12,7 +48,6 @@ html{forced-color-adjust:none}
   --bg:#1b1f24; --panel:#242830; --ink:#e7edf5; --sub:#93a0b0; --line:#3a414a;
   --brand:#3f8cff; --ok:#35b06a; --warn:#e0a33a; --danger:#e2554d;
   /* 顶栏高度：手机竖屏会换成两行，由 touch.css 改写这个变量 */
-  --tb-h:52px;
   /* 真实可见高度：由 main.js 按布局视口写入（毫秒级跟随旋转/地址栏收放）。
      部分平板浏览器与 Android WebView 把 100vh/100dvh 算得比可见区高，
      会把画布底部（实验台、变阻器）顶到屏幕外，故优先用这个值 */
@@ -75,7 +110,7 @@ button{font-family:inherit}
 
 /* 布局 */
 main{flex:1;min-height:0;position:relative}
-.view{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) 252px}
+.view{position:absolute;inset:0;display:none;grid-template-columns:minmax(0,1fr) var(--lib-w-base)}
 .view.active{display:grid}
 .canvas-wrap{position:relative;min-width:0;min-height:0;overflow:hidden}
 
@@ -329,12 +364,12 @@ body.present .library{display:none}
 body.present .view.active{grid-template-columns:1fr}
 
 @media (max-width:1180px){
-  .view{grid-template-columns:minmax(0,1fr) 224px}
+  .view{grid-template-columns:minmax(0,1fr) var(--lib-w-compact)}
   .tab{padding:6px 9px;font-size:11.5px}
   .brand-txt p{display:none}
 }
 @media (max-width:880px){
-  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 38%}
+  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) var(--lib-bottom-h)}
   .library{border-left:0;border-top:1px solid #313841}
   .brand-txt{display:none}
   .doc-title{display:none}
@@ -1385,14 +1420,14 @@ body.act-more-on .act-more{display:flex}
 
 /* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
 @media (min-width:820px){
-  .view{grid-template-columns:minmax(0,1fr) 268px}
-  .view.active{grid-template-columns:minmax(0,1fr) 268px}
+  .view{grid-template-columns:minmax(0,1fr) var(--lib-w)}
+  .view.active{grid-template-columns:minmax(0,1fr) var(--lib-w)}
 }
 
 /* 平板竖屏 / 中窄窗口（561–1000px）：动作按钮多到一行放不下 → 页签与动作分两行，
    动作行仍可横滑，右缘加渐隐提示 */
 @media (min-width:561px) and (max-width:1000px){
-  :root{--tb-h:100px}
+  :root{--tb-h:var(--tb-h-tablet)}
   .topbar{flex-wrap:wrap;align-items:center;gap:4px 8px;padding-top:4px;padding-bottom:4px;
     height:var(--tb-h);overflow:visible}
   .brand{order:1}
@@ -1413,7 +1448,7 @@ body.act-more-on .act-more{display:flex}
 
 /* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
 @media (max-width:560px){
-  :root{--tb-h:108px}
+  :root{--tb-h:var(--tb-h-phone)}
   .topbar{flex-wrap:wrap;align-items:center;gap:3px 6px;padding-top:3px;padding-bottom:3px;
     overflow:visible;height:var(--tb-h)}
   .brand{order:1;gap:7px}
@@ -1531,7 +1566,7 @@ body.act-more-on .act-more{display:flex}
 
 /* ③-2 手机横屏（高度很矮）：顶栏收回一行，器材库改右侧栏，把竖向空间全留给画布 */
 @media (max-height:480px){
-  :root{--tb-h:56px}
+  :root{--tb-h:var(--tb-h-short)}
   .topbar{flex-wrap:nowrap;overflow-x:auto;height:var(--tb-h);padding-top:0;padding-bottom:0}
   .act-row{flex:0 1 auto;margin-left:auto;min-width:0}
   .top-actions{flex:1 1 0%;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none}
@@ -1541,7 +1576,7 @@ body.act-more-on .act-more{display:flex}
   .doc-title{display:none !important}
   .tbtn{padding:7px 9px;font-size:11.5px;min-height:36px}
   .tab{min-height:36px;padding:7px 10px;font-size:11.5px}
-  .view.active{grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:none}
+  .view.active{grid-template-columns:minmax(0,1fr) var(--lib-w-short);grid-template-rows:none}
   .library{border-left:1px solid #313841;border-top:0}
   .lib-top{padding:7px 8px 5px}
   .lib-search{padding:7px 9px;min-height:38px}
@@ -1622,7 +1657,7 @@ body.act-more-on .act-more{display:flex}
 .float-log.collapsed .float-log-body,
 .float-log.collapsed .chem-chart{display:none}
 .float-log.collapsed{width:auto;max-width:min(320px,60vw)}
-.view.lib-collapsed{grid-template-columns:minmax(0,1fr) 54px}
+.view.lib-collapsed{grid-template-columns:minmax(0,1fr) var(--lib-rail-side)}
 .view.lib-collapsed .library{border-left:1px solid #313841}
 .view.lib-collapsed .lib-search,
 .view.lib-collapsed .lib-cats,
@@ -1634,7 +1669,7 @@ body.act-more-on .act-more{display:flex}
 /* 竖屏（手机 ≤560px + 平板竖屏 ≤880px，库都在下方）→ 收成一条 52px 的底栏
    （矮屏/手机横屏 min-height ≤480 时不走这条，库在右侧、按下面第 ③ 条收成窄条） */
 @media (max-width:880px) and (min-height:481px){
-  .view.active.lib-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 52px}
+  .view.active.lib-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) var(--lib-rail-bottom)}
   .view.lib-collapsed .library{border-left:0;border-top:1px solid #313841}
   .view.lib-collapsed .lib-top{flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:6px 10px}
   .view.lib-collapsed .lib-top::before{writing-mode:horizontal-tb;letter-spacing:1px;font-size:12.5px}
@@ -1646,7 +1681,7 @@ body.act-more-on .act-more{display:flex}
 }
 /* 手机横屏（矮屏）：库在右侧 → 收成右侧窄条 */
 @media (max-height:480px){
-  .view.active.lib-collapsed{grid-template-columns:minmax(0,1fr) 54px;grid-template-rows:none}
+  .view.active.lib-collapsed{grid-template-columns:minmax(0,1fr) var(--lib-rail-side);grid-template-rows:none}
   .view.lib-collapsed .library{border-left:1px solid #313841;border-top:0}
 }
 
@@ -1676,7 +1711,7 @@ body.act-more-on .act-more{display:flex}
 
 /* ⑤ 竖屏顶栏再压 12px：108 → 96，两行各 44px，正好卡住 44pt 触控下限 */
 @media (max-width:560px){
-  :root{--tb-h:96px}
+  :root{--tb-h:var(--tb-h-phone)}
   .topbar{padding-top:2px;padding-bottom:2px;gap:2px 6px}
   .tab{font-size:12px;padding:8px 8px}
   .tbtn{min-height:42px;padding:7px 11px}
@@ -1719,7 +1754,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-100837 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-103110 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -22331,7 +22366,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-100837',
+  version: 'v20261230-103110',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

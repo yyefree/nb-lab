@@ -134,12 +134,12 @@ body.present .library{display:none}
 body.present .view.active{grid-template-columns:1fr}
 
 @media (max-width:1180px){
-  .view{grid-template-columns:minmax(0,1fr) 224px}
+  .view{grid-template-columns:minmax(0,1fr) var(--lib-w-compact)}
   .tab{padding:6px 9px;font-size:11.5px}
   .brand-txt p{display:none}
 }
 @media (max-width:880px){
-  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 38%}
+  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) var(--lib-bottom-h)}
   .library{border-left:0;border-top:1px solid #313841}
   .brand-txt{display:none}
   .doc-title{display:none}
