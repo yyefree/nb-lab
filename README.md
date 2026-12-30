@@ -8,6 +8,18 @@
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
 - 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
 
+### 仓库与镜像（2026-12-30）
+
+- 主库：GitHub **`yyefree/nb-lab`**（main），所有提交以它为准
+- 国内镜像：AtomGit **`atomgit.com/yyefree/nb-lab`**（占位地址，账号确认后按实际命名空间改 `git remote set-url atom`）
+- 双推脚本：`tools/push-mirror.sh`（在 Linux/云主机跑；本机 Windows 未装 git）
+  ```bash
+  ATOMGIT_URL=https://atomgit.com/<账号>/nb-lab.git ./tools/push-mirror.sh
+  ATOMGIT_URL=... ATOMGIT_TOKEN=<访问令牌> ./tools/push-mirror.sh   # 令牌只用于本次推送，不写进 .git/config
+  ```
+  未设置 `ATOMGIT_URL` 时只推 origin（幂等）；已用本地 bare 仓做过双推冒烟测试，两处 main 指向同一 commit
+- 选择理由：Gitee 的 Pages 服务已官方下线且暂无恢复计划，不适合再当静态分发；AtomGit 支持私有/公开仓、内置 CI/CD，并有 GitHub 方向的同步加速
+
 ## 更新 · v5.104：APK 应用图标换成「锥形烧瓶 + 青绿液体 + 星芒」（网页无改动）
 
 - **旧图标**：蓝底圆角方块 + 白色像素字母 NB（5 个密度 606~1706 B 的 `ic_launcher.png`），只有 `<icon>` 一个，没有圆形图标、没有自适应图标
