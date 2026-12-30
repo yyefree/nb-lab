@@ -1,10 +1,10 @@
 {
-  "versionCode": 2026123008,
-  "versionName": "4.30",
+  "versionCode": 2026123010,
+  "versionName": "4.31",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 665568,
-  "note": "v5.108 批1：抽出 styles/tokens.css 作唯一尺寸源，11 个样式文件的裸数值改为变量，视觉零变化",
+  "note": "v5.109 批2：断点 11→5，器材库位置改由方向判定（竖屏≤880 底部，其余侧栏），删除 820/880 打架补丁；六视口几何量不变，10 视口审计 0 出界",
   "channel": "atomgit",
-  "published": "2026-12-30 10:32"
+  "published": "2026-12-30 10:48"
 }

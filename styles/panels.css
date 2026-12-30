@@ -1,6 +1,7 @@
 /* styles/panels.css */
 /* 器材库 */
-.library{background:#20252c;border-left:1px solid #313841;display:flex;flex-direction:column;
+.library{background:#20252c;border-left:var(--lib-border-left);border-top:var(--lib-border-top);
+  display:flex;flex-direction:column;
   min-height:0;position:relative}
 .lib-top{display:flex;align-items:center;gap:6px;padding:9px 9px 7px}
 .lib-search{flex:1;min-width:0;background:#171b21;border:1px solid #353c46;border-radius:7px;
@@ -134,13 +135,12 @@ body.present .library{display:none}
 body.present .view.active{grid-template-columns:1fr}
 
 @media (max-width:1180px){
-  .view{grid-template-columns:minmax(0,1fr) var(--lib-w-compact)}
   .tab{padding:6px 9px;font-size:11.5px}
   .brand-txt p{display:none}
 }
+/* 库在底 / 在侧已由 tokens.css 的 --lib-cols / --lib-border-* 决定（v5.108 批 2），
+   这里只管「窄屏里的浮层与按钮怎么缩」 */
 @media (max-width:880px){
-  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) var(--lib-bottom-h)}
-  .library{border-left:0;border-top:1px solid #313841}
   .brand-txt{display:none}
   .doc-title{display:none}
   .float-card{width:184px;right:8px;top:52px;max-height:calc(100% - 96px)}

@@ -17,7 +17,7 @@ import { $ } from '../core/util.js';
 
 const DS = { on: false, h: { chem: 0, phy: 0 }, MIN: 96 };
 const SELECTORS = ['#chem-inspector', '#phy-inspector'];
-const narrow = () => window.matchMedia('(max-width: 560px)').matches;
+const narrow = () => window.matchMedia('(max-width: 640px)').matches;
 
 function cardKey(el) { return el.id === 'phy-inspector' ? 'phy' : 'chem'; }
 

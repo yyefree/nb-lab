@@ -31,4 +31,68 @@
   /* ── 实验记录折叠胶囊 ── */
   --log-pill-h:38px;
   --log-pill-w:min(142px,42vw);
+
+  /* ── 器材库位置：由「方向」决定，不由宽度堆叠决定（v5.108 批 2） ──
+     竖屏且宽 ≤880 → 库在底；其余（含所有横屏、宽 >880 的竖屏）→ 库在侧。
+     下面这一组变量是唯一出口：panels/touch 里不再出现任何「哪个宽度放哪」的判断。 */
+  --lib-pos:side;                              /* bottom | side（仅作文档语义，实际用下面的轨道变量） */
+  --lib-cols:minmax(0,1fr) var(--lib-w);       /* 侧栏：一列画布 + 一列库 */
+  --lib-rows:none;
+  --lib-rail-cols:minmax(0,1fr) var(--lib-rail-side);  /* 收起态：贴右窄轨 */
+  --lib-rail-rows:none;
+  /* 库的边框方向 */
+  --lib-border-left:1px solid #313841;
+  --lib-border-top:0;
+  /* 收起后窄轨里「器材库」标题的排法（侧=竖排、底=横排） */
+  --lib-top-dir:column;
+  --lib-top-jc:flex-start;
+  --lib-top-pad:10px 7px;
+  --lib-rail-wm:vertical-rl;
+  --lib-rail-ls:3px;
+  --lib-rail-fs:11px;
+  --lib-rail-toggle:40px;
+}
+
+/* 窄桌面：侧栏收窄 */
+@media (max-width:1180px){ :root{ --lib-w:var(--lib-w-compact) } }
+
+/* 竖屏且宽 ≤880（手机竖屏、平板竖屏）→ 库落到底部 */
+@media (max-aspect-ratio:1/1) and (max-width:880px){
+  :root{
+    --lib-pos:bottom;
+    --lib-cols:1fr;
+    --lib-rows:minmax(0,1fr) var(--lib-bottom-h);
+    --lib-rail-cols:1fr;
+    --lib-rail-rows:minmax(0,1fr) var(--lib-rail-bottom);
+    --lib-border-left:0;
+    --lib-border-top:1px solid #313841;
+    --lib-top-dir:row;
+    --lib-top-jc:center;
+    --lib-top-pad:6px 10px;
+    --lib-rail-wm:horizontal-tb;
+    --lib-rail-ls:1px;
+    --lib-rail-fs:12.5px;
+    --lib-rail-toggle:44px;
+  }
+}
+
+/* 矮屏（手机横屏）一律回到侧栏，侧栏再收窄一档 */
+@media (max-height:480px){
+  :root{
+    --lib-w:var(--lib-w-short);
+    --lib-pos:side;
+    --lib-cols:minmax(0,1fr) var(--lib-w-short);
+    --lib-rows:none;
+    --lib-rail-cols:minmax(0,1fr) var(--lib-rail-side);
+    --lib-rail-rows:none;
+    --lib-border-left:1px solid #313841;
+    --lib-border-top:0;
+    --lib-top-dir:column;
+    --lib-top-jc:flex-start;
+    --lib-top-pad:10px 7px;
+    --lib-rail-wm:vertical-rl;
+    --lib-rail-ls:3px;
+    --lib-rail-fs:11px;
+    --lib-rail-toggle:40px;
+  }
 }

@@ -76,7 +76,7 @@ body.act-more-on .act-more{display:flex}
 .act-pop[hidden]{display:none}
 .act-pop .tbtn{width:100%;justify-content:flex-start;min-height:44px;padding:10px;font-size:12px;gap:6px}
 .act-pop .tbtn i{display:inline;opacity:.9}
-@media (max-width:620px){
+@media (max-width:640px){
   /* 动作行不再自己吃满一行：让出 44px 给「⋯」按钮，溢出部分才有地方去
      （flex-basis 必须是 0%，用 auto 会按内容宽度撑满整行，把「⋯」挤到第三行） */
   .top-actions{flex:1 1 0%;min-width:0}
@@ -84,15 +84,12 @@ body.act-more-on .act-more{display:flex}
 }
 
 
-/* 平板（宽度 ≥820px）：右侧器材库放宽容纳更大的条目 */
-@media (min-width:820px){
-  .view{grid-template-columns:minmax(0,1fr) var(--lib-w)}
-  .view.active{grid-template-columns:minmax(0,1fr) var(--lib-w)}
-}
+/* 平板（v5.108 批 2 起：库在底 / 在侧不再由宽度决定，删掉原来的 min-width:820 规则，
+   改由 tokens.css 的 --lib-cols 统一给） */
 
-/* 平板竖屏 / 中窄窗口（561–1000px）：动作按钮多到一行放不下 → 页签与动作分两行，
+/* 平板竖屏 / 中窄窗口（641–880px）：动作按钮多到一行放不下 → 页签与动作分两行，
    动作行仍可横滑，右缘加渐隐提示 */
-@media (min-width:561px) and (max-width:1000px){
+@media (min-width:641px) and (max-width:880px){
   :root{--tb-h:var(--tb-h-tablet)}
   .topbar{flex-wrap:wrap;align-items:center;gap:4px 8px;padding-top:4px;padding-bottom:4px;
     height:var(--tb-h);overflow:visible}
@@ -112,8 +109,8 @@ body.act-more-on .act-more{display:flex}
   #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 82px)}
 }
 
-/* ③-1 手机竖屏（≤560px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
-@media (max-width:560px){
+/* ③-1 手机竖屏（≤640px）：顶栏换两行，画布上 / 器材库下，弹窗铺满 */
+@media (max-width:640px){
   :root{--tb-h:var(--tb-h-phone)}
   .topbar{flex-wrap:wrap;align-items:center;gap:3px 6px;padding-top:3px;padding-bottom:3px;
     overflow:visible;height:var(--tb-h)}
@@ -136,10 +133,8 @@ body.act-more-on .act-more{display:flex}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-sheet,#phy-dup{display:none !important}
 
   /* 竖屏手机：画布按「宽度×4:3」定高，器材库吃掉剩下的全部高度
-     （原来固定 40% 会让 4:3 场景上下留出大片空白，器材库只剩 3 行） */
-  .view.active{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  .canvas-wrap{height:82vw;min-height:220px;max-height:58vh}
-  .library{border-top:1px solid #313841}
+     （原来固定 40% 会让 4:3 场景上下留出大片空白，器材库只剩 3 行）
+     —— 定高只在「竖屏」下成立，横屏小窗（如 600×500）仍按 --lib-cols 走侧栏，见下方独立块 */
   .lib-top{padding:8px 10px 6px}
   .lib-cats{padding:0 8px 6px;gap:3px}
   .lib-body{padding:0 10px 14px}
@@ -210,12 +205,19 @@ body.act-more-on .act-more{display:flex}
   .cf-grid{grid-template-columns:1fr;gap:10px}
   .cf-acts button{min-height:36px;padding:8px 10px}
 
-  /* 3D 工具条的尺寸细节见下方 @media (max-width:900px) 统一规则 */
+  /* 3D 工具条的尺寸细节见下方 @media (max-width:880px) 统一规则 */
 }
 
-/* 3D 视图（≤900px 的所有手机/平板）：工具条压成单行可横滑、贴底；
+/* 竖屏手机画布定高（≤640 且高 ≥ 宽）：让 4:3 场景不留大片空白。
+   与 --lib-cols 的「竖屏且 ≤880 → 库在底」同一判定口径，横屏小窗不受影响。 */
+@media (max-width:640px) and (max-aspect-ratio:1/1){
+  .view.active{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .canvas-wrap{height:82vw;min-height:220px;max-height:58vh}
+}
+
+/* 3D 视图（≤880px 的所有手机/平板）：工具条压成单行可横滑、贴底；
    3D 打开时让出底部，避免压住缩放/能量芯片与电表读数浮层 */
-@media (max-width:900px){
+@media (max-width:880px){
   .p3-hint{display:none}
   .p3-bar{left:6px;right:6px;bottom:6px;flex-wrap:nowrap;overflow-x:auto;
     scrollbar-width:none;padding:6px;gap:6px}
@@ -242,8 +244,7 @@ body.act-more-on .act-more{display:flex}
   .doc-title{display:none !important}
   .tbtn{padding:7px 9px;font-size:11.5px;min-height:36px}
   .tab{min-height:36px;padding:7px 10px;font-size:11.5px}
-  .view.active{grid-template-columns:minmax(0,1fr) var(--lib-w-short);grid-template-rows:none}
-  .library{border-left:1px solid #313841;border-top:0}
+  /* 库位置/边框由 tokens.css 决定（矮屏已在 tokens 里强制 side + 216px），这里不再重复 */
   .lib-top{padding:7px 8px 5px}
   .lib-search{padding:7px 9px;min-height:38px}
   .lib-toggle{height:38px}
@@ -274,7 +275,7 @@ body.act-more-on .act-more{display:flex}
 
 /* 宽屏（平板横屏 / 桌面）：步骤引导卡从画布顶居中改贴右上角，
    原来居中时正好压在电源、开关、电流表上（真机反馈的遮挡问题） */
-@media (min-width:900px){
+@media (min-width:880px){
   .steps{left:auto;right:10px;top:52px;transform:none;width:min(300px,26vw);padding:7px 11px 8px}
   .steps .st-txt{font-size:11.5px}
   .steps .st-dots{margin-top:6px}
@@ -296,9 +297,9 @@ body.act-more-on .act-more{display:flex}
    就会把它压住。整屏统一让出提示条高度，桌面 / 平板横屏也不例外（原来只给 561–1000px 让了 48px） */
 #mech-svg,#opt-svg{inset:44px 0 auto 0;height:calc(100% - 94px)}
 
-/* 平板竖屏（561–1000px）：力学 / 光学场景顶部的说明文字会被状态提示条压住，
+/* 平板竖屏（641–880px）：力学 / 光学场景顶部的说明文字会被状态提示条压住，
    把 svg 整体往下让 48px（放在文件末尾，才能盖住上面那条统一规则） */
-@media (min-width:561px) and (max-width:1000px){
+@media (min-width:641px) and (max-width:880px){
   #mech-svg,#opt-svg{inset:48px 0 auto 0;height:calc(100% - 98px)}
 }
 
@@ -323,37 +324,26 @@ body.act-more-on .act-more{display:flex}
 .float-log.collapsed .float-log-body,
 .float-log.collapsed .chem-chart{display:none}
 .float-log.collapsed{width:auto;max-width:min(320px,60vw)}
-.view.lib-collapsed{grid-template-columns:minmax(0,1fr) var(--lib-rail-side)}
-.view.lib-collapsed .library{border-left:1px solid #313841}
+/* 收起态：轨道、边框、标题排法全部来自 tokens.css 的 --lib-rail-* / --lib-top-*（批 2 起唯一出口） */
+.view.lib-collapsed{grid-template-columns:var(--lib-rail-cols);grid-template-rows:var(--lib-rail-rows)}
+.view.lib-collapsed .library{border-left:var(--lib-border-left);border-top:var(--lib-border-top)}
 .view.lib-collapsed .lib-search,
 .view.lib-collapsed .lib-cats,
 .view.lib-collapsed .lib-body{display:none}
-.view.lib-collapsed .lib-top{flex-direction:column;justify-content:flex-start;gap:10px;padding:10px 7px}
-.view.lib-collapsed .lib-top::before{content:"器材库";writing-mode:vertical-rl;letter-spacing:3px;
-  font-size:11px;color:#8d99a7;line-height:1}
-.view.lib-collapsed .lib-toggle{width:40px;height:40px;flex:0 0 40px;font-size:15px}
-/* 竖屏（手机 ≤560px + 平板竖屏 ≤880px，库都在下方）→ 收成一条 52px 的底栏
-   （矮屏/手机横屏 min-height ≤480 时不走这条，库在右侧、按下面第 ③ 条收成窄条） */
-@media (max-width:880px) and (min-height:481px){
-  .view.active.lib-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) var(--lib-rail-bottom)}
-  .view.lib-collapsed .library{border-left:0;border-top:1px solid #313841}
-  .view.lib-collapsed .lib-top{flex-direction:row;align-items:center;justify-content:center;gap:10px;padding:6px 10px}
-  .view.lib-collapsed .lib-top::before{writing-mode:horizontal-tb;letter-spacing:1px;font-size:12.5px}
-  .view.lib-collapsed .lib-toggle{width:44px;height:44px;flex:0 0 44px}
-}
-@media (max-width:560px){
+.view.lib-collapsed .lib-top{flex-direction:var(--lib-top-dir);justify-content:var(--lib-top-jc);
+  align-items:center;gap:10px;padding:var(--lib-top-pad)}
+.view.lib-collapsed .lib-top::before{content:"器材库";writing-mode:var(--lib-rail-wm);letter-spacing:var(--lib-rail-ls);
+  font-size:var(--lib-rail-fs);color:#8d99a7;line-height:1}
+.view.lib-collapsed .lib-toggle{width:var(--lib-rail-toggle);height:var(--lib-rail-toggle);
+  flex:0 0 var(--lib-rail-toggle);font-size:15px}
+@media (max-width:640px){
   /* 手机竖屏画布原来是 82vw 定高，收起库后让画布按剩余高度铺满 */
   .view.lib-collapsed .canvas-wrap{height:auto;min-height:0;max-height:none}
-}
-/* 手机横屏（矮屏）：库在右侧 → 收成右侧窄条 */
-@media (max-height:480px){
-  .view.active.lib-collapsed{grid-template-columns:minmax(0,1fr) var(--lib-rail-side);grid-template-rows:none}
-  .view.lib-collapsed .library{border-left:1px solid #313841;border-top:0}
 }
 
 /* ③ 实验记录折叠条：手机/平板收成右下角一枚小胶囊，跟底部芯片行同排但不打架
       （原来它贴底居中压住实验台，收紧成小胶囊后只占角落） */
-@media (max-width:900px){
+@media (max-width:880px){
   .float-log.collapsed{left:auto;right:8px;bottom:8px;width:auto;
     max-width:min(142px,42vw);max-height:40px;border-radius:10px}
   .float-log.collapsed .float-log-head{min-height:38px;padding:8px 10px;font-size:11.5px;gap:5px}
@@ -376,7 +366,7 @@ body.act-more-on .act-more{display:flex}
 }
 
 /* ⑤ 竖屏顶栏再压 12px：108 → 96，两行各 44px，正好卡住 44pt 触控下限 */
-@media (max-width:560px){
+@media (max-width:640px){
   :root{--tb-h:var(--tb-h-phone)}
   .topbar{padding-top:2px;padding-bottom:2px;gap:2px 6px}
   .tab{font-size:12px;padding:8px 8px}

@@ -65,7 +65,7 @@
 /* 画布里的文字统一走 SVG 自带样式，这里只兜底字体 */
 #mech-svg text { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .mch-p label { font-size: 12px; }
   .mch-op { min-height: 44px; }
   /* 触控：滑杆的可点区域放大，拇指也加大 */

@@ -6,11 +6,12 @@
  * 按钮始终留在窄轨上，点一下原路展开。 */
 function viewOf(lib) { return lib ? lib.closest('.view') : null; }
 
-/* 库在下方还是右侧，不能只看屏宽：手机横屏/平板竖屏的断点不一样，
-   直接问 CSS 算出来的网格轨道最稳（库在下方时只有 1 列、至少 2 行）。 */
+/* 库在下方还是右侧，不能只看屏宽：手机横屏/平板竖屏的判定不同（v5.108 批 2 起
+   统一口径：竖屏且宽 ≤880 → 库在底），直接问 CSS 算出来的网格轨道最稳
+   （库在下方时只有 1 列、至少 2 行）。 */
 function isBottomLayout(view) {
   const v = view || document.querySelector('.view.active');
-  if (!v) return window.matchMedia('(max-width:560px)').matches;
+  if (!v) return window.matchMedia('(max-aspect-ratio:1/1) and (max-width:640px)').matches;
   const cs = getComputedStyle(v);
   const cols = (cs.gridTemplateColumns || '').trim().split(/\s+/).filter((s) => s && s !== 'none');
   const rows = (cs.gridTemplateRows || '').trim().split(/\s+/).filter((s) => s && s !== 'none');
