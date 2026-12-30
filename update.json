@@ -1,10 +1,10 @@
 {
-  "versionCode": 2026123013,
-  "versionName": "4.34",
+  "versionCode": 2026123014,
+  "versionName": "4.35",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 669664,
-  "note": "手机窄档顶栏收口：≤400px 页签可收缩横滑，文件控制台不再独占一行，工具栏不再溢出压住提示条（v5.112）",
+  "note": "实验记录浮层展开时标题条留在原位（内容向上长），手机档收起/展开触点零位移（v5.113）",
   "channel": "atomgit",
-  "published": "2026-12-30 12:12"
+  "published": "2026-12-30 12:26"
 }

@@ -1802,6 +1802,14 @@ body.act-more-on .act-more{display:flex}
   .float-log:not(.collapsed){left:6px;right:6px;width:auto;max-height:calc(100% - 58px)}
   .float-log-body{padding:8px 10px;font-size:11.5px}
   .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
+  /* 展开时标题条留在原位（贴底），内容往上长 —— 原来标题条跑到面板顶部，
+     手指在原地再点一下就落空；现在收起/展开的触点在同一个位置，上下差 0px。
+     为此收起态的胶囊也要从 bottom:8 抬到与展开态相同的 bottom:52（正好停在芯片行上方）。 */
+  .float-log.collapsed{bottom:52px;max-height:42px}
+  .float-log .float-log-head,.float-log.collapsed .float-log-head{min-height:40px}   /* 两态同高，触点上下差 0px */
+  .float-log:not(.collapsed) .float-log-head{order:2;border-bottom:0;
+    border-top:1px solid rgba(255,255,255,.07)}
+  .float-log:not(.collapsed) .float-log-body{order:1}
 }
 
 @media (max-height:480px){
@@ -1846,7 +1854,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-121200 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-122000 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -22459,7 +22467,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-121200',
+  version: 'v20261230-122000',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

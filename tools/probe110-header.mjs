@@ -1,4 +1,4 @@
-// probe110-header.mjs — v5.112 手机窄档顶栏回归探针
+// probe110-header.mjs — v5.112/113 手机窄档顶栏 + 浮层锚点回归探针
 // 背景：≤400px（375/390/360 档）原来 #open-console 被四个页签挤到第二行，
 //       动作行被推到第三行（y≈90–133），而顶栏固定 96px 高 → 工具栏溢出到画布上，
 //       正好被舞台顶部 12px 的 stage-tipbar 压住（按钮被提示条盖住，点不动）。
@@ -71,8 +71,29 @@ for (const [w, h] of CASES) {
   }
   // 复位到化学页，避免下一轮状态污染
   await val(`document.querySelector('.tab[data-view="chem"]').click(); 'ok'`);
+  await new Promise((r) => setTimeout(r, 600));
+
+  // 实验记录浮层：手机档展开后标题条必须停在原位（内容是往上长的），否则原地再点会落空
+  if (w <= 640) {
+    const L = `(() => {
+      const q = (s) => document.querySelector(s);
+      const b = (e) => { const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height) }; };
+      return { head: b(q('#chem-loghead')), box: b(q('#chem-logwrap')), collapsed: q('#chem-logwrap').classList.contains('collapsed') };
+    })()`;
+    const before = await val(L);
+    await val(`document.querySelector('#chem-loghead').click(); 'ok'`);
+    await new Promise((r) => setTimeout(r, 500));
+    const after = await val(L);
+    ok(!after.collapsed, `${tag}：实验记录可展开`);
+    ok(Math.abs(after.head.t - before.head.t) <= 1 && Math.abs(after.head.b - before.head.b) <= 1,
+      `${tag}：展开前后标题条不位移（top ${before.head.t}→${after.head.t}，bottom ${before.head.b}→${after.head.b}）`);
+    ok(after.box.t < before.box.t - 10, `${tag}：展开时内容向上长（box.top ${before.box.t}→${after.box.t}）`);
+    ok(Math.abs(after.box.b - before.box.b) <= 1, `${tag}：展开时底边不动（${before.box.b}→${after.box.b}）`);
+    await val(`document.querySelector('#chem-loghead').click(); 'ok'`);
+    await new Promise((r) => setTimeout(r, 400));
+  }
 }
 
-console.log(`\nv5.112 顶栏/提示条自检：${pass} 过 / ${fail} 失败`);
+console.log(`\nv5.113 顶栏/提示条/浮层锚点自检：${pass} 过 / ${fail} 失败`);
 ws.close();
 process.exit(fail ? 1 : 0);
