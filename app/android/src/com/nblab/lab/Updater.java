@@ -13,10 +13,12 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 
 /**
  * 自更新：从远端清单取 update.json，比对 versionCode，下载新版 APK 后交给
@@ -29,7 +31,10 @@ import java.net.URL;
  * { "versionCode":2026123003, "versionName":"4.25",
  *   "url":"https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
  *   "urlFallback":"https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
- *   "size":650000, "note":"..." }
+ *   "size":650000, "sha256":"…", "note":"..." }
+ *
+ * 完整性：清单带了 size / sha256 就必须对上才允许调起安装器；对不上直接删包换备用源，
+ * 避免 CDN 截断或中途改包被装进去（v5.115 起）。
  */
 public final class Updater {
 
@@ -110,6 +115,8 @@ public final class Updater {
                 final String remoteName = o.optString("versionName", "");
                 final String apkUrl = o.optString("url", "");
                 final String apkFallback = o.optString("urlFallback", "");
+                final long apkSize = o.optLong("size", 0);
+                final String apkSha = o.optString("sha256", "").trim().toLowerCase();
                 final String note = o.optString("note", "");
                 final int mine = myVersionCode(act);
 
@@ -123,7 +130,7 @@ public final class Updater {
                                 .setTitle("发现新版本 v" + remoteName)
                                 .setMessage("当前 v" + myVersionName(act) + " → 新版本 v" + remoteName
                                         + (note.isEmpty() ? "" : "\n\n" + note))
-                                .setPositiveButton("立即更新", (d, w) -> download(act, apkUrl, apkFallback))
+                                .setPositiveButton("立即更新", (d, w) -> download(act, apkUrl, apkFallback, apkSize, apkSha))
                                 .setNegativeButton("稍后", null)
                                 .show();
                     }
@@ -147,8 +154,13 @@ public final class Updater {
         }
     }
 
-    /** 下载并调起安装：主地址失败再试备用地址 */
+    /** 下载并调起安装：主地址失败再试备用地址；清单要求以清单为准 */
     public static void download(final Activity act, final String apkUrl, final String apkFallback) {
+        download(act, apkUrl, apkFallback, 0, "");
+    }
+
+    public static void download(final Activity act, final String apkUrl, final String apkFallback,
+                                final long expSize, final String expSha) {
         toast(act, "开始下载更新…");
         new Thread(new Runnable() {
             public void run() {
@@ -157,7 +169,8 @@ public final class Updater {
                         ? new String[] { apkUrl } : new String[] { apkUrl, apkFallback };
                 String err = null;
                 for (int i = 0; i < tries.length; i++) {
-                    if (fetchTo(tries[i], target)) {
+                    String why = fetchTo(tries[i], target, expSize, expSha);
+                    if (why == null) {
                         act.runOnUiThread(new Runnable() {
                             public void run() {
                                 toast(act, "下载完成，准备安装");
@@ -166,7 +179,7 @@ public final class Updater {
                         });
                         return;
                     }
-                    err = "第 " + (i + 1) + " 个地址失败";
+                    err = "第 " + (i + 1) + " 个地址：" + why;
                 }
                 final String msg = err == null ? "未知错误" : err;
                 act.runOnUiThread(new Runnable() {
@@ -183,8 +196,8 @@ public final class Updater {
         download(act, apkUrl, "");
     }
 
-    /** 单地址下载到 .part 再改名；成功返回 true，失败清掉残留返回 false */
-    private static boolean fetchTo(String apkUrl, File target) {
+    /** 单地址下载到 .part 再改名；成功返回 null，失败返回原因（原文直接给用户看） */
+    private static String fetchTo(String apkUrl, File target, long expSize, String expSha) {
         File part = new File(target.getParentFile(), "nb-update.apk.part");
         HttpURLConnection c = null;
         try {
@@ -196,17 +209,47 @@ public final class Updater {
             FileOutputStream out = new FileOutputStream(part);
             byte[] buf = new byte[64 * 1024];
             int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            long got = 0;
+            while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); got += n; }
             out.flush();
             out.close();
             in.close();
+            // 完整性：清单里声明了 size / sha256 就必须对上
+            if (expSize > 0 && got != expSize) {
+                part.delete();
+                return "包大小不符（下载 " + got + " / 期望 " + expSize + "）";
+            }
+            if (expSha != null && expSha.length() > 0 && !expSha.equals(sha256Of(part))) {
+                part.delete();
+                return "包校验失败（sha256 不符）";
+            }
             if (target.exists()) target.delete();
-            return part.renameTo(target);
+            return part.renameTo(target) ? null : "改名失败";
         } catch (Exception e) {
             part.delete();
-            return false;
+            return e.getClass().getSimpleName();
         } finally {
             if (c != null) c.disconnect();
+        }
+    }
+
+    /** 文件 SHA-256 小写十六进制；出错返回空串（调用方按校验不过处理） */
+    private static String sha256Of(File f) {
+        FileInputStream in = null;
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            in = new FileInputStream(f);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            byte[] d = md.digest();
+            StringBuilder sb = new StringBuilder(d.length * 2);
+            for (byte b : d) sb.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignore) {}
         }
     }
 

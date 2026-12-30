@@ -2,8 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>物化实验室 · 化学 / 物理电学</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Ctext x='16' y='22' font-size='11' font-weight='700' fill='%23fff' text-anchor='middle' font-family='Arial'%3E物化%3C/text%3E%3C/svg%3E">
 <style>
 /* styles/tokens.css */
 /* tokens.css — 全站唯一尺寸源（v5.108 批 1）
@@ -1410,6 +1411,8 @@ button,.tab,.tbtn,.btn,.chip,.tool,.reagent,.lib-cat,.lib-toggle,.exp-item,
 .zoom-menu button,.su-quick button,.seg button,.modal-tabs button,.p3-btn,
 .dtable-head .x,.insp-title .x,.drawer-head .x,.modal-head .x,toggle{ touch-action:manipulation }
 #chem-svg,#phy-svg,#phy3d,.stage,.canvas-wrap,.dtable-wrap,.tb-layer{touch-action:none}
+/* 页面已允许双指缩放（v5.115 解禁 user-scalable）；顶栏实验名靠双击改名，单独关掉双击缩放 */
+.doc-title{touch-action:manipulation}
 
 /* ② 触控尺寸：所有可点元素至少 40px 高（顶栏 52px 装得下） */
 .tbtn{min-height:40px;padding:8px 12px;font-size:12.5px;gap:6px}
@@ -1854,7 +1857,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-122000 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-134000 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -22467,7 +22470,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-122000',
+  version: 'v20261230-134000',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

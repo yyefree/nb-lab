@@ -12,6 +12,8 @@ button,.tab,.tbtn,.btn,.chip,.tool,.reagent,.lib-cat,.lib-toggle,.exp-item,
 .zoom-menu button,.su-quick button,.seg button,.modal-tabs button,.p3-btn,
 .dtable-head .x,.insp-title .x,.drawer-head .x,.modal-head .x,toggle{ touch-action:manipulation }
 #chem-svg,#phy-svg,#phy3d,.stage,.canvas-wrap,.dtable-wrap,.tb-layer{touch-action:none}
+/* 页面已允许双指缩放（v5.115 解禁 user-scalable）；顶栏实验名靠双击改名，单独关掉双击缩放 */
+.doc-title{touch-action:manipulation}
 
 /* ② 触控尺寸：所有可点元素至少 40px 高（顶栏 52px 装得下） */
 .tbtn{min-height:40px;padding:8px 12px;font-size:12.5px;gap:6px}

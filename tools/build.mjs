@@ -51,12 +51,15 @@ if (clash.length) {
 
 const js = order.map(o => `/* ---- ${o.file} ---- */\n` + o.code).join('\n');
 
+/* dist 的 <head> 直接取 index.html 的（去掉外链 CSS），避免两处各写一份 viewport/title 走样 */
+const srcHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const headRaw = srcHtml.split('</head>')[0].replace(/^[\s\S]*?<head>/, '')
+  .replace(/<link[^>]*href="styles\/[^"]*"[^>]*>\s*/g, '').trim();
+
 const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>物化实验室 · 化学 / 物理电学</title>
+${headRaw}
 <style>
 ${css}
 </style>

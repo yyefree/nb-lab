@@ -22,6 +22,7 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $dst = Join-Path $dir 'NB-Lab.apk'
 Copy-Item -LiteralPath $apkSrc -Destination $dst -Force
 $size = (Get-Item -LiteralPath $dst).Length
+$sha = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash.ToLowerInvariant()
 
 $base = 'https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw'
 $note = if ($Note) { $Note } else { "物化实验室 v$vn（versionCode $vc）：化学/物理电学/力学/光热四科实验台，修 bug 与小优化。" }
@@ -32,6 +33,7 @@ $obj = [ordered]@{
     url         = "$base/apk/NB-Lab.apk?ref=main"
     urlFallback = 'https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk'
     size        = [int64]$size
+    sha256      = $sha
     note        = $note
     channel     = 'atomgit'
     published   = (Get-Date -Format 'yyyy-MM-dd HH:mm')
