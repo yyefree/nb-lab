@@ -238,4 +238,4 @@ function waterGasTest(v, kind) {
   return { ok: true, kind: isH2 ? 'h2' : 'o2', used: +amt.toFixed(2) };
 }
 
-export { electrodesOf, powerOn, electrolyze, electrolyzeStop, platesOf, plateIn, bridgeInto, galvanicEmf, galvanicSetup, galvanize, galvanicStop, waterEly, waterElyStop, waterGasTest };
+export { electrodesOf, powerOn, electrolyze, electrolyzeStop, platesOf, galvanicEmf, galvanicSetup, galvanize, galvanicStop, waterEly, waterElyStop, waterGasTest };

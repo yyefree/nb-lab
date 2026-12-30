@@ -1,4 +1,4 @@
-# 物化实验室 · v20261231-062148
+# 物化实验室 · v20261231-064243
 
 网页版虚拟实验台，对标 NB 实验室（NOBOOK）的**初中化学**、**初中物理·电学**、**初中物理·力学**与**初中物理·光与热**四大模块：
 左侧画布自由拼装器材、右侧器材/药品架拖放取用、顶部实验库一键搭建、步骤引导与自动评分、资料面板随时查阅。
@@ -8,6 +8,12 @@
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
 - 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
 
+## 更新 · v5.121：audit 提示清零（导出边界收敛 + 审计解析修正）
+
+- 大文件拆分完成后，`tools/audit613.mjs` 还挂着 6 条「未使用导出」提示。逐条查证：**没有一条是真死代码，全是导出放得太宽或审计看错**。
+- 收回 4 处内部函数：`chem/electro.js` 的 `plateIn`/`bridgeInto`（只在本文件配对双液原电池时用）、`chem/inspbind.js` 的 `bindInsp`（只用于末尾 `setInspBinder` 自注册）、`opt/scenes-heat.js` 的 `curveMini`（只画熔化/沸腾的温度—时间小图）、`ui/libcollapse.js` 的 `setLibCollapsed`/`isLibCollapsed`/`toggleLib`/`refreshLibToggles`（只服务 `initLibToggles`）。
+- 修审计工具的两处盲点：① **转发导出** `export { … } from 'x.js'`（含多行）现在既算依赖边，也把被转发名单记为「有人在用」——`phy/core.js` 转发 `model.js` 的 `BULB_C_F`/`BULB_K_F`/`partSize`/`ohmMeasure`/`solveCircuit`，实际 `phy/energy.js` 一直在用；② 扫本地导出名单前先剥掉转发导出语句，否则多行 `export {` 会一路吃到后面某个 `};`，把中间代码串成假名单。
+- 结果：`audit613` **问题 0 条 / 提示 0 条**；`probe594` dev 28/28、dist 21/21；`runall` 全量 FAIL 0。功能行为零变化，dist 只差版本串 1 B。
 ## 更新 · v5.119：内联折叠面板纳入返回层级
 
 - 之前「实验记录」「电表读数」「力学数据表」「光热数据表」是可折叠内联面板，不属于浮层层级，按返回键时不会被收起，而是直接进入「再按一次退出」。学生划一下，记录面板还开着，应用先问要不要退，语义拧着。

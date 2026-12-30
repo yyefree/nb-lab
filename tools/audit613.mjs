@@ -45,9 +45,21 @@ for (const f of files) {
     if (!imported.has(dep)) imported.set(dep, []);
     imported.get(dep).push({ from: f, names });
   }
+  /* 转发导出（export { a, b } from 'x.js'，允许多行、允许换行）：
+     既构成依赖边，也说明 x.js 的这些名字确有人在用，不能算「未使用导出」 */
+  for (const m of raw.matchAll(/^export\s*\{([\s\S]*?)\}\s*from\s*'([^']+)';/gm)) {
+    const dep = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2]));
+    deps.push(dep);
+    const names = [...m[1].matchAll(/([A-Za-z_$][\w$]*)/g)].map((x) => x[1]).filter((n) => n !== 'as');
+    if (!imported.has(dep)) imported.set(dep, []);
+    imported.get(dep).push({ from: f, names });
+  }
   imports.set(f, [...new Set(deps)]);
   const names = [];
-  for (const m of raw.matchAll(/^export\s*\{([\s\S]*?)\};/gm)) {
+  /* 本地 export { … };（不带 from 的才是本文件对外名单）：
+     先剥掉所有转发导出语句，否则多行 export { 会被吃到后面某一个 }; 里，串成假名单 */
+  const localRaw = raw.replace(/^export\s*\{[\s\S]*?\}\s*from\s*'[^']+';/gm, '');
+  for (const m of localRaw.matchAll(/^export\s*\{([^}]*)\};/gm)) {
     for (const n of m[1].split(',')) {
       const t = n.trim().split(/\s+as\s+/).pop().trim();
       if (t) names.push(t);

@@ -1,11 +1,11 @@
 {
-  "versionCode": 2026123101,
-  "versionName": "4.44",
+  "versionCode": 2026123102,
+  "versionName": "4.45",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 677856,
-  "sha256": "57998e76658a6c4db5ba2c260ac66c0796523ee0a39f6bd81f93a3caf4b6a70e",
-  "note": "v5.120 大文件拆分重构收尾：phy/ui.js 拆为 presets/insp/table，全部源文件 <900 行，audit613 0 问题，功能与 API 不变",
+  "sha256": "a0dda1eb7e4011c9fef4bcdf65ea26e378bc917050fe875a7a2845ffcc6ef3f0",
+  "note": "v5.121 audit 提示清零：electro/inspbind/scenes-heat/libcollapse 内部函数收回 export，audit 与 build 对转发导出/副作用导入的解析修正；功能零变化",
   "channel": "atomgit",
-  "published": "2026-12-31 06:22"
+  "published": "2026-12-31 06:43"
 }

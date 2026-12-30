@@ -528,5 +528,3 @@ function bindInsp(box, v) {
 }
 
 setInspBinder(bindInsp);
-
-export { bindInsp };

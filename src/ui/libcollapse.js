@@ -29,7 +29,7 @@ function paint(lib, on) {
 }
 
 /** 收起/展开某个库（传 .library 元素或其中任意子元素） */
-export function setLibCollapsed(node, on) {
+function setLibCollapsed(node, on) {
   const lib = node && node.closest ? node.closest('.library') : null;
   const view = viewOf(lib);
   if (!view) return;
@@ -39,16 +39,16 @@ export function setLibCollapsed(node, on) {
   document.dispatchEvent(new CustomEvent('nb:relayout'));
 }
 
-export function isLibCollapsed(node) {
+function isLibCollapsed(node) {
   const lib = node && node.closest ? node.closest('.library') : null;
   const view = viewOf(lib);
   return !!(view && view.classList.contains('lib-collapsed'));
 }
 
-export function toggleLib(node) { setLibCollapsed(node, !isLibCollapsed(node)); }
+function toggleLib(node) { setLibCollapsed(node, !isLibCollapsed(node)); }
 
 /** 屏幕转屏后箭头方向可能变，重画一次 */
-export function refreshLibToggles() {
+function refreshLibToggles() {
   document.querySelectorAll('.view.lib-collapsed .library').forEach((lib) => paint(lib, true));
   document.querySelectorAll('.view:not(.lib-collapsed) .library').forEach((lib) => paint(lib, false));
 }

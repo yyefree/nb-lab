@@ -161,4 +161,4 @@ function heatScene() {
   s += oText(310, 500, '不计热损失：Q放 = Q吸 → c m₁(t₁ − t) = c m₂(t − t₂)，与比热容无关', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
   return s;
 }
-export { thermoScene, curveMini, meltScene, boilScene, heatScene };
+export { thermoScene, meltScene, boilScene, heatScene };
