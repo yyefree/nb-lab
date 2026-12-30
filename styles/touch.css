@@ -23,14 +23,14 @@ button,.tab,.tbtn,.btn,.chip,.tool,.reagent,.lib-cat,.lib-toggle,.exp-item,
 .btn.sm{min-height:36px;padding:7px 11px}
 .lib-toggle{width:40px;height:40px;flex:0 0 40px;font-size:14px;border-radius:10px}
 .lib-search{font-size:13px;padding:9px 11px}
-.lib-cat{min-height:40px;padding:8px 11px;font-size:11.5px}
+.lib-cat{min-height:40px;padding:8px 11px;font-size:var(--fs-xs)}
 .tool{padding:10px 4px 8px;gap:5px;min-height:72px}
 .tool svg{width:42px;height:34px}
-.tool span{font-size:11.5px}
+.tool span{font-size:var(--fs-xs)}
 .reagent{padding:9px 8px;gap:9px;min-height:40px}
 .reagent .dot{width:16px;height:16px;flex:0 0 16px}
 .reagent .nm{font-size:12.5px}
-.reagent .fm{font-size:10.5px}
+.reagent .fm{font-size:var(--fs-xs)}
 .exp-item{padding:11px 12px;margin-bottom:9px;font-size:12.5px;min-height:44px}
 .zoom-btn{min-height:40px;min-width:58px;font-size:13px}
 .zoom-menu button{min-height:44px;font-size:12.5px}
@@ -55,7 +55,7 @@ input[type=range]{height:34px}
 .qz-chip{min-height:38px;padding:8px 13px}
 .qz-opts label{min-height:44px;padding:10px 12px}
 .qz-actions button,.qz-row select{min-height:38px}
-.curve-head .mini,.kin-foot .mini{min-height:30px;padding:4px 9px;font-size:11px}
+.curve-head .mini,.kin-foot .mini{min-height:30px;padding:4px 9px;font-size:var(--fs-xs)}
 .curve-head .x{min-width:32px;min-height:32px}
 .lib-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 
@@ -116,10 +116,10 @@ body.act-more-on .act-more{display:flex}
   .topbar{flex-wrap:wrap;align-items:center;gap:3px 6px;padding-top:3px;padding-bottom:3px;
     overflow:visible;height:var(--tb-h)}
   .brand{order:1;gap:7px}
-  .logo{width:30px;height:30px;flex:0 0 30px;font-size:11px}
+  .logo{width:30px;height:30px;flex:0 0 30px;font-size:var(--fs-xs)}
   .brand-txt{display:none !important}
   .tabs{order:2;margin-left:0;padding:2px}
-  .tab{padding:8px 7px;min-height:40px;font-size:11.5px}
+  .tab{padding:8px 7px;min-height:40px;font-size:var(--fs-xs)}
   .tab span{display:none}
   #open-console{order:3;flex:0 0 40px;margin-left:auto;min-height:40px;width:40px;padding:8px 0;justify-content:center;font-size:14px}
   .oc-tx{display:none}          /* 手机上只留图标，三个学科页签才能挤进第一行 */
@@ -145,12 +145,12 @@ body.act-more-on .act-more{display:flex}
      具体数值统一放在文件末尾「v5.110 浮层统一」一节，这里不再重复写 */
   .readout{gap:6px;margin-bottom:6px}
   .meter{padding:6px 8px}
-  .meter .lb{font-size:9.5px}
+  .meter .lb{font-size:var(--fs-xs)}
   .meter .vl{font-size:14px}
-  .status-bar{font-size:11px;padding:7px 9px;margin-bottom:7px}
+  .status-bar{font-size:var(--fs-xs);padding:7px 9px;margin-bottom:7px}
   /* 器材检查器：改成贴底的半屏抽屉，不再压在场景顶部（v5.93 起可拖拽收缩） */
   .float-card{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;
-    max-height:72%;border-radius:14px 14px 0 0;font-size:11.5px;z-index:9;padding-top:20px}
+    max-height:72%;border-radius:14px 14px 0 0;font-size:var(--fs-xs);z-index:9;padding-top:20px}
   /* 顶部把手：拖动改高度、轻点收起（逻辑在 src/ui/dragsheet.js） */
   .float-card> .ins-grip{position:absolute;left:0;right:0;top:0;height:22px;z-index:3;
     touch-action:none;cursor:grab;background:transparent}
@@ -158,19 +158,23 @@ body.act-more-on .act-more{display:flex}
     width:46px;height:5px;border-radius:3px;background:rgba(150,175,205,.5)}
   .float-card> .ins-grip:active::after{background:rgba(120,180,255,.95);width:60px}
   .float-card{transition:height .18s ease,max-height .18s ease}
-  .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:11px}
-  /* 底部芯片行独占一行，不再和右下角浮层抢宽度 */
-  .stage-status{max-width:calc(100% - 16px);overflow:hidden;flex-wrap:nowrap;bottom:6px;left:8px;gap:6px}
-  .stage-status .env-info{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
+  .stage-tipbar{left:6px;right:6px;transform:none;max-width:none;font-size:var(--fs-xs)}
+  /* 底部芯片行独占一行，不再和右下角浮层抢宽度。
+     v5.117：字号抬到 12px 后 375 档三个芯片必然挤成省略号，改成可横滑 ——
+     芯片各自保持完整文字（flex:0 0 auto），手指往左一推就能看全，与页签横滑同一降级口径 */
+  .stage-status{max-width:calc(100% - 16px);overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;
+    bottom:6px;left:8px;gap:6px;scrollbar-width:none}
+  .stage-status::-webkit-scrollbar{display:none}
+  .stage-status .env-info{flex:0 0 auto;white-space:nowrap;font-size:var(--fs-xs)}
   .steps{top:6px;width:calc(100% - 12px);padding:6px 8px}
-  .pour-hint{top:8px;font-size:11.5px;max-width:calc(100% - 20px)}
+  .pour-hint{top:8px;font-size:var(--fs-xs);max-width:calc(100% - 20px)}
 
   .modal{padding:0}
   .modal-box{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;border:0}
   .modal-head{padding:12px;padding-top:max(12px,env(safe-area-inset-top,0px))}
   .modal-body{padding:10px 12px;font-size:12px;
     padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
-  .modal-body table{font-size:11.5px}
+  .modal-body table{font-size:var(--fs-xs)}
   .modal-body th,.modal-body td{padding:7px 6px}
   .modal-body .el{width:52px;padding:6px 0}
 
@@ -217,7 +221,7 @@ body.act-more-on .act-more{display:flex}
     scrollbar-width:none;padding:6px;gap:6px}
   .p3-bar::-webkit-scrollbar{display:none}
   .p3-btn{flex:0 0 auto;white-space:nowrap}
-  .p3-stat{flex:0 0 auto;font-size:11px;padding:0 4px}
+  .p3-stat{flex:0 0 auto;font-size:var(--fs-xs);padding:0 4px}
   #phy3d.on ~ .stage-status,#phy3d.on ~ .float-log{display:none}
   /* 浮层尺寸见文件末尾「v5.110 浮层统一」一节 */
   .float-card{max-height:calc(100% - 96px)}
@@ -233,8 +237,8 @@ body.act-more-on .act-more{display:flex}
   #chem-present,#chem-help,#phy-present,#phy-autoroute,#phy-dup{display:none !important}
   /* 横屏最缺的是高度：实验名让位、分类条压成一行横滑 */
   .doc-title{display:none !important}
-  .tbtn{padding:7px 9px;font-size:11.5px;min-height:36px}
-  .tab{min-height:36px;padding:7px 10px;font-size:11.5px}
+  .tbtn{padding:7px 9px;font-size:var(--fs-xs);min-height:36px}
+  .tab{min-height:36px;padding:7px 10px;font-size:var(--fs-xs)}
   /* 库位置/边框由 tokens.css 决定（矮屏已在 tokens 里强制 side + 216px），这里不再重复 */
   .lib-top{padding:7px 8px 5px}
   .lib-search{padding:7px 9px;min-height:38px}
@@ -248,7 +252,7 @@ body.act-more-on .act-more{display:flex}
   .tool-grid{grid-template-columns:1fr 1fr;gap:6px}
   .tool{min-height:58px}
   .tool svg{width:34px;height:28px}
-  .stage-tipbar{font-size:10.5px;padding:4px 9px}
+  .stage-tipbar{font-size:var(--fs-xs);padding:4px 9px}
   .steps{top:6px;width:calc(100% - 16px)}
   .float-card{top:8px;max-height:calc(100% - 60px)}
   .modal{padding:6px}
@@ -266,7 +270,7 @@ body.act-more-on .act-more{display:flex}
    原来居中时正好压在电源、开关、电流表上（真机反馈的遮挡问题） */
 @media (min-width:880px){
   .steps{left:auto;right:10px;top:52px;transform:none;width:min(300px,26vw);padding:7px 11px 8px}
-  .steps .st-txt{font-size:11.5px}
+  .steps .st-txt{font-size:var(--fs-xs)}
   .steps .st-dots{margin-top:6px}
 }
 
@@ -274,7 +278,7 @@ body.act-more-on .act-more{display:flex}
 @media (max-height:520px){
   .steps{left:auto;right:8px;top:6px;transform:none;width:min(300px,40vw);padding:5px 9px 6px}
   .steps .st-dots{display:none}
-  .steps .st-txt{font-size:10.5px;margin-top:1px;line-height:1.35;max-height:30px;overflow:hidden}
+  .steps .st-txt{font-size:var(--fs-xs);margin-top:1px;line-height:1.35;max-height:30px;overflow:hidden}
 }
 
 /* 全尺寸通用：底部芯片行（缩放 + 环境读数）高 40px、距底 10px，画布统一让出 50px，
@@ -345,12 +349,13 @@ body.act-more-on .act-more{display:flex}
 .float-log.collapsed .chem-chart{display:none}
 .float-log.collapsed{width:auto;max-width:min(320px,60vw)}
 @media (max-width:880px){
-  .float-log.collapsed{left:auto;right:8px;bottom:8px;width:auto;
-    max-width:min(142px,42vw);max-height:40px;border-radius:10px}
-  .float-log.collapsed .float-log-head{min-height:38px;padding:8px 10px;font-size:11.5px;gap:5px}
+  .float-log.collapsed{left:auto;right:8px;bottom:52px;width:auto;
+    max-width:min(142px,42vw);max-height:44px;border-radius:10px}
+  .float-log.collapsed .float-log-head{min-height:40px;padding:8px 10px;font-size:var(--fs-xs);gap:5px}
   .float-log.collapsed .float-log-head .dot{width:5px;height:5px}
-  .float-log.collapsed .float-log-head .arr{font-size:9px}
-  /* 展开时仍是贴底大面板，别盖住底部芯片行 */
+  .float-log.collapsed .float-log-head .arr{font-size:var(--fs-xs)}
+  /* 展开时仍是贴底大面板，别盖住底部芯片行；收起态的胶囊也停在同一条线上，
+     两态触点上下差 0px（v5.117：原来收起态在 bottom:8，展开会跳 44px） */
   .float-log:not(.collapsed){bottom:52px}
 }
 
@@ -393,6 +398,16 @@ body.act-more-on .act-more{display:flex}
 /* 全尺寸：让开底部 40px 芯片行，别压住 100% / 25℃ */
 .float-log,.dtable-wrap{bottom:56px}
 
+/* ── 全尺寸（v5.117 从 ≤640 推广到桌面/平板）──
+   实验记录的标题条钉在面板底边、内容往上长：原来桌面/平板展开后标题条跳到
+   面板顶部，手指在原地再点一下就落空；两态标题条同高，触点上下差 0px。
+   ≤640 只保留位置差异（bottom / 宽度），行为规则不再按档重复。 */
+.float-log .float-log-head,.float-log.collapsed .float-log-head{min-height:40px}
+.float-log.collapsed{max-height:42px}
+.float-log:not(.collapsed) .float-log-head{order:2;border-bottom:0;
+  border-top:1px solid rgba(255,255,255,.07)}
+.float-log:not(.collapsed) .float-log-body{order:1}
+
 @media (max-width:880px){
   /* 平板/手机：高度按「画布高 - 标题条与芯片」给足，表格 / 电表卡片不再被裁成半截 */
   .float-log{width:min(260px,44vw);max-height:calc(100% - 96px)}
@@ -404,20 +419,17 @@ body.act-more-on .act-more{display:flex}
   /* 手机竖屏：贴底、可长高、内部滚动；展开后才允许铺满宽度 */
   .float-log{left:auto;right:6px;bottom:52px;width:min(300px,calc(100vw - 16px));max-height:52px}
   .float-log:not(.collapsed){left:6px;right:6px;width:auto;max-height:calc(100% - 58px)}
-  .float-log-body{padding:8px 10px;font-size:11.5px}
+  .float-log-body{padding:8px 10px;font-size:var(--fs-xs)}
   .dtable-wrap{left:6px;right:6px;width:auto;bottom:52px;max-height:calc(100% - 92px)}
-  /* 展开时标题条留在原位（贴底），内容往上长 —— 原来标题条跑到面板顶部，
-     手指在原地再点一下就落空；现在收起/展开的触点在同一个位置，上下差 0px。
-     为此收起态的胶囊也要从 bottom:8 抬到与展开态相同的 bottom:52（正好停在芯片行上方）。 */
-  .float-log.collapsed{bottom:52px;max-height:42px}
-  .float-log .float-log-head,.float-log.collapsed .float-log-head{min-height:40px}   /* 两态同高，触点上下差 0px */
-  .float-log:not(.collapsed) .float-log-head{order:2;border-bottom:0;
-    border-top:1px solid rgba(255,255,255,.07)}
-  .float-log:not(.collapsed) .float-log-body{order:1}
+  /* 展开时标题条留在原位（贴底），内容往上长 —— 行为规则已提到文件上方全尺寸块。
+     收起态胶囊从 bottom:8 抬到与展开态相同的 bottom:52（正好停在芯片行上方）。 */
+  .float-log.collapsed{bottom:52px}
 }
 
 @media (max-height:480px){
   /* 手机横屏：最缺高度，浮层压到芯片行上方 */
   .float-log{left:auto;right:8px;bottom:46px;width:min(260px,46vw);max-height:calc(100% - 88px)}
+  .float-log:not(.collapsed){bottom:46px}
+  .float-log.collapsed{bottom:46px}   /* 两态同一线，触点 0 位移 */
   .dtable-wrap{bottom:46px;max-height:calc(100% - 88px)}
 }

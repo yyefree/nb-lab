@@ -19,9 +19,9 @@
 /* 药品 A-Z 索引 */
 .sp-index{display:flex;flex-wrap:wrap;gap:3px;margin:0 2px 6px;padding:4px 5px;
   border:1px solid #333b45;border-radius:7px;background:rgba(255,255,255,.03)}
-.sp-index b{font-size:9.5px;color:#8d99a7;cursor:pointer;padding:1px 4px;border-radius:4px;font-weight:600}
+.sp-index b{font-size:var(--fs-xs);color:#8d99a7;cursor:pointer;padding:1px 4px;border-radius:4px;font-weight:600}
 .sp-index b:hover{background:rgba(63,140,255,.2);color:#bcd7ff}
-.sp-group{font-size:9.5px;color:#6f7a87;padding:5px 2px 3px;margin-top:2px;
+.sp-group{font-size:var(--fs-xs);color:#6f7a87;padding:5px 2px 3px;margin-top:2px;
   border-bottom:1px solid rgba(255,255,255,.06);letter-spacing:.5px}
 
 
@@ -43,9 +43,9 @@
 .weigh-scale input{width:100%;accent-color:#3f8cff}
 .weigh-quick{display:flex;gap:6px;justify-content:center;margin:8px 0 2px;flex-wrap:wrap}
 .weigh-quick button{border:1px solid #333c47;background:rgba(255,255,255,.03);color:#b9c6d4;
-  font-size:11px;padding:4px 9px;border-radius:7px;cursor:pointer}
+  font-size:var(--fs-xs);padding:4px 9px;border-radius:7px;cursor:pointer}
 .weigh-quick button:hover{border-color:#3f8cff;color:#cfe2ff}
-.weigh-tip{font-size:10.5px;line-height:1.6;color:#78848f;margin:8px 0 4px}
+.weigh-tip{font-size:var(--fs-xs);line-height:1.6;color:#78848f;margin:8px 0 4px}
 .weigh-ft{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px 12px;border-top:1px solid #232b35}
 .weigh-ft button{font-size:12px;padding:6px 14px;border-radius:8px;cursor:pointer;border:1px solid #333c47;
   background:rgba(255,255,255,.04);color:#c8d3df}
@@ -57,34 +57,34 @@
 .curve-panel{position:absolute;right:14px;bottom:86px;width:314px;display:none;background:#0e1c2b;border:1px solid #2b4866;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);padding:8px 8px 6px;z-index:34}
 .curve-panel.on{display:block}
 .curve-head{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfe0f0;font-weight:600;margin-bottom:4px}
-.curve-head .curve-t{margin-left:auto;font-family:Consolas,monospace;font-size:11px;color:#7fb2ff}
+.curve-head .curve-t{margin-left:auto;font-family:Consolas,monospace;font-size:var(--fs-xs);color:#7fb2ff}
 .curve-head .x{background:none;border:0;color:#8ba3ba;font-size:13px;cursor:pointer;padding:0 2px}
 .curve-svg{width:100%;height:132px;display:block}
-.curve-foot{display:flex;justify-content:space-between;font-size:11px;color:#8ba3ba;font-family:Consolas,monospace;padding:2px 2px 0;border-top:1px solid #1e3450}
+.curve-foot{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:#8ba3ba;font-family:Consolas,monospace;padding:2px 2px 0;border-top:1px solid #1e3450}
 .curve-foot span{white-space:nowrap}
-.curve-legend{display:flex;gap:10px;padding:2px 2px 3px;font-size:10px;color:#9db3c8}
+.curve-legend{display:flex;gap:10px;padding:2px 2px 3px;font-size:var(--fs-xs);color:#9db3c8}
 .curve-legend span{display:flex;align-items:center;gap:4px}
 .curve-legend i{width:10px;height:2.4px;border-radius:2px;display:inline-block}
-.curve-head .mini{background:#16293c;border:1px solid #2f5478;color:#9fc4e8;font-size:10px;border-radius:5px;padding:1px 6px;cursor:pointer}
+.curve-head .mini{background:#16293c;border:1px solid #2f5478;color:#9fc4e8;font-size:var(--fs-xs);border-radius:5px;padding:1px 6px;cursor:pointer}
 .curve-head .mini:hover{background:#22456a}
 
 /* ===== 速率分析页签（v4.5） ===== */
 .kin-tabs{display:flex;gap:4px;margin:2px 0 6px}
-.kin-tabs button{flex:1;font-size:11px;padding:3px 0;border-radius:6px;cursor:pointer;border:1px solid #24384f;background:rgba(255,255,255,.03);color:#8fa8bf}
+.kin-tabs button{flex:1;font-size:var(--fs-xs);padding:3px 0;border-radius:6px;cursor:pointer;border:1px solid #24384f;background:rgba(255,255,255,.03);color:#8fa8bf}
 .kin-tabs button.on{background:#1c3a5a;border-color:#3f8cff;color:#d8e9ff;font-weight:600}
 .kin-body{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
-.kin-row{display:flex;justify-content:space-between;font-size:11px;color:#8ba3ba;padding:1px 2px}
+.kin-row{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:#8ba3ba;padding:1px 2px}
 .kin-row b{color:#dbe8f5;font-family:Consolas,monospace;font-weight:600}
-.kin-fit{font-size:10.5px;line-height:1.65;color:#8fc7ff;background:#12283c;border:1px solid #23486c;border-radius:7px;padding:6px 8px}
+.kin-fit{font-size:var(--fs-xs);line-height:1.65;color:#8fc7ff;background:#12283c;border:1px solid #23486c;border-radius:7px;padding:6px 8px}
 .kin-fit b{color:#ffd479}
 .kin-fit.dim{color:#8899aa;border-color:#24384f;background:#101c28}
 .kin-note2{color:#7fe0a8}
-.kin-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:10.5px;font-family:Consolas,monospace;color:#b7c9da}
+.kin-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:var(--fs-xs);font-family:Consolas,monospace;color:#b7c9da}
 .kin-table th{color:#7d93a9;font-weight:500;text-align:right;padding:2px 3px;border-bottom:1px solid #1e3450}
 .kin-table td{text-align:right;padding:2px 3px;border-bottom:1px solid #16283c}
 .kin-table th:first-child,.kin-table td:first-child{text-align:left;color:#6f8298}
-.kin-foot{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#7d93a9;padding:5px 2px 1px}
-.kin-foot .mini{background:#16293c;border:1px solid #2f5478;color:#9fc4e8;font-size:10px;border-radius:5px;padding:1px 8px;cursor:pointer}
+.kin-foot{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-xs);color:#7d93a9;padding:5px 2px 1px}
+.kin-foot .mini{background:#16293c;border:1px solid #2f5478;color:#9fc4e8;font-size:var(--fs-xs);border-radius:5px;padding:1px 8px;cursor:pointer}
 
 /* 活化能结果框（v4.6） */
 .kin-fit.ea{color:#ffce7a;border-color:#5a4526;background:#241d10;margin-top:5px}

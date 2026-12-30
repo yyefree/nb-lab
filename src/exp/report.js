@@ -235,7 +235,7 @@ export function rpExport() {
     'td.ok{color:#1f9d55}td.cur{color:#c47f00}' +
     '.rp-mute{color:#8a99ae;font-size:12.5px}' +
     '.rp-write{color:#8a99ae}' +
-    '.rp-ft{margin-top:26px;font-size:11.5px;color:#9aa8bc;text-align:center;border-top:1px dashed #dde4ef;padding-top:12px}' +
+    '.rp-ft{margin-top:26px;font-size:12px;color:#9aa8bc;text-align:center;border-top:1px dashed #dde4ef;padding-top:12px}' +
     '@media print{body{background:#fff}.rp-doc{box-shadow:none;margin:0;max-width:none}}';
   const html = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +

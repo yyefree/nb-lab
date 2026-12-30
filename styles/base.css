@@ -27,12 +27,12 @@ button{font-family:inherit}
   overflow-x:auto;scrollbar-width:none;
   background:#15181d;border-bottom:1px solid #2c323a;z-index:30}
 .brand{display:flex;align-items:center;gap:9px;flex:0 0 auto}
-.logo{width:30px;height:30px;border-radius:8px;flex:0 0 30px;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:-.5px;
+.logo{width:30px;height:30px;border-radius:8px;flex:0 0 30px;color:#fff;font-weight:800;font-size:var(--fs-xs);letter-spacing:-.5px;
   background:linear-gradient(150deg,#4f8cff,#1d5bd6);display:flex;align-items:center;justify-content:center;
   box-shadow:0 3px 10px rgba(47,111,237,.42),inset 0 1px 0 rgba(255,255,255,.3)}
 .brand-txt h1{margin:0;font-size:13.5px;font-weight:700;white-space:nowrap}
 .brand-txt{min-width:0}
-.brand-txt p{margin:1px 0 0;font-size:9.5px;color:#7d8896;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-txt p{margin:1px 0 0;font-size:var(--fs-xs);color:#7d8896;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{display:flex;gap:4px;margin-left:6px;background:rgba(255,255,255,.06);padding:3px;border-radius:9px}
 .tab{border:0;background:transparent;color:#9aa5b3;font-size:12px;font-weight:600;padding:6px 12px;
   border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:.16s;white-space:nowrap}
@@ -47,7 +47,7 @@ button{font-family:inherit}
 @media (max-width:1660px){.tbtn i{display:none}}
 .top-actions .grp{display:none;gap:6px;align-items:center}
 .top-actions .grp.on{display:flex}
-.tbtn{border:1px solid transparent;background:rgba(255,255,255,.07);color:#c6d1de;font-size:11.5px;
+.tbtn{border:1px solid transparent;background:rgba(255,255,255,.07);color:#c6d1de;font-size:var(--fs-xs);
   font-weight:600;padding:6px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;
   gap:5px;transition:.15s;white-space:nowrap}
 .tbtn:hover{background:rgba(255,255,255,.14);color:#fff}
@@ -60,7 +60,7 @@ button{font-family:inherit}
 .btn:hover{background:rgba(255,255,255,.18)}
 .btn.primary{background:linear-gradient(140deg,#4a90ff,#2a6fe0);color:#fff;box-shadow:0 3px 10px rgba(47,111,237,.3)}
 .btn.danger{background:rgba(226,85,77,.16);color:#ff9a93}
-.btn.sm{padding:5px 9px;font-size:11.5px}
+.btn.sm{padding:5px 9px;font-size:var(--fs-xs)}
 .btn.block{width:100%;display:flex;justify-content:center}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 

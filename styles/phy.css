@@ -4,21 +4,21 @@
 .readout{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
 .meter{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:9px;
   padding:8px 9px}
-.meter .lb{font-size:10px;color:#93a0b0;margin-bottom:2px}
+.meter .lb{font-size:var(--fs-xs);color:#93a0b0;margin-bottom:2px}
 .meter .vl{font-size:16px;font-weight:700;color:#f0f5fb;font-family:Consolas,monospace}
-.meter .vl small{font-size:10px;font-weight:600;color:#8d99a7;margin-left:2px}
+.meter .vl small{font-size:var(--fs-xs);font-weight:600;color:#8d99a7;margin-left:2px}
 .meter.alert{background:rgba(226,85,77,.13);border-color:rgba(226,85,77,.34)}
 .meter.alert .vl{color:#ff8b83}
 .meter.ok{background:rgba(53,176,106,.12);border-color:rgba(53,176,106,.3)}
 .meter.ok .vl{color:#6ee0a2}
 .slider-row{margin:9px 0}
-.slider-row label{display:flex;justify-content:space-between;font-size:11.5px;color:#a7b4c3;margin-bottom:5px}
+.slider-row label{display:flex;justify-content:space-between;font-size:var(--fs-xs);color:#a7b4c3;margin-bottom:5px}
 .slider-row label b{color:#e7edf5;font-family:Consolas,monospace}
 input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:4px;background:#414a56;outline:0}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
   background:#eaf1fa;border:3px solid var(--brand);cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .seg{display:flex;background:rgba(255,255,255,.06);border-radius:8px;padding:3px;gap:3px;margin:6px 0}
-.seg button{flex:1;border:0;background:transparent;font-size:11.5px;padding:6px 4px;border-radius:6px;
+.seg button{flex:1;border:0;background:transparent;font-size:var(--fs-xs);padding:6px 4px;border-radius:6px;
   cursor:pointer;color:#a7b4c3;font-weight:600}
 .seg button.on{background:var(--brand);color:#fff}
 .status-bar{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:9px 11px;
@@ -64,10 +64,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
   border:1px solid #3f4753;border-radius:11px;box-shadow:0 12px 34px rgba(0,0,0,.5);display:none;overflow:hidden}
 .dtable-wrap.on{display:block}
 .dtable-head{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.07);
-  font-size:11.5px;font-weight:700;color:#dbe4ef}
+  font-size:var(--fs-xs);font-weight:700;color:#dbe4ef}
 .dtable-head .x{margin-left:auto;border:0;background:transparent;color:#8d99a7;cursor:pointer;font-size:13px}
 .dtable-body{max-height:196px;overflow:auto;padding:6px 8px}
-table.dt{width:100%;border-collapse:collapse;font-size:11px;font-family:Consolas,monospace}
+table.dt{width:100%;border-collapse:collapse;font-size:var(--fs-xs);font-family:Consolas,monospace}
 table.dt th{color:#8d99a7;font-weight:600;text-align:right;padding:3px 5px;border-bottom:1px solid rgba(255,255,255,.1)}
 table.dt td{color:#dbe4ef;text-align:right;padding:2px 5px;border-bottom:1px solid rgba(255,255,255,.04)}
 .dtable-foot{display:flex;gap:5px;padding:7px 8px;border-top:1px solid rgba(255,255,255,.07);flex-wrap:wrap}
@@ -93,9 +93,9 @@ table.dt td{color:#dbe4ef;text-align:right;padding:2px 5px;border-bottom:1px sol
 .nbt-head{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#eef4fb;border-bottom:1px solid #d7e3f0;
   cursor:grab;touch-action:none}
 .nbt-head:active{cursor:grabbing}
-.nbt-ttl{font-size:11px;font-weight:700;color:#1b2f4a;margin-right:auto;white-space:nowrap}
+.nbt-ttl{font-size:var(--fs-xs);font-weight:700;color:#1b2f4a;margin-right:auto;white-space:nowrap}
 .nbt-btns{display:flex;gap:2px}
-.nbt-btns button{font-size:10px;line-height:1;padding:3px 5px;border:1px solid #b9cadb;background:#fff;color:#2c3e50;
+.nbt-btns button{font-size:var(--fs-xs);line-height:1;padding:3px 5px;border:1px solid #b9cadb;background:#fff;color:#2c3e50;
   border-radius:5px;cursor:pointer}
 .nbt-btns button:hover{background:#dceaf9;border-color:#7fa8cf}
 .nbt-btns button.x{color:#c0392b;border-color:#e2b6b1}
@@ -129,14 +129,14 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
 /* ---------- 器材分组框（v-next） ---------- */
 .gbox-layer .gbox rect { fill: rgba(96, 208, 255, .045); stroke: rgba(110, 214, 255, .55);
   stroke-width: 1.4; stroke-dasharray: 9 6; pointer-events: none; }
-.gbox-layer .gbox text { fill: rgba(150, 226, 255, .85); font-size: 11px; font-weight: 700;
+.gbox-layer .gbox text { fill: rgba(150, 226, 255, .85); font-size:var(--fs-xs); font-weight: 700;
   font-family: Consolas, monospace; paint-order: stroke; stroke: rgba(8, 18, 32, .8); stroke-width: 3px; }
 .gbox-layer .gbox.sel rect { stroke: #7ce7ff; stroke-width: 2; fill: rgba(124, 231, 255, .08); }
 .gbox-layer .gbox.sel text { fill: #b6f2ff; }
 
 /* 分组按钮多，允许换行，避免文字被挤成两行 */
 .seg.wrap { flex-wrap: wrap; }
-.seg.wrap button { font-size: 11.5px; padding: 5px 9px; flex: 0 0 auto; }
+.seg.wrap button { font-size:var(--fs-xs); padding: 5px 9px; flex: 0 0 auto; }
 .gbox-layer .gbox .gm { fill: rgba(110, 226, 255, .10); stroke: none; pointer-events: none; }
 .gbox-layer .gbox.sel .gm { fill: rgba(124, 231, 255, .16); }
 
@@ -174,7 +174,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   padding: 7px 2px 6px; border-radius: 9px; cursor: pointer;
   background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .09);
-  color: #b8cade; font-size: 11.5px;
+  color: #b8cade; font-size:var(--fs-xs);
 }
 .ctl-tool i { font-style: normal; font-size: 15px; line-height: 1; }
 .ctl-tool:hover { background: rgba(120, 200, 255, .14); color: #eaf6ff; }
@@ -183,13 +183,13 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   box-shadow: 0 0 0 1px rgba(120, 220, 255, .25) inset;
 }
 .ctl-foot { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
-.ctl-foot .btn { font-size: 11px; padding: 3px 7px; }
-.ctl-tip { margin: 8px 2px 0; font-size: 11px; line-height: 1.5; color: #86a0b8; }
+.ctl-foot .btn { font-size:var(--fs-xs); padding: 3px 7px; }
+.ctl-tip { margin: 8px 2px 0; font-size:var(--fs-xs); line-height: 1.5; color: #86a0b8; }
 /* 画布上的控件标记 */
 .ctl-layer { pointer-events: none; }
-.ctl text { font-size: 10px; fill: #ffd48a; }
+.ctl text { font-size:var(--fs-xs); fill: #ffd48a; }
 .ctl-pin rect { fill: rgba(255, 190, 90, .16); stroke: rgba(255, 190, 90, .85); stroke-width: 1.2; }
-.ctl-pin text { font-size: 9.5px; fill: #ffce7a; }
+.ctl-pin text { font-size:var(--fs-xs); fill: #ffce7a; }
 .ctl-spring path { fill: none; stroke: #7ff0c0; stroke-width: 1.6; stroke-linejoin: round; }
 .ctl-spring circle { fill: #7ff0c0; }
 .ctl-spring text { fill: #7ff0c0; }
@@ -205,7 +205,7 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
 /* 弹簧线在亮色器材上也看得清 */
 .ctl-spring path { stroke: #14d68f; stroke-width: 2.3; }
 .ctl-spring circle { fill: #14d68f; stroke: rgba(255,255,255,.7); stroke-width: 1; }
-.ctl-spring text { fill: #2af0a6; font-size: 10.5px; }
+.ctl-spring text { fill: #2af0a6; font-size:var(--fs-xs); }
 
 /* ===== v5.17：框选多选 + 组改名 ===== */
 .marq {
@@ -258,11 +258,11 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
   color: #cfe6ff; background: rgba(40,64,96,.85); border: 1px solid rgba(120,180,235,.35);
 }
 .p3-btn:hover { background: rgba(56,92,136,.95); color: #fff; }
-.p3-stat { font-size: 11px; color: #78c7d6; font-variant-numeric: tabular-nums; }
+.p3-stat { font-size:var(--fs-xs); color: #78c7d6; font-variant-numeric: tabular-nums; }
 #phy-mode3d.on { color: #7ce7ff; border-color: rgba(124,231,255,.6); }
 /* 交叉处热区：平时透明，悬停才亮，点一下换鼓包方 */
 .hop-layer .hop-hit{fill:transparent;stroke:none;pointer-events:all;cursor:pointer}
 .hop-layer .hop-hit:hover{fill:rgba(255,209,102,.20);stroke:rgba(255,209,102,.8);stroke-width:1.2}
 /* 属性卡里的数字输入（圆角 / 跳弧半径可以填任意值） */
-#phy-inspector .seg label.num{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;flex:1;padding:0 6px;font-size:11.5px;color:var(--t2);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);border-radius:8px;height:26px}
-#phy-inspector .seg label.num input{width:46px;height:20px;border:none;background:transparent;color:var(--t1);font:inherit;font-size:11.5px;text-align:right;outline:none}
+#phy-inspector .seg label.num{display:inline-flex;white-space:nowrap;align-items:center;gap:4px;flex:1;padding:0 6px;font-size:var(--fs-xs);color:var(--t2);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);border-radius:8px;height:26px}
+#phy-inspector .seg label.num input{width:46px;height:20px;border:none;background:transparent;color:var(--t1);font:inherit;font-size:var(--fs-xs);text-align:right;outline:none}

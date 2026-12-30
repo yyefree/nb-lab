@@ -42,7 +42,7 @@
   background: #eef2f9; color: #2b3a55; font-size: 13px;
 }
 .cf-namerow button:hover { background: #e2e9f5; }
-.cf-name-tip { flex: 0 1 auto; min-width: 0; font-size: 11px; color: #9aa7ba; }
+.cf-name-tip { flex: 0 1 auto; min-width: 0; font-size:var(--fs-xs); color: #9aa7ba; }
 @media (max-width: 640px) {
   .cf-namerow { padding: 0 12px 10px; }
   .cf-namerow input { height: 40px; flex: 1 1 110px; }
@@ -107,17 +107,17 @@
 .cf-glyph { font-size: 32px; opacity: .55; }
 .cf-badge {
   position: absolute; left: 8px; top: 8px; padding: 2px 7px; border-radius: 6px;
-  background: rgba(47, 111, 237, .9); color: #fff; font-size: 11px;
+  background: rgba(47, 111, 237, .9); color: #fff; font-size:var(--fs-xs);
 }
 .cf-badge + .cf-g {
   position: absolute; right: 8px; top: 8px; padding: 2px 7px; border-radius: 6px;
-  background: rgba(255, 255, 255, .9); color: #4a5f80; font-size: 11px;
+  background: rgba(255, 255, 255, .9); color: #4a5f80; font-size:var(--fs-xs);
 }
 .cf-body { padding: 10px 12px 6px; flex: 1; }
 .cf-body h4 { font-size: 13px; color: #1a2b45; line-height: 1.35; margin-bottom: 4px; }
-.cf-body p { font-size: 11px; color: #8393aa; line-height: 1.4; }
+.cf-body p { font-size:var(--fs-xs); color: #8393aa; line-height: 1.4; }
 .cf-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-.cf-meta span { font-size: 11px; color: #9aa8bc; }
+.cf-meta span { font-size:var(--fs-xs); color: #9aa8bc; }
 .cf-fav { cursor: pointer; color: #d6dded; font-size: 13px; }
 .cf-fav.on { color: #f5a623; }
 .cf-acts { display: flex; gap: 6px; padding: 0 10px 10px; }
@@ -135,7 +135,7 @@
 /* ===== 习题试卷面板（与控制台同为浅色主题） ===== */
 .qz-console .cf-body { display: block; overflow: auto; padding: 14px 20px 22px; background: #f6f8fc; }
 .qz-chip {
-  font-size: 11.5px; color: #5a6b86; background: #eef2fa;
+  font-size:var(--fs-xs); color: #5a6b86; background: #eef2fa;
   border: 1px solid #dbe3f0; border-radius: 20px; padding: 2px 9px;
 }
 .qz-gen h4, .qz-cdetail h4 { margin: 2px 0 12px; font-size: 14px; color: #16233a; font-weight: 600; }
@@ -147,7 +147,7 @@
 .qz-phead { display: flex; align-items: center; justify-content: space-between; gap: 10px;
   border-bottom: 1px solid #e3e9f3; padding-bottom: 10px; margin-bottom: 12px; }
 .qz-phead b { font-size: 14px; color: #16233a; }
-.qz-sub { font-size: 11.5px; color: #8494ad; margin-left: 10px; }
+.qz-sub { font-size:var(--fs-xs); color: #8494ad; margin-left: 10px; }
 .qz-score { font-size: 16px; font-weight: 700; color: #8494ad; }
 .qz-score.on { color: #12a150; }
 .qz-q { padding: 12px 14px; border-radius: 10px; background: #fff;
@@ -156,14 +156,14 @@
 .qz-q.bad { border-color: #f3b7b7; background: #fffafa; }
 .qz-qt { font-size: 13.5px; color: #1e2c44; line-height: 1.75; margin-bottom: 9px; }
 .qz-no { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; text-align: center;
-  border-radius: 6px; background: #e8f0ff; color: #3f74e0; font-size: 11.5px; font-weight: 600; margin-right: 7px; }
-.qz-tag { display: inline-block; font-size: 10.5px; color: #12915e; background: #eaf8f1;
+  border-radius: 6px; background: #e8f0ff; color: #3f74e0; font-size:var(--fs-xs); font-weight: 600; margin-right: 7px; }
+.qz-tag { display: inline-block; font-size:var(--fs-xs); color: #12915e; background: #eaf8f1;
   border: 1px solid #c4ebd8; border-radius: 6px; padding: 0 5px; margin-right: 6px; line-height: 16px; }
 .qz-tag.lv { color: #6a4fd0; background: #f1eeff; border-color: #ddd6ff; }
 .qz-opts { display: flex; flex-direction: column; gap: 6px; }
 .qz-opts.judge { flex-direction: row; gap: 18px; }
 .qz-tag.mul { color: #b26a00; background: #fff5e6; border-color: #ffe0b2; }
-.qz-mul-tip { font-size: 11px; color: #8a94a6; margin: 4px 0 0 2px; }
+.qz-mul-tip { font-size:var(--fs-xs); color: #8a94a6; margin: 4px 0 0 2px; }
 .qz-opts.mul label { cursor: pointer; }
 .qz-opts.mul input { accent-color: #b26a00; }
 .qz-row .cf-seg { flex-wrap: wrap; }
@@ -192,11 +192,11 @@
 .qz-th, .qz-tr { display: grid; grid-template-columns: 1.6fr .7fr .7fr .9fr .9fr .8fr; gap: 6px; align-items: center;
   padding: 9px 13px; font-size: 12.5px; }
 .qz-stable .qz-th, .qz-stable .qz-tr { grid-template-columns: 1fr .6fr 2fr .9fr; }
-.qz-th { background: #f0f4fb; color: #6b7d99; font-size: 11.5px; }
+.qz-th { background: #f0f4fb; color: #6b7d99; font-size:var(--fs-xs); }
 .qz-tr { border-top: 1px solid #eef2f8; color: #2b3a55; }
 .qz-tr.on { background: #eef4ff; }
 .qz-tr:hover { background: #f6f9ff; cursor: pointer; }
-.qz-pend { color: #d97706; font-style: normal; font-size: 11.5px; }
+.qz-pend { color: #d97706; font-style: normal; font-size:var(--fs-xs); }
 /* 试卷面板内的按钮改用浅色主题（base.css 的 .btn 是深色顶栏配色） */
 .qz-console .btn { background: #eef2fa; color: #2b3a55; border: 1px solid #dbe3f0; }
 .qz-console .btn:hover { background: #e3eaf7; color: #16233a; }
@@ -234,7 +234,7 @@
 .qz-tag.lvk3 { background: #fdf0e8; color: #b35f28; }
 .qz-chartbox { margin: 12px 0 16px; padding: 10px 12px 8px; border: 1px solid #e6ecf6; border-radius: 12px; background: #fff; }
 .qz-chartbox canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
-.qz-legend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11.5px; color: #6b7d99; }
+.qz-legend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size:var(--fs-xs); color: #6b7d99; }
 .qz-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .qz-legend i.b1 { background: #4f8ef7; }
 .qz-legend i.b2 { background: #3fbf7f; }

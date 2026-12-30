@@ -2204,7 +2204,7 @@ function renderMeters() {
     const Uterm = r.short ? 0 : (r.battU || srcE(bat));
     html += `<div class="meter ${rint > 0 && Math.abs(srcE(bat) - Uterm) > 0.05 ? 'ok' : ''}">
       <div class="lb">路端电压 U = E − Ir</div><div class="vl">${Uterm.toFixed(2)}<small>V</small>
-      <span style="font-size:10px;color:#8b9cae;font-family:inherit;font-weight:600;margin-left:6px">r=${rint.toFixed(1)}Ω</span></div></div>`;
+      <span style="font-size:12px;color:#8b9cae;font-family:inherit;font-weight:600;margin-left:6px">r=${rint.toFixed(1)}Ω</span></div></div>`;
   }
   meters.forEach(p => {
     const br = r.branch[p.id] || { I: 0, U: 0 };
@@ -2219,7 +2219,7 @@ function renderMeters() {
     const br = r.branch[bulb.id] || { U: 0, P: 0 };
     html += `<div class="meter ${b > 1.2 ? 'alert' : (b > 0.15 ? 'ok' : '')}" style="grid-column:span 2">
       <div class="lb">小灯泡亮度</div><div class="vl">${Math.round(b * 100)}<small>%</small>
-      <span style="font-size:10px;color:#8b9cae;font-family:inherit;font-weight:600;margin-left:6px">U=${br.U.toFixed(2)}V · P=${br.P.toFixed(2)}W</span></div></div>`;
+      <span style="font-size:12px;color:#8b9cae;font-family:inherit;font-weight:600;margin-left:6px">U=${br.U.toFixed(2)}V · P=${br.P.toFixed(2)}W</span></div></div>`;
   }
   html += `</div>`;
   if (!meters.length && P.parts.length && !r.short) {
