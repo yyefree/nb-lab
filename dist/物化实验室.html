@@ -1899,7 +1899,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-161223 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-165459 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -7077,20 +7077,25 @@ function ctlSummary(parts) {
   return { total: alive, pin: cnt('pin'), spring: cnt('spring'), push: cnt('push'), wave: cnt('wave'), draw: CTL.paths.length, tool: CTL.tool };
 }
 
-/* ---- src/phy/core.js ---- */
-/* phy/core.js — 电路模型、MNA 求解与实物/符号视图绘制 */
+/* ---- src/phy/state.js ---- */
+/* phy/state.js — 物理台共享状态（器材 / 导线 / 分组 / 记录行）
+   抽出目的：core / model / draw / wire 四个模块读写同一份 P，
+   把状态单独放一层，四层都只向下依赖它，避免 core↔wire 互相 import。 */
+const P = { parts: [], wires: [], next: 1, groups: [], gid: 1, sel: null, selWire: null, selPt: null, selMulti: [], pending: null, drag: null, res: null, mode: 'real', showCurrent: false, hopFlip: null };
+const DT = { rows: [] };
+const key = (id, t) => id + ':' + t;
 
+/* ---- src/phy/model.js ---- */
+/* phy/model.js — 器材参数表、几何变换与电路求解（MNA + 多用电表欧姆挡）
+   纯计算层：不碰 DOM、不画图。编排在 core，绘制在 draw，导线几何在 wire。 */
 
-
-
-
-/* 控件层需要器材包围盒尺寸，PARTS 在 core 内，用回调传进去避免循环依赖 */
-const CTL_SZ_CORE = p => { const d = PARTS[p.type] || { w: 60, h: 40 }; return { w: d.w, h: d.h }; };
-function partSize(p) { return CTL_SZ_CORE(p); }
 
 /* =====================================================================
    物理电学
 ===================================================================== */
+/* 控件层（ctl.js）只要器材包围盒尺寸，用回调传进去避免 ctl↔model 互相依赖 */
+const CTL_SZ_CORE = p => { const d = PARTS[p.type] || { w: 60, h: 40 }; return { w: d.w, h: d.h }; };
+function partSize(p) { return CTL_SZ_CORE(p); }
 const PARTS = {
   battery:  { name: '电源',       w: 112, h: 58, terms: [{ x: -5, y: 29 }, { x: 117, y: 29 }], def: { voltage: 3, r: 1 } },
   acsource: { name: '交流电源',   w: 112, h: 58, terms: [{ x: -5, y: 29 }, { x: 117, y: 29 }], def: { rms: 6, freq: 50, r: 0.5 } },
@@ -7127,11 +7132,6 @@ function bulbR(p) {
   if (p.type !== 'bulbt') return BULB_R;
   return BULB_R * (1 + BULB_ALPHA * Math.max(0, p.props.heatT || 0));
 }
-const P = { parts: [], wires: [], next: 1, groups: [], gid: 1, sel: null, selWire: null, selPt: null, selMulti: [], pending: null, drag: null, res: null, mode: 'real', showCurrent: false, hopFlip: null };
-const DT = { rows: [] };
-let phyZoom = 1;
-const key = (id, t) => id + ':' + t;
-
 /* ---------- 器材变换：旋转（90° 步进）+ 等比缩放 + 左右镜像（都绕器材中心） ---------- */
 const partRot = p => ((Math.round(p.rot || 0) % 360) + 360) % 360;
 const partScale = p => clamp(p.scale || 1, 0.6, 1.8);
@@ -7169,22 +7169,6 @@ const jMake = (wi, pi) => 'w' + wi + ':' + pi;
 function jParse(k) {
   const s = String(k).split(':');
   return { wi: +String(s[0]).slice(1), pi: +s[1] };
-}
-function wireEndPos(k, self, seen) {
-  if (isJKey(k)) {
-    const h = jParse(k);
-    const host = P.wires[h.wi];
-    if (!host || host === self) return null;
-    /* 多级 T 接：宿主导线自己也可以是分支线；用 seen 挡住环（两条线互相接在对方身上） */
-    const vis = seen || new Set();
-    if (vis.has(h.wi)) return null;
-    const ab = wireAB(host, vis);
-    if (!ab) return null;
-    return wirePtsAbs(host, ab.a, ab.b)[h.pi] || null;
-  }
-  const s = String(k).split(':');
-  const p = P.parts.find(x => x.id === +s[0]);
-  return p ? termPos(p, +s[1]) : null;
 }
 /* 并查集里把导线两端并起来；分支键（w3:0）先登记，再和宿主导线的两端并（同电位） */
 function unionWireEnds(parent, union) {
@@ -7547,6 +7531,13 @@ function solveCircuit() {
   out.ohm = ohmMeasure(out.branch);
   return out;
 }
+
+
+/* ---- src/phy/draw.js ---- */
+/* phy/draw.js — 器材绘制：实物图（drawPart）与电路图符号（drawSymPart）
+   只按器材对象与求解结果返回 SVG 片段，不改状态、不做求解。 */
+
+
 
 /* ---------- 绘制：实物图 ---------- */
 function drawPart(p) {
@@ -7976,6 +7967,43 @@ function drawSymPart(p) {
   </g>`;
 }
 
+/* 镜像器材时，器材里的文字（电压值、闭合状态、接线柱编号）会被一起翻转，
+   这里把它们绕自身锚点再翻回来，保证读数仍然正着看 */
+function unmirrorText(root) {
+  Array.prototype.forEach.call(root.querySelectorAll('.part-g'), g => {
+    const p = P.parts.find(x => x.id === +g.dataset.id);
+    if (!p || !p.mirror) return;
+    Array.prototype.forEach.call(g.querySelectorAll('text'), t => {
+      const x = +(t.getAttribute('x') || 0);
+      t.setAttribute('transform', `translate(${(x * 2).toFixed(2)},0) scale(-1,1)`);
+    });
+  });
+}
+
+
+/* ---- src/phy/wire.js ---- */
+/* phy/wire.js — 导线几何：走向 / 折点 / 圆角 / 跨线跳弧 / 自动避障（A*）/ 电流归属
+   依赖 model 的接线柱坐标与端点键工具；不画器材、不改求解结果。 */
+
+
+
+/* 端点键 → 画布坐标：接线柱 `12:1` 取 termPos；分支键 `w3:0` 取宿主导线第 3 段上的折点 */
+function wireEndPos(k, self, seen) {
+  if (isJKey(k)) {
+    const h = jParse(k);
+    const host = P.wires[h.wi];
+    if (!host || host === self) return null;
+    /* 多级 T 接：宿主导线自己也可以是分支线；用 seen 挡住环（两条线互相接在对方身上） */
+    const vis = seen || new Set();
+    if (vis.has(h.wi)) return null;
+    const ab = wireAB(host, vis);
+    if (!ab) return null;
+    return wirePtsAbs(host, ab.a, ab.b)[h.pi] || null;
+  }
+  const s = String(k).split(':');
+  const p = P.parts.find(x => x.id === +s[0]);
+  return p ? termPos(p, +s[1]) : null;
+}
 /* 线路切换：0 顺滑弯线 / 1 上方绕行 / 2 下方绕行 / 3 正交折线 */
 function wirePath(a, b, route = 0) {
   const r = ((route | 0) % 4 + 4) % 4;
@@ -8666,13 +8694,27 @@ function wireCurrentOf(w) {
   if (endIsSrc(w.a) || endIsSrc(w.b)) return Math.abs(P.res.battI || 0);
   return null;
 }
+
+/* ---- src/phy/core.js ---- */
+/* phy/core.js — 物理电学台编排：画布表格、整台重绘、器材分组、多选批量、测量工具、读数卡与视图变换
+   v5.118 拆四层：state（共享状态）→ model（参数/求解）→ draw（绘制）/ wire（导线）→ core（编排）。
+   对外 API 与拆分前完全一致：ui.js / 3D / exp 仍从本文件取同样的名字。 */
+
+
+
+
+
+
+
+let phyZoom = 1;
+const phyPan = { x: 350, y: 280 };
+const MEAS = { mode: null, items: [], next: 1, pending: [] };
+const TB = { tables: [], sel: null, next: 1 };
 /* =====================================================================
    画布内表格（NB 的"表格"控件）
    —— 表格是画布上的独立对象：可拖动、可增行增列、可隐藏列名、双击直接填数。
    它不属于电路（不参与 MNA），只做数据记录用。
    ===================================================================== */
-const TB = { tables: [], sel: null, next: 1 };
-
 function addTable(x = 150, y = 110) {
   const t = {
     id: TB.next++, x, y, cols: 3, rows: 4, head: true, rev: 0,
@@ -8931,20 +8973,6 @@ function renderPhy() {
   unmirrorText(svg);
   syncTbLayer();
 }
-
-/* 镜像器材时，器材里的文字（电压值、闭合状态、接线柱编号）会被一起翻转，
-   这里把它们绕自身锚点再翻回来，保证读数仍然正着看 */
-function unmirrorText(root) {
-  Array.prototype.forEach.call(root.querySelectorAll('.part-g'), g => {
-    const p = P.parts.find(x => x.id === +g.dataset.id);
-    if (!p || !p.mirror) return;
-    Array.prototype.forEach.call(g.querySelectorAll('text'), t => {
-      const x = +(t.getAttribute('x') || 0);
-      t.setAttribute('transform', `translate(${(x * 2).toFixed(2)},0) scale(-1,1)`);
-    });
-  });
-}
-
 /* ---------- 器材分组：同组元件一起拖动 / 旋转 / 镜像 / 复制（支持多级嵌套） ---------- */
 const groupOf = p => (p && p.gid ? (P.groups.find(g => g.id === p.gid) || null) : null);
 /* 直接挂在本组名下的元件（不含子组的元件） */
@@ -9181,7 +9209,6 @@ function selDelete(list) {
    这里的器材是示意图形，所以读数如实标注为"画布单位"。
    取点会自动吸附到最近接线柱（16 px 内），否则吸附 10 px 网格。
    ===================================================================== */
-const MEAS = { mode: null, items: [], next: 1, pending: [] };
 function measSnap(x, y) {
   let best = null, bd = 16 * 16;
   P.parts.forEach(p => {
@@ -9309,7 +9336,6 @@ function renderMeters() {
 }
 
 /* 视图变换：zoom + 平移中心（画布坐标 700×560） */
-const phyPan = { x: 350, y: 280 };
 function setPhyView(z, cx, cy) {
   const W = 700, H = 560;
   const nz = Math.min(3, Math.max(0.6, z));
@@ -22534,7 +22560,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-161223',
+  version: 'v20261230-165459',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

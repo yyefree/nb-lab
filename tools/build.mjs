@@ -11,6 +11,7 @@ function stripImports(code) {
   return code
     .replace(/^import\s+[^;\n]*?from\s+'[^']+';\s*$/gm, '')
     .replace(/^export\s+\{[^}]*\};\s*$/gm, '')
+    .replace(/^export\s+\{[^}]*\}\s+from\s+'[^']+';\s*$/gm, '')
     .replace(/^export\s+(function|const|let|var|class)\s+/gm, '$1 ');
 }
 
@@ -20,6 +21,9 @@ function load(file) {
   seen.add(abs);
   const raw = fs.readFileSync(abs, 'utf8');
   for (const m of raw.matchAll(/^import\s+[^;\n]*?from\s+'([^']+)';/gm)) {
+    load(path.relative(root, path.resolve(path.dirname(abs), m[1])));
+  }
+  for (const m of raw.matchAll(/^export\s+\{[^}]*\}\s+from\s+'([^']+)';/gm)) {
     load(path.relative(root, path.resolve(path.dirname(abs), m[1])));
   }
   order.push({ file: path.relative(root, abs).replace(/\\/g, '/'), code: stripImports(raw) });
