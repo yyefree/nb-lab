@@ -932,6 +932,29 @@ body.paused .wire-flow, body.paused .glow, body.paused .motor-rotor { animation-
 .cf-title b { font-size: 16px; color: #16233a; }
 .cf-title span { margin-left: 10px; font-size: 12px; color: #8494ad; }
 .cf-tools { display: flex; align-items: center; gap: 10px; }
+/* v5.116：手机 / 平板上顶栏的实验名是隐藏的（≤880px 让位给页签），改名入口搬到这里 */
+.cf-namerow {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 0 20px 12px; background: #fff; border-bottom: 1px solid #e3e9f3;
+}
+.cf-namerow label { flex: 0 0 auto; font-size: 12px; color: #8494ad; }
+.cf-namerow input {
+  flex: 1 1 200px; min-width: 0; max-width: 420px; height: 32px; padding: 0 12px; font-size: 13px; outline: none;
+  border: 1px solid #dbe3f0; border-radius: 8px; background: #fbfcff;
+}
+.cf-namerow input:focus { border-color: #8fb2f8; box-shadow: 0 0 0 3px rgba(79, 130, 246, .12); }
+.cf-namerow button {
+  flex: 0 0 auto; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer;
+  background: #eef2f9; color: #2b3a55; font-size: 13px;
+}
+.cf-namerow button:hover { background: #e2e9f5; }
+.cf-name-tip { flex: 0 1 auto; min-width: 0; font-size: 11px; color: #9aa7ba; }
+@media (max-width: 640px) {
+  .cf-namerow { padding: 0 12px 10px; }
+  .cf-namerow input { height: 40px; flex: 1 1 110px; }
+  .cf-namerow button { height: 40px; padding: 0 12px; }
+  .cf-name-tip { display: none; }
+}
 .cf-save {
   height: 32px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer;
   background: linear-gradient(180deg, #3f7cf6, #2f6fed); color: #fff; font-size: 13px;
@@ -1857,7 +1880,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-134000 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20261230-141110 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -2140,6 +2163,12 @@ body.act-more-on .act-more{display:flex}
         <input class="cf-search" id="cf-search" placeholder="搜索实验名称 / 章节">
         <button class="x" id="cf-close">✕</button>
       </div>
+    </div>
+    <div class="cf-namerow">
+      <label for="cf-name-inp">当前实验名</label>
+      <input id="cf-name-inp" maxlength="60" placeholder="未命名实验" autocomplete="off">
+      <button id="cf-name-save" type="button">改名</button>
+      <span class="cf-name-tip">电脑上也可以直接双击顶栏的名字</span>
     </div>
     <div class="cf-bar">
       <div class="cf-tabs" id="cf-tabs">
@@ -17793,6 +17822,9 @@ function openConsole(tab) {
   if (tab) CONSOLE.tab = tab;
   const mask = cfQ('#cf-mask');
   mask.classList.add('on');
+  /* v5.116：控制台里也能改实验名（手机上顶栏那只名字是隐藏的） */
+  const nip = cfQ('#cf-name-inp');
+  if (nip) nip.value = docTitleGet() || '';
   cfRender();
 }
 function closeConsole() {
@@ -17810,6 +17842,19 @@ function initConsole() {
   document.querySelectorAll('#cf-subj button').forEach(b => b.onclick = () => { CONSOLE.subject = b.dataset.subj; cfRender(); });
   document.querySelectorAll('#cf-grade button').forEach(b => b.onclick = () => { CONSOLE.grade = b.dataset.grade; cfRender(); });
   cfQ('#cf-search').addEventListener('input', e => { CONSOLE.q = e.target.value; cfRender(); });
+  /* v5.116：控制台内改名（手机 / 平板唯一入口），改完按「手工名」记住，不再被自动同步覆盖 */
+  const nameInp = cfQ('#cf-name-inp'), nameSave = cfQ('#cf-name-save');
+  if (nameInp && nameSave) {
+    const commit = () => {
+      const v = String(nameInp.value || '').trim();
+      if (!v) { toast('实验名不能为空'); nameInp.focus(); return; }
+      const t = docTitleSet(v, true);
+      nameInp.value = t;
+      toast('实验名已改为「' + t + '」');
+    };
+    nameSave.addEventListener('click', commit);
+    nameInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+  }
   cfQ('#cf-save').addEventListener('click', () => {
     const name = (cfQ('#doc-title').textContent || '未命名实验').trim() || '未命名实验';
     const snap = snapshot();
@@ -22470,7 +22515,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-134000',
+  version: 'v20261230-141110',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

@@ -41,6 +41,7 @@ const SUITE = [
   { key: 'probe109', title: '库位置 tokens 断言（34 项）', cmd: 'tools/probe109-tokens.mjs', serial: true },
   { key: 'probe110', title: '顶栏两行/提示条不压按钮（62 项）', cmd: 'tools/probe110-header.mjs', serial: true },
   { key: 'probe618', title: '全面审查（结构/排版/交互异常/脏存储）', cmd: 'tools/probe618-review.mjs', serial: true },
+  { key: 'probe619dev', title: '边界审查（键盘/极端输入/配额/帧率/缩放/改名，64 项）', cmd: 'tools/probe619-fuzz.mjs', serial: true },
   { key: 'audit604', title: '五视口布局', cmd: 'tools/audit604.mjs', serial: true },
   { key: 'audit611', title: '168 次点击巡检', cmd: 'tools/audit611.mjs' },
   { key: 'probe595dev', title: '实验目录四科结构（dev）', cmd: 'tools/probe595.mjs' },

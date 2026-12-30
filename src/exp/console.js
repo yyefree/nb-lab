@@ -7,7 +7,7 @@ import { C } from '../chem/engine.js';
 import { renderChem } from '../chem/view.js';
 import { P, TB, renderPhy, solveCircuit, syncTbLayer } from '../phy/core.js';
 import { renderPhyInspector } from '../phy/ui.js';
-import { docTitleSet, escHTML, toast } from '../core/util.js';
+import { docTitleGet, docTitleSet, escHTML, toast } from '../core/util.js';
 
 const CF_KEY = 'nbConsole.v1';
 const CONSOLE = { mine: [], trash: [], fav: [], tab: 'res', subject: 'all', grade: 'all', q: '' };
@@ -230,6 +230,9 @@ function openConsole(tab) {
   if (tab) CONSOLE.tab = tab;
   const mask = cfQ('#cf-mask');
   mask.classList.add('on');
+  /* v5.116：控制台里也能改实验名（手机上顶栏那只名字是隐藏的） */
+  const nip = cfQ('#cf-name-inp');
+  if (nip) nip.value = docTitleGet() || '';
   cfRender();
 }
 function closeConsole() {
@@ -247,6 +250,19 @@ function initConsole() {
   document.querySelectorAll('#cf-subj button').forEach(b => b.onclick = () => { CONSOLE.subject = b.dataset.subj; cfRender(); });
   document.querySelectorAll('#cf-grade button').forEach(b => b.onclick = () => { CONSOLE.grade = b.dataset.grade; cfRender(); });
   cfQ('#cf-search').addEventListener('input', e => { CONSOLE.q = e.target.value; cfRender(); });
+  /* v5.116：控制台内改名（手机 / 平板唯一入口），改完按「手工名」记住，不再被自动同步覆盖 */
+  const nameInp = cfQ('#cf-name-inp'), nameSave = cfQ('#cf-name-save');
+  if (nameInp && nameSave) {
+    const commit = () => {
+      const v = String(nameInp.value || '').trim();
+      if (!v) { toast('实验名不能为空'); nameInp.focus(); return; }
+      const t = docTitleSet(v, true);
+      nameInp.value = t;
+      toast('实验名已改为「' + t + '」');
+    };
+    nameSave.addEventListener('click', commit);
+    nameInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+  }
   cfQ('#cf-save').addEventListener('click', () => {
     const name = (cfQ('#doc-title').textContent || '未命名实验').trim() || '未命名实验';
     const snap = snapshot();

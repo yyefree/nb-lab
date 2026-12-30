@@ -1,11 +1,11 @@
 {
-  "versionCode": 2026123016,
-  "versionName": "4.37",
+  "versionCode": 2026123017,
+  "versionName": "4.38",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 669664,
-  "sha256": "ecefc4312e13b0e235b135aa32f5505cca154b78d7807ef1e7371b194269ac6c",
-  "note": "v5.115 全面审查：解禁页面缩放（可双指放大）+ 顶栏实验名双击不冲突；APK 自更新加 size+sha256 校验；dist 头部与 index.html 单源；新增 probe618 全面审查探针。",
+  "sha256": "d369a57a8a21f8ca6aa00891b265c129ff5c2d6db27b44f94f955e88349f105b",
+  "note": "v5.116 边界审查：手机/平板加改名入口（文件控制台），键盘可达性、极端输入转义、存储配额、帧率、2x 缩放、注入实测全过",
   "channel": "atomgit",
-  "published": "2026-12-30 13:59"
+  "published": "2026-12-30 14:21"
 }

@@ -26,6 +26,29 @@
 .cf-title b { font-size: 16px; color: #16233a; }
 .cf-title span { margin-left: 10px; font-size: 12px; color: #8494ad; }
 .cf-tools { display: flex; align-items: center; gap: 10px; }
+/* v5.116：手机 / 平板上顶栏的实验名是隐藏的（≤880px 让位给页签），改名入口搬到这里 */
+.cf-namerow {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 0 20px 12px; background: #fff; border-bottom: 1px solid #e3e9f3;
+}
+.cf-namerow label { flex: 0 0 auto; font-size: 12px; color: #8494ad; }
+.cf-namerow input {
+  flex: 1 1 200px; min-width: 0; max-width: 420px; height: 32px; padding: 0 12px; font-size: 13px; outline: none;
+  border: 1px solid #dbe3f0; border-radius: 8px; background: #fbfcff;
+}
+.cf-namerow input:focus { border-color: #8fb2f8; box-shadow: 0 0 0 3px rgba(79, 130, 246, .12); }
+.cf-namerow button {
+  flex: 0 0 auto; height: 32px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer;
+  background: #eef2f9; color: #2b3a55; font-size: 13px;
+}
+.cf-namerow button:hover { background: #e2e9f5; }
+.cf-name-tip { flex: 0 1 auto; min-width: 0; font-size: 11px; color: #9aa7ba; }
+@media (max-width: 640px) {
+  .cf-namerow { padding: 0 12px 10px; }
+  .cf-namerow input { height: 40px; flex: 1 1 110px; }
+  .cf-namerow button { height: 40px; padding: 0 12px; }
+  .cf-name-tip { display: none; }
+}
 .cf-save {
   height: 32px; padding: 0 14px; border: 0; border-radius: 8px; cursor: pointer;
   background: linear-gradient(180deg, #3f7cf6, #2f6fed); color: #fff; font-size: 13px;
