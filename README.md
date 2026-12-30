@@ -8,17 +8,16 @@
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
 - 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
 
-### 仓库与镜像（2026-12-30）
+## 更新 · v5.105：Android 自动升级改走 AtomGit 国内源（GitHub 作兜底）
 
-- 主库：GitHub **`yyefree/nb-lab`**（main），所有提交以它为准
-- 国内镜像：AtomGit **`atomgit.com/yyefree/nb-lab`**（占位地址，账号确认后按实际命名空间改 `git remote set-url atom`）
-- 双推脚本：`tools/push-mirror.sh`（在 Linux/云主机跑；本机 Windows 未装 git）
-  ```bash
-  ATOMGIT_URL=https://atomgit.com/<账号>/nb-lab.git ./tools/push-mirror.sh
-  ATOMGIT_URL=... ATOMGIT_TOKEN=<访问令牌> ./tools/push-mirror.sh   # 令牌只用于本次推送，不写进 .git/config
-  ```
-  未设置 `ATOMGIT_URL` 时只推 origin（幂等）；已用本地 bare 仓做过双推冒烟测试，两处 main 指向同一 commit
-- 选择理由：Gitee 的 Pages 服务已官方下线且暂无恢复计划，不适合再当静态分发；AtomGit 支持私有/公开仓、内置 CI/CD，并有 GitHub 方向的同步加速
+- **背景**：App 面向国内使用，原来唯一的更新源是局域网 `http://192.168.1.2:5200/update.json`，手机/平板离开家里 Wi-Fi 就永远「检查更新失败」
+- **新主源（AtomGit）**：`https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/update.json?ref=main`，APK 走 `…/raw/apk/NB-Lab.apk?ref=main`。AtomGit 的 raw 通道是 API v5 路径（`/api/v5/repos/<user>/<repo>/raw/<path>?ref=<branch>`），实测返回**原始字节**：文本是 UTF-8 原文，APK 是二进制且与本地 md5 一致；`raw.atomgit.com` 与 `atomgit.com/<user>/<repo>/raw/main/…` 两种写法都**取不到**（404 / WAF 418），不要用
+- **多源回退**：`Updater.manifestUrls()` 返回候选列表——用户自填（`setManifestUrl`）> AtomGit > 局域网；逐个试，全失败才报错。APK 下载也支持 `urlFallback`（清单里指向 GitHub raw），主地址断了自动换备用
+- **抗缓存**：请求清单时自动追加 `_t=<毫秒时间戳>` 与 `Cache-Control: no-cache`，避免 CDN/运营商缓存把新版本挡住；超时从 3s 放宽到 6s（首包国内 CDN 有冷启动）
+- **下载健壮性**：`.part` 临时文件 → 校验写入完成再改名；失败自动清理残留，不再留半截 APK
+- **发布产物进仓库**：`apk/NB-Lab.apk`（当前版本，OTA 下载地址就是它）+ 根目录 `update.json`（`versionCode / versionName / url / urlFallback / size / note / channel / published`）
+- **发布脚本**：`tools/make-update.ps1`（本地出 APK 后生成 `apk/` 与 `update.json`）、`tools/publish-update.sh`（云主机上生成清单并双推 GitHub + AtomGit）
+- 版本：APK **4.25 / vc2026123003**（646 KB）；网页 dist 仍为 `v20261229-142657`，本轮未改网页
 
 ## 更新 · v5.104：APK 应用图标换成「锥形烧瓶 + 青绿液体 + 星芒」（网页无改动）
 

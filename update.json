@@ -1,0 +1,10 @@
+{
+  "versionCode": 2026123003,
+  "versionName": "4.25",
+  "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
+  "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
+  "size": 661472,
+  "note": "v4.25：自动升级改走 AtomGit 国内源（GitHub 作兜底），更新检查支持多源回退与破缓存。",
+  "channel": "atomgit",
+  "published": "2026-12-30 09:03"
+}
