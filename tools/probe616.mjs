@@ -66,6 +66,35 @@ check('两层叠开时返回只关最上层（报告关、控制台留）', two 
 await p.ev(`(() => { NB.api.closeConsole(); return true; })()`);
 await back();
 
+/* ④b v5.119：内联折叠面板（实验记录 / 电表读数）也占一层返回 */
+const logOpen = await p.ev(`(() => { const e = document.querySelector('#chem-loghead'); e.click(); return new Promise(r => setTimeout(() => r(!document.querySelector('#chem-logwrap').classList.contains('collapsed')), 200)); })()`);
+const logDepth = await p.ev(`new Promise(r => setTimeout(() => r((history.state && history.state.nbBack) || 0), 200))`);
+const logBack = await back();
+const logNow = await p.ev(`!(document.querySelector('#chem-logwrap').classList.contains('collapsed'))`);
+check('展开实验记录后压一层 history', logOpen === true && logDepth === 1, JSON.stringify({ logOpen, logDepth }));
+check('返回键先收起实验记录（页面不退出）', logNow === false && logBack === 0, JSON.stringify({ logNow, logBack }));
+
+const meter = await p.ev(`(() => {
+  document.querySelector('#tabs button[data-view="phy"]').click();
+  return new Promise(r => setTimeout(() => {
+    /* 电表读数在物理页默认展开，但历史会话可能把它收起来过：先确保展开再测 */
+    const wrap = document.querySelector('#phy-meterswrap');
+    if (wrap.classList.contains('collapsed')) document.querySelector('#phy-mhead').click();
+    setTimeout(() => r({
+      shown: wrap.getClientRects().length > 0,
+      open: !wrap.classList.contains('collapsed'),
+      d: (history.state && history.state.nbBack) || 0
+    }), 250);
+  }, 400));
+})()`);
+await back();
+const meterNow = await p.ev(`new Promise(r => setTimeout(() => r({
+  open: !document.querySelector('#phy-meterswrap').classList.contains('collapsed'),
+  d: (history.state && history.state.nbBack) || 0
+}), 420))`);
+check('物理页默认展开的电表读数也能被返回收起', meter && meter.shown && meter.open && meterNow.open === false && meterNow.d === 0, JSON.stringify({ meter, meterNow }));
+await p.ev(`(() => { document.querySelector('#tabs button[data-view="chem"]').click(); return true; })()`);
+
 /* ⑤ 光热热学记录 → 报告里不出现 undefined */
 const rep = await p.ev(`(() => {
   NB.api.optPick('boil', {});

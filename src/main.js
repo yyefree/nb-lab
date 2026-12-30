@@ -95,7 +95,15 @@ initBackKey([
   ['#qz-mask', () => qzClose()],
   ['#qs-mask', () => qsClose()],
   ['#cf-mask', () => closeConsole()],
-  ['#drawer', () => closeDrawer()]
+  ['#drawer', () => closeDrawer()],
+  /* v5.119 内联折叠面板也算一层：先收起，再谈退出。
+     第三项是各自的「是否展开」判定（实验记录/电表读数用 collapsed 反向语义）。 */
+  ['#mch-dtable', () => $('#mch-dtable').classList.remove('on')],
+  ['#opt-dtable', () => $('#opt-dtable').classList.remove('on')],
+  ['#chem-logwrap', () => $('#chem-logwrap').classList.add('collapsed'),
+    el => !el.classList.contains('collapsed')],
+  ['#phy-meterswrap', () => $('#phy-meterswrap').classList.add('collapsed'),
+    el => !el.classList.contains('collapsed')]
 ]);
 
 /* ---------------- 抽屉与资料面板入口 ---------------- */
@@ -261,7 +269,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261230-165459',
+  version: 'v20261230-213329',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

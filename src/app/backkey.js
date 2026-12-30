@@ -5,7 +5,9 @@
    学生以为「点一下返回全没了」。
    做法：首屏压一条哨兵记录，保证 canGoBack() 恒为真；浮层开合时同步 history 深度；
    popstate 到来时按层级关掉最上面的浮层；一层都没有时把「退应用」交回外壳（NBAndroid.exit）。
-   只依赖传进来的 [选择器, 关闭函数] 列表，不反向依赖各学科层。 */
+   layers 每项可以是 [选择器, 关闭函数]，也可以是 [选择器, 关闭函数, 是否展开()]。
+   默认用 class 'on' 判断展开；内联折叠面板（实验记录 / 电表读数 / 数据表）不是 'on'，
+   而是 'collapsed' 反向语义，所以第三项传自己的判定函数。 */
 import { $ } from '../core/util.js';
 
 const MARK = 'nbBack';
@@ -13,9 +15,14 @@ const MARK = 'nbBack';
 export function initBackKey(layers) {
   if (!layers || !layers.length) return;
   const depth = () => (history.state && history.state[MARK]) || 0;
-  const openLayers = () => layers.filter(([sel]) => {
+  const openLayers = () => layers.filter(([sel, , isOpen]) => {
     const el = $(sel);
-    return !!(el && el.classList.contains('on'));
+    if (!el) return false;
+    /* 不在当前页签里 / 被隐藏的面板不算展开：物理页的「电表读数」默认是展开的，
+       但它不在化学页签的显示范围里，不能因此平白多压一层 history。 */
+    if (!el.getClientRects().length) return false;
+    if (typeof isOpen === 'function') return !!isOpen(el);
+    return el.classList.contains('on');
   });
   let swallow = false;      /* 我们自己触发的 history.go，别再当成用户按返回 */
 
@@ -36,6 +43,9 @@ export function initBackKey(layers) {
     const el = $(sel);
     if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] });
   });
+  /* 页签切换只改祖先的 display，不触发上面的 class 观察；点一下补一次同步，
+     免得「电表读数」这类默认展开的面板在切到物理页后没进 history 深度。 */
+  document.addEventListener('click', () => setTimeout(sync, 30), true);
 
   window.addEventListener('popstate', () => {
     if (swallow) { swallow = false; return; }

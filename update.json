@@ -1,11 +1,11 @@
 {
-  "versionCode": 2026123020,
-  "versionName": "4.41",
+  "versionCode": 2026123022,
+  "versionName": "4.43",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 673760,
-  "sha256": "8724163d651d51f75830e32d8031c7587c6edae8ff29c5df58de04044c511b8f",
-  "note": "APK 4.41：返回键/手势侧滑按常规 APP 退出（先关浮层，退到底后第一次提示、2 秒内再按才退出）；注册 OnBackInvokedCallback 覆盖 Android 13+ 手势返回",
+  "sha256": "900bfe33b06377c55df48991271948b518f393bce100adc858352693dbfd7077",
+  "note": "v5.119 返回层级纳入内联折叠面板（实验记录/电表读数）",
   "channel": "atomgit",
-  "published": "2026-12-30 21:31"
+  "published": "2026-12-30 21:53"
 }
