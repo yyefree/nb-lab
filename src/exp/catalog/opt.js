@@ -1,4 +1,4 @@
-/* exp/catalog/opt.js — 光与热 17 个教材实验（v5.95 光学 8；v5.97 追加光学 5 + 热学 4）
+/* exp/catalog/opt.js — 光与热 18 个教材实验（v5.95 光学 8；v5.97 追加光学 5 + 热学 4；v5.122 追加热学 1）
    v5.95 从 exp/catalog.js 拆出（原样搬移，条目与判定条件一字未改）。
    这里只放数据：每条 { name, tag, desc, build(), steps[], check() }，判分逻辑仍在条目自己的 check 里。 */
 import { O, optCalc } from '../../opt/core.js';
@@ -187,6 +187,19 @@ export const OPT_EXPS = [
         { t: '读末温：<b>50 ℃</b>（等质量时正好取中间值）', c: () => { const c = optCalc(); return Math.abs(c.tmix - 50) < 0.5; } },
         { t: '把热水加到 <b>300 g</b>（冷水仍是 100 g）：末温升到 <b>65 ℃</b> 左右，靠近热水初温', c: () => { const c = optCalc(); return O.p.m1 >= 300 && c.tmix > 63 && c.tmix < 67; } },
         { t: '读放热与吸热：Q放 = Q吸，验证热平衡', c: () => { const c = optCalc(); return !!O.act.read && Math.abs(c.qout - c.qin) < 0.05; } },
+        { t: '记录至少两组数据', c: () => O.rows.length >= 2 }
+      ]
+    },
+    /* ---- v5.122 新增：比热容对比 ---- */
+    {
+      name: '比热容：水与食用油加热对比', tag: '九年级上 · 内能与比热容', desc: '质量相同的水和食用油，用同样的电加热器加热同样的时间：水升温慢、油升温快，说明水的比热容大。',
+      build() { optPick('specheat', { mass: 200, P: 100, tt: 0 }); optRender(); },
+      warns: [{ m: '两杯液体的质量要相同、加热功率要相同，否则比较不出比热容的差别', w: () => O.p.mass !== 200 }],
+      steps: [
+        { t: '点「同时给水和油加热」，把时间调到 <b>2 min</b>', c: () => !!O.act.heat && O.p.tt >= 2 - 0.01 },
+        { t: '读两支温度计：水约 <b>34 ℃</b>、油约 <b>49 ℃</b>，油升得更快', c: () => { const c = optCalc(); return !!O.act.observe && c.to > c.tw + 10; } },
+        { t: '继续加热到 <b>6 min</b>：油升到 <b>100 ℃ 以上</b>，水才 63 ℃ 左右', c: () => { const c = optCalc(); return c.tt >= 6 && c.to > 100 && c.tw < 70; } },
+        { t: '比一比：油升高的温度约为水的 <b>2 倍</b>（Δt = Q/(c·m)，c 越大升温越慢）', c: () => { const c = optCalc(); return c.dtw > 0 && Math.abs(c.dto / c.dtw - 2) < 0.12; } },
         { t: '记录至少两组数据', c: () => O.rows.length >= 2 }
       ]
     }

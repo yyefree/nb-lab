@@ -1,11 +1,11 @@
 {
-  "versionCode": 2026123102,
-  "versionName": "4.45",
+  "versionCode": 2027010102,
+  "versionName": "4.46",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
-  "size": 677856,
-  "sha256": "a0dda1eb7e4011c9fef4bcdf65ea26e378bc917050fe875a7a2845ffcc6ef3f0",
-  "note": "v5.121 audit 提示清零：electro/inspbind/scenes-heat/libcollapse 内部函数收回 export，audit 与 build 对转发导出/副作用导入的解析修正；功能零变化",
+  "size": 694240,
+  "sha256": "3a2648ab7ef7797afd9492e74567b3ff8cac6bced837066bfbc79003c3d51db7",
+  "note": "物化实验室 4.46：物理热学补齐——新增比热容对比实验（水与食用油同时加热、双曲线读数）、热学题库 25 题、光学补 12 题，光与热闯关 2 关扩到 4 关（物态变化 / 内能与比热容）。",
   "channel": "atomgit",
-  "published": "2026-12-31 06:43"
+  "published": "2027-01-01 11:21"
 }

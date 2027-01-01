@@ -273,7 +273,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20261231-064243',
+  version: 'v20270101-105036',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

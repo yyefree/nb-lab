@@ -2,7 +2,7 @@
 
 import { O } from './core.js';
 import { reflectScene, mirrorScene, refractScene, lensScene, pinholeScene, shadowScene, disperseScene, concaveScene, totScene } from './scenes-light.js';
-import { thermoScene, meltScene, boilScene, heatScene } from './scenes-heat.js';
+import { thermoScene, meltScene, boilScene, heatScene, speedScene } from './scenes-heat.js';
 
 export function optSVG() {
   const m = O.model;
@@ -18,5 +18,6 @@ export function optSVG() {
   if (m === 'melt') return meltScene();
   if (m === 'boil') return boilScene();
   if (m === 'heatmix') return heatScene();
+  if (m === 'specheat') return speedScene();
   return reflectScene();
 }

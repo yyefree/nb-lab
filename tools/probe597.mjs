@@ -1,5 +1,5 @@
 /* tools/probe597.mjs — v5.97「光与热」批次回归
-   校验：OPT 模型 13 个（新增 8）、光与热实验条目 17 个（新增 9）、每个模型都能
+   校验：OPT 模型 14 个（新增 9）、光与热实验条目 18 个（新增 10）、每个模型都能
    画图 / 出读数 / 有记录操作、每条新实验 build 后场景非空且每步判定可求值、
    典型动作链能走通并落一条数据、关键数值符合教学口径、expStart 可起跑、无异常。
    用法： node tools/probe597.mjs [dist|url]      退出码：失败 → 1 */
@@ -15,8 +15,8 @@ const p = await openPage({ url, w: 1440, h: 900, wait: 3200 });
 
 /* 1. 模型与条目规模 */
 const size = await p.ev('(() => ({ models: Object.keys(NB.api.OPT || {}).length, opt: (NB.catalog.opt || []).length, total: Object.keys(NB.catalog).reduce((n, k) => n + NB.catalog[k].length, 0) }))()');
-check('OPT 模型 13 个（新增 8）', size && size.models === 13, JSON.stringify(size));
-check('光与热实验 17 个，四科合计 144', size && size.opt === 17 && size.total === 144, JSON.stringify(size));
+check('OPT 模型 14 个（v5.122 起）', size && size.models === 14, JSON.stringify(size));
+check('光与热实验 18 个，四科合计 145', size && size.opt === 18 && size.total === 145, JSON.stringify(size));
 
 /* 2. 每个模型：场景非空 + 读数卡 ≥3 + 至少两个操作且含记录 */
 const perModel = await p.ev(`(() => {
@@ -40,7 +40,7 @@ const perModel = await p.ev(`(() => {
   });
   return out;
 })()`);
-check('13 个模型都能作图 / 出读数 / 有记录操作', Array.isArray(perModel) && perModel.length === 0, (perModel || []).slice(0, 3).join(' | '));
+check('每个模型都能作图 / 出读数 / 有记录操作', Array.isArray(perModel) && perModel.length === 0, (perModel || []).slice(0, 3).join(' | '));
 
 /* 3. 新增实验：build 后场景非空、每一步判定可求值 */
 const stepRun = await p.ev(`(() => {
@@ -125,7 +125,7 @@ const ui = await p.ev(`(() => ({
   cats: document.querySelectorAll('#opt-cats .lib-cat').length,
   search: (document.querySelector('#opt-search') || {}).placeholder || ''
 }))()`);
-check('tab/搜索/目录文案已切到「光热」，目录 13 个模型', ui && /光.*热/.test(ui.tab) && ui.cats === 13 && /光与热/.test(ui.search), JSON.stringify(ui));
+check('tab/搜索/目录文案已切到「光热」，目录 14 个模型（v5.122）', ui && /光.*热/.test(ui.tab) && ui.cats === 14 && /光与热/.test(ui.search), JSON.stringify(ui));
 
 /* 8. 无异常 */
 const errs = await p.ev(NB_ERRORS);

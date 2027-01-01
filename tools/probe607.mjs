@@ -114,10 +114,10 @@ check('CSV 含 r / v / h′', rec && rec.hasR && rec.hasV && rec.hasHi && rec.li
 
 /* 10. 模板 / 闯关 / 题库 */
 const cat = await ev("({opt:(NB.catalog.opt||[]).length, mech:(NB.catalog.mech||[]).length, phy:(NB.catalog.phy||[]).length, chem:(NB.catalog.chem||[]).length})");
-check('光学模板 ≥8 个（v5.97 起 17 个）', cat && cat.opt >= 8, JSON.stringify(cat));
+check('光学模板 ≥8 个（v5.97 起 17、v5.122 起 18）', cat && cat.opt >= 8, JSON.stringify(cat));
 const qs = await ev("({opt:(NB.api.QUESTS.opt||[]).length, mech:(NB.api.QUESTS.mech||[]).length, bank:NB.api.qzCount()})");
-check('光学闯关 2 关', qs && qs.opt === 2, JSON.stringify(qs));
-check('题库 234 道', qs && qs.bank === 234, qs && qs.bank);
+check('光与热闯关 4 关（v5.122 起）', qs && qs.opt === 4, JSON.stringify(qs));
+check('题库 271 道', qs && qs.bank === 271, qs && qs.bank);
 const draw = await ev("(function(){NB.api.qsOpen('opt');const lv=NB.api.QUESTS.opt[0];const one=NB.api.qsDraw('opt',lv);"
   + "return {n:one.length, subs:[...new Set(one.map(q=>q.sub))], chs:[...new Set(one.map(q=>q.ch))]};})()");
 check('光现象关能抽到光学题', draw && draw.n > 0 && draw.subs[0] === 'opt', JSON.stringify(draw));

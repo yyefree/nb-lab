@@ -36,6 +36,7 @@ export function optStatus(txt) {
   if (O.model === 'melt' && O.act.observe) extra = ' · ' + c.t + '℃ ' + c.state;
   if (O.model === 'boil' && O.act.observe) extra = ' · ' + c.t + '℃ ' + c.state;
   if (O.model === 'heatmix' && O.act.mix) extra = ' · 末温 ' + c.tmix + ' ℃';
+  if (O.model === 'specheat' && O.act.observe) extra = ' · 水 ' + c.tw + '℃ / 油 ' + c.to + '℃';
   el.innerHTML = '<b>' + n + '</b>' + extra + '　在参数区调整，点「操作」推进实验';
 }
 function optRenderReads() {
@@ -81,6 +82,12 @@ function optRenderOps() {
       else if (O.model === 'thermo' && id === 'read') {
         const c = optCalc();
         toast('平视读数：' + c.t + ' ℃（视线与液柱上表面相平）');
+      } else if (O.model === 'specheat' && id === 'heat') {
+        const c = optCalc();
+        toast('两杯同时加热：水 ' + c.tw + ' ℃、食用油 ' + c.to + ' ℃');
+      } else if (O.model === 'specheat' && id === 'observe') {
+        const c = optCalc();
+        toast('水升温 ' + c.dtw + ' ℃，油升温 ' + c.dto + ' ℃：水的比热容大，升温慢');
       } else if ((O.model === 'melt' || O.model === 'boil') && id === 'heat') {
         const c = optCalc();
         toast('开始加热，拖动时间滑块观察温度变化（当前 ' + c.t + ' ℃）');

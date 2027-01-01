@@ -182,6 +182,21 @@ export const OPT = {
       { id: 'read', label: '读混合后的末温' },
       { id: 'rec', label: '记录数据', rec: true }
     ]
+  },
+  /* ---- v5.122 新增：比热容（同质量、同功率，水与食用油谁升温快）---- */
+  specheat: {
+    name: '比热容：水与食用油加热对比', tag: '九年级上 · 内能与比热容',
+    desc: '质量相同的水和食用油，用同样的电加热器加热相同时间（吸收热量相同）：水的比热容大，升温慢；食用油的比热容约为水的一半，温度几乎是水的两倍。',
+    params: [
+      { k: 'mass', label: '液体质量 m', unit: 'g', min: 100, max: 400, step: 50, def: 200 },
+      { k: 'P', label: '加热功率 P', unit: 'W', min: 50, max: 200, step: 10, def: 100 },
+      { k: 'tt', label: '加热时间 t', unit: 'min', min: 0, max: 12, step: 0.5, def: 0 }
+    ],
+    ops: [
+      { id: 'heat', label: '同时给水和油加热' },
+      { id: 'observe', label: '读两支温度计' },
+      { id: 'rec', label: '记录数据', rec: true }
+    ]
   }
 };
 
@@ -221,7 +236,7 @@ export function optAct(id) {
   if (id === 'observe' && !O.act.light) O.act.light = 1;
   /* v5.98：熔化 / 沸腾的「加热」按钮要真正推进加热时间 t（每次 +0.5 min，与滑条步长一致），
      原来只点亮酒精灯、t 一直停在 0，学生连点十几次温度也不动，被判成按钮失效 */
-  if (id === 'heat' && (O.model === 'melt' || O.model === 'boil')) {
+  if (id === 'heat' && (O.model === 'melt' || O.model === 'boil' || O.model === 'specheat')) {
     const sp = spec.params.find(x => x.k === 'tt');
     const step = sp ? sp.step : 0.5, mx = sp ? sp.max : 12;
     const cur = Number(O.p.tt) || 0;
@@ -318,6 +333,22 @@ export function optCalc() {
     const boiling = t >= bp - 0.01;
     return { tt: q2(tt), t: q2(t), bp, boiling, state: boiling ? '沸腾（温度不变）' : '升温' };
   }
+  /* ---- v5.122 热：比热容对比（同质量同功率，水 vs 食用油）---- */
+  if (m === 'specheat') {
+    const mass = p.mass === undefined ? 200 : p.mass;       /* g */
+    const pw = p.P === undefined ? 100 : p.P;               /* W */
+    const tt = p.tt || 0;                                    /* min */
+    const Cw = 4200, Co = 2100;                             /* J/(kg·℃)：水 4.2×10³、食用油约 2.1×10³ */
+    const joules = pw * tt * 60;
+    const tw = Math.min(100, 20 + joules / (Cw * mass / 1000));   /* 水到 100 ℃ 后不再升温（沸腾） */
+    const to = 20 + joules / (Co * mass / 1000);
+    return {
+      mass: q2(mass), P: q2(pw), tt: q2(tt), Q: Math.round(joules),
+      Cw, Co, tw: q2(tw), to: q2(to), dtw: q2(tw - 20), dto: q2(to - 20),
+      ratio: q2((Co ? Cw / Co : 0)), boiling: tw >= 99.99,
+      hotter: to > tw + 0.05
+    };
+  }
   if (m === 'pinhole') {
     const H = p.H || 4, u = p.u || 15, v = p.v || 15;
     const hi = H * v / Math.max(0.1, u);
@@ -394,6 +425,13 @@ export function optReadout() {
     { label: '沸点（当前气压）', v: c.bp, u: '℃' },
     { label: '状态', v: c.state, u: '', hi: true }
   ];
+  if (m === 'specheat') return [
+    { label: '液体质量 m / 加热功率 P', v: c.mass + ' g / ' + c.P, u: 'W' },
+    { label: '吸收热量 Q = Pt', v: c.Q, u: 'J' },
+    { label: '水的温度（c=4.2×10³）', v: c.tw, u: '℃' },
+    { label: '食用油的温度（c≈2.1×10³）', v: c.to, u: '℃' },
+    { label: '结论', v: c.hotter ? '水的比热容大，升温慢' : '温度相同', u: '', hi: true }
+  ];
   if (m === 'heatmix') return [
     { label: '热水 m₁ / t₁', v: c.m1 + ' g / ' + c.t1, u: '℃' },
     { label: '冷水 m₂ / t₂', v: c.m2 + ' g / ' + c.t2, u: '℃' },
@@ -435,6 +473,7 @@ export function optRowText(r) {
   if (r.model === 'thermo') return '读数=' + r.t + '℃';
   if (r.model === 'melt') return 't=' + r.tt + 'min · ' + r.t + '℃ · ' + r.state;
   if (r.model === 'boil') return 't=' + r.tt + 'min · ' + r.t + '℃ · ' + r.state;
+  if (r.model === 'specheat') return 'm=' + r.mass + 'g P=' + r.P + 'W t=' + r.tt + 'min · 水' + r.tw + '℃ / 油' + r.to + '℃';
   if (r.model === 'heatmix') return 'm₁=' + r.m1 + 'g@' + r.t1 + '℃ + m₂=' + r.m2 + 'g@' + r.t2 + '℃ → ' + r.tmix + '℃';
   return 'H=' + r.H + 'cm · u=' + r.u + 'cm · v=' + r.v + 'cm · h′=' + r.hi + 'cm';
 }

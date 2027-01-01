@@ -13,10 +13,10 @@ const { check, finish } = createChecks();
 
 const p = await openPage({ url, w: 1440, h: 900, wait: 3200 });
 
-/* 1. 四科规模 —— 拆分不能丢条目 */
+/* 1. 四科规模 —— 拆分不能丢条目（v5.122 opt 18） */
 const sizes = await p.ev('(() => { const c = NB.catalog || {}; return { chem: (c.chem||[]).length, phy: (c.phy||[]).length, mech: (c.mech||[]).length, opt: (c.opt||[]).length }; })()');
-check('四科规模 77/25/25/17', sizes && sizes.chem === 77 && sizes.phy === 25 && sizes.mech === 25 && sizes.opt === 17, JSON.stringify(sizes));
-check('合计 144 个教材实验', sizes && (sizes.chem + sizes.phy + sizes.mech + sizes.opt) === 144);
+check('四科规模 77/25/25/18', sizes && sizes.chem === 77 && sizes.phy === 25 && sizes.mech === 25 && sizes.opt === 18, JSON.stringify(sizes));
+check('合计 145 个教材实验', sizes && (sizes.chem + sizes.phy + sizes.mech + sizes.opt) === 145);
 
 /* 2. 字段齐全 —— 每条都要能搭建、能判分 */
 const bad = await p.ev(`(() => {
