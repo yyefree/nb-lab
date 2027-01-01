@@ -84,10 +84,12 @@ function optRenderOps() {
         toast('平视读数：' + c.t + ' ℃（视线与液柱上表面相平）');
       } else if (O.model === 'specheat' && id === 'heat') {
         const c = optCalc();
-        toast('两杯同时加热：水 ' + c.tw + ' ℃、食用油 ' + c.to + ' ℃');
+        toast('两杯同时加热：水 ' + c.tw + ' ℃、食用油 ' + c.to + ' ℃' +
+          (c.smoking ? '（油已到 200 ℃ 上限）' : ''));
       } else if (O.model === 'specheat' && id === 'observe') {
         const c = optCalc();
-        toast('水升温 ' + c.dtw + ' ℃，油升温 ' + c.dto + ' ℃：水的比热容大，升温慢');
+        toast('水升温 ' + c.dtw + ' ℃，油升温 ' + c.dto + ' ℃：水的比热容大，升温慢' +
+          (c.boiling ? '（水已沸腾）' : '') + (c.smoking ? '（油已到上限）' : ''));
       } else if ((O.model === 'melt' || O.model === 'boil') && id === 'heat') {
         const c = optCalc();
         toast('开始加热，拖动时间滑块观察温度变化（当前 ' + c.t + ' ℃）');

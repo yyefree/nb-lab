@@ -139,6 +139,21 @@ const gen = await ev(`(function(){
 })()`);
 check('比热容章节可抽题（≥6 题）', Array.isArray(gen) && gen.length >= 6, 'n=' + (gen || []).length);
 
+/* 边界：极端参数（最小质量 100 g / 最大功率 200 W / 最长 12 min）下温度必须被教学上限截住，
+   否则读数卡会出现「食用油 705 ℃」这种物理不成立的值（v5.122 审查发现并修复） */
+const cEdge = await ev(`(function(){
+  var O=NB.state.O;
+  var bak={mass:O.p.mass,P:O.p.P,tt:O.p.tt};
+  O.p.mass=100;O.p.P=200;O.p.tt=12;
+  var c=NB.api.optCalc();
+  var r={tw:c.tw,to:c.to,boiling:!!c.boiling,smoking:!!c.smoking,capW:c.capW,capO:c.capO};
+  O.p.mass=bak.mass;O.p.P=bak.P;O.p.tt=bak.tt;
+  return r;
+})()`);
+check('极端参数下食用油温度不超过 200 ℃ 上限', cEdge && cEdge.to <= 200.01 && cEdge.smoking === true, JSON.stringify(cEdge));
+check('极端参数下水温封顶 100 ℃ 且标记沸腾', cEdge && Math.abs(cEdge.tw - 100) < 0.01 && cEdge.boiling === true, JSON.stringify(cEdge));
+check('上限常量随结果导出（capW=100 / capO=200）', cEdge && cEdge.capW === 100 && cEdge.capO === 200, JSON.stringify(cEdge));
+
 const errs = await p.close();
 check('全程无页面异常', errs.length === 0, errLine(errs));
 

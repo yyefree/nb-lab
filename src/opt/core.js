@@ -339,13 +339,19 @@ export function optCalc() {
     const pw = p.P === undefined ? 100 : p.P;               /* W */
     const tt = p.tt || 0;                                    /* min */
     const Cw = 4200, Co = 2100;                             /* J/(kg·℃)：水 4.2×10³、食用油约 2.1×10³ */
+    /* 升温上限（教学口径）：水到沸点 100 ℃ 后吸热只用于汽化；食用油约 200 ℃ 开始冒烟分解、
+       再往上就不是"升温"而是"变质"，所以也截住——两个上限同时被场景曲线纵轴与温度计满量程引用 */
+    const capW = 100, capO = 200;
     const joules = pw * tt * 60;
-    const tw = Math.min(100, 20 + joules / (Cw * mass / 1000));   /* 水到 100 ℃ 后不再升温（沸腾） */
-    const to = 20 + joules / (Co * mass / 1000);
+    const tw0 = 20 + joules / (Cw * mass / 1000);
+    const to0 = 20 + joules / (Co * mass / 1000);
+    const tw = Math.min(capW, tw0), to = Math.min(capO, to0);
     return {
       mass: q2(mass), P: q2(pw), tt: q2(tt), Q: Math.round(joules),
-      Cw, Co, tw: q2(tw), to: q2(to), dtw: q2(tw - 20), dto: q2(to - 20),
-      ratio: q2((Co ? Cw / Co : 0)), boiling: tw >= 99.99,
+      Cw, Co, capW, capO,
+      tw: q2(tw), to: q2(to), dtw: q2(tw - 20), dto: q2(to - 20),
+      boiling: tw0 >= capW - 0.01,        /* 水已到沸点，温度不再上升 */
+      smoking: to0 >= capO - 0.01,         /* 油已到教学上限，温度不再上升 */
       hotter: to > tw + 0.05
     };
   }

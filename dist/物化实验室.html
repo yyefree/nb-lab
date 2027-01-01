@@ -1899,7 +1899,7 @@ body.act-more-on .act-more{display:flex}
   <header class="topbar">
     <div class="brand">
       <div class="logo">物化</div>
-      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20270101-105036 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
+      <div class="brand-txt"><h1>物化实验室</h1><p>网页版 · v20270101-123226 · <span id="lic-tag" class="lic-tag">免费版</span></p></div>
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab active" data-view="chem"><span>🧪</span>化学实验室</button>
@@ -11938,13 +11938,19 @@ function optCalc() {
     const pw = p.P === undefined ? 100 : p.P;               /* W */
     const tt = p.tt || 0;                                    /* min */
     const Cw = 4200, Co = 2100;                             /* J/(kg·℃)：水 4.2×10³、食用油约 2.1×10³ */
+    /* 升温上限（教学口径）：水到沸点 100 ℃ 后吸热只用于汽化；食用油约 200 ℃ 开始冒烟分解、
+       再往上就不是"升温"而是"变质"，所以也截住——两个上限同时被场景曲线纵轴与温度计满量程引用 */
+    const capW = 100, capO = 200;
     const joules = pw * tt * 60;
-    const tw = Math.min(100, 20 + joules / (Cw * mass / 1000));   /* 水到 100 ℃ 后不再升温（沸腾） */
-    const to = 20 + joules / (Co * mass / 1000);
+    const tw0 = 20 + joules / (Cw * mass / 1000);
+    const to0 = 20 + joules / (Co * mass / 1000);
+    const tw = Math.min(capW, tw0), to = Math.min(capO, to0);
     return {
       mass: q2(mass), P: q2(pw), tt: q2(tt), Q: Math.round(joules),
-      Cw, Co, tw: q2(tw), to: q2(to), dtw: q2(tw - 20), dto: q2(to - 20),
-      ratio: q2((Co ? Cw / Co : 0)), boiling: tw >= 99.99,
+      Cw, Co, capW, capO,
+      tw: q2(tw), to: q2(to), dtw: q2(tw - 20), dto: q2(to - 20),
+      boiling: tw0 >= capW - 0.01,        /* 水已到沸点，温度不再上升 */
+      smoking: to0 >= capO - 0.01,         /* 油已到教学上限，温度不再上升 */
       hotter: to > tw + 0.05
     };
   }
@@ -17107,7 +17113,7 @@ function totScene() {
 
 
 /* ---- src/opt/scenes-heat.js ---- */
-/* opt/scenes-heat.js — 热学场景绘制（v5.120 从 opt/core.js 拆出）：温度计/晶体熔化/水沸腾/冷热水混合 */
+/* opt/scenes-heat.js — 热学场景绘制（v5.120 从 opt/core.js 拆出）：温度计/晶体熔化/水沸腾/冷热水混合/比热容对比 */
 
 
 
@@ -17272,29 +17278,28 @@ function heatScene() {
 }
 /* ================= v5.122 热：比热容对比（水 vs 食用油） ================= */
 /* 左下双曲线：水（蓝）、油（橙）两条升温线；纵轴 0~200 ℃、横轴 0~12 min */
-function tempAt(cv, t) {
+/* 某液体加热 t 分钟后的温度：口径与 optCalc 完全一致（Q = P·t、Δt = Q/(c·m)），
+   cap 由调用方从 optCalc 结果里取（水 100 ℃ 沸点 / 油 200 ℃ 教学上限），不在这里硬编码 */
+function tempAt(cv, t, cap) {
   const mass = Math.max(0.05, (O.p.mass || 200) / 1000);       /* kg */
   const Q = (O.p.P || 100) * t * 60;                           /* J */
-  const cap = cv === 4200 ? 100 : 200;                         /* 水到 100 ℃ 沸腾封顶 */
   return Math.min(cap, 20 + Q / (cv * mass));
 }
-function curveTwo(curTt, label) {
+function curveTwo(c, label) {
   const x0 = 54, y0 = 438, w = 246, h = 112;              /* 左下角留出底部说明行 */
+  const capY = c.capO || 200;                             /* 纵轴满量程取油的升温上限，水 100 ℃ 落在标尺不到一半处 */
   const mapX = t => x0 + (Math.min(12, Math.max(0, t)) / 12) * w;
-  const mapY = T => y0 - (Math.min(200, Math.max(0, T)) / 200) * h;
-  const pts = cv => {
-    const a = [];
-    for (let t = 0; t <= 12.001; t += 1) a.push([t, tempAt(cv, t)]);
-    return a;
-  };
-  const line = (arr, col) => '<polyline points="' + arr.map(p => mapX(p[0]) + ',' + mapY(p[1])).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2.2"/>';
+  const mapY = T => y0 - (Math.min(capY, Math.max(0, T)) / capY) * h;
+  const series = [[c.Cw, c.capW, '#3f8cff'], [c.Co, c.capO, '#e8543f']];   /* 水（蓝）、油（橙） */
   let s = '';
   s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + (x0 + w) + '" y2="' + y0 + '" stroke="#b7c4d4" stroke-width="1.4"/>';
   s += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + (y0 - h) + '" stroke="#b7c4d4" stroke-width="1.4"/>';
-  s += line(pts(4200), '#3f8cff');
-  s += line(pts(2100), '#e8543f');
-  s += '<circle cx="' + mapX(curTt) + '" cy="' + mapY(tempAt(4200, curTt)) + '" r="4.5" fill="#3f8cff"/>';
-  s += '<circle cx="' + mapX(curTt) + '" cy="' + mapY(tempAt(2100, curTt)) + '" r="4.5" fill="#e8543f"/>';
+  series.forEach(([cv, cap, col]) => {
+    const pts = [];
+    for (let t = 0; t <= 12.001; t += 1) pts.push(mapX(t) + ',' + mapY(tempAt(cv, t, cap)));
+    s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2.2"/>';
+    s += '<circle cx="' + mapX(c.tt) + '" cy="' + mapY(tempAt(cv, c.tt, cap)) + '" r="4.5" fill="' + col + '"/>';
+  });
   s += oText(x0 + w / 2, y0 + 19, '加热时间 / min', { anchor: 'middle', size: 10.5, fill: '#8493a8' });
   s += oText(x0 - 8, y0 - h / 2, 'T/℃', { anchor: 'end', size: 10.5, fill: '#8493a8' });
   s += oText(x0, y0 - h - 9, label, { size: 11, fill: '#5b6c86', weight: 600 });
@@ -17310,9 +17315,9 @@ function speedScene() {
     let g = '';
     g += '<path d="M' + x + ' ' + top + ' L' + x + ' ' + by + ' L' + (x + w) + ' ' + by + ' L' + (x + w) + ' ' + top + '" fill="none" stroke="#8aa4c4" stroke-width="2.2"/>';
     g += '<rect x="' + (x + 3) + '" y="' + (by - 80) + '" width="' + (w - 6) + '" height="77" fill="' + col + '"/>';
-    /* 温度计：液柱按 20~200 ℃ 映射，玻璃泡压到杯底附近 */
+    /* 温度计：液柱按 20~capO 映射（与曲线纵轴同一标尺），玻璃泡压到杯底附近 */
     const tx = x + w / 2, tTop = by - 232, tBot = by - 28;
-    const ratio = Math.max(0, Math.min(1, (tval - 20) / 180));
+    const ratio = Math.max(0, Math.min(1, (tval - 20) / ((c.capO || 200) - 20)));
     const colTop = tBot - (tBot - tTop) * ratio;
     g += '<rect x="' + (tx - 8) + '" y="' + tTop + '" width="16" height="' + (tBot - tTop) + '" rx="8" fill="#f7fafd" stroke="#8aa4c4" stroke-width="1.6"/>';
     g += '<circle cx="' + tx + '" cy="' + (tBot + 8) + '" r="9" fill="#e8543f" stroke="#c23a28" stroke-width="1.4"/>';
@@ -17329,7 +17334,7 @@ function speedScene() {
   s += '<line x1="320" y1="' + by + '" x2="600" y2="' + by + '" stroke="#c3d1e0" stroke-width="3"/>';
   s += mk(330, '水', c.tw, 'rgba(63,140,255,.22)', '4.2×10³ J/(kg·℃)');
   s += mk(468, '食用油', c.to, 'rgba(242,161,60,.20)', '≈2.1×10³ J/(kg·℃)');
-  s += curveTwo(c.tt, '温度—时间图像');
+  s += curveTwo(c, '温度—时间图像');
   /* 左上角信息区（x 40~300、y 60~290 空着，正好放热量与升温对比） */
   if (!O.act.heat && c.tt <= 0) {
     s += oText(172, 120, '点操作栏「同时给水和油加热」', { anchor: 'middle', size: 12.5, fill: '#8493a8' });
@@ -17346,7 +17351,12 @@ function speedScene() {
   } else {
     s += oText(172, 180, '点「读两支温度计」', { anchor: 'middle', size: 12, fill: '#8493a8' });
   }
-  s += oText(310, 496, c.boiling ? '水已到 100 ℃（沸腾，温度不再升高），油还在继续升温' : '质量相同、吸热相同：食用油升温约为水的 2 倍，说明水的比热容更大', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
+  const tail = c.boiling && c.smoking
+    ? '水已沸腾、食用油也到 200 ℃（接近冒烟分解）：两杯都只吸热不再升温'
+    : c.boiling ? '水已到 100 ℃（沸腾，温度不再升高），油还在继续升温'
+      : c.smoking ? '食用油已到 200 ℃ 教学上限（接近冒烟分解），水还在继续升温'
+        : '质量相同、吸热相同：食用油升温约为水的 2 倍，说明水的比热容更大';
+  s += oText(310, 496, tail, { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
   return s;
 }
 
@@ -17459,10 +17469,12 @@ function optRenderOps() {
         toast('平视读数：' + c.t + ' ℃（视线与液柱上表面相平）');
       } else if (O.model === 'specheat' && id === 'heat') {
         const c = optCalc();
-        toast('两杯同时加热：水 ' + c.tw + ' ℃、食用油 ' + c.to + ' ℃');
+        toast('两杯同时加热：水 ' + c.tw + ' ℃、食用油 ' + c.to + ' ℃' +
+          (c.smoking ? '（油已到 200 ℃ 上限）' : ''));
       } else if (O.model === 'specheat' && id === 'observe') {
         const c = optCalc();
-        toast('水升温 ' + c.dtw + ' ℃，油升温 ' + c.dto + ' ℃：水的比热容大，升温慢');
+        toast('水升温 ' + c.dtw + ' ℃，油升温 ' + c.dto + ' ℃：水的比热容大，升温慢' +
+          (c.boiling ? '（水已沸腾）' : '') + (c.smoking ? '（油已到上限）' : ''));
       } else if ((O.model === 'melt' || O.model === 'boil') && id === 'heat') {
         const c = optCalc();
         toast('开始加热，拖动时间滑块观察温度变化（当前 ' + c.t + ' ℃）');
@@ -23046,7 +23058,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20270101-105036',
+  version: 'v20270101-123226',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },
