@@ -170,7 +170,7 @@ function tempAt(cv, t) {
   return Math.min(cap, 20 + Q / (cv * mass));
 }
 function curveTwo(curTt, label) {
-  const x0 = 54, y0 = 468, w = 246, h = 138;
+  const x0 = 54, y0 = 438, w = 246, h = 112;              /* 左下角留出底部说明行 */
   const mapX = t => x0 + (Math.min(12, Math.max(0, t)) / 12) * w;
   const mapY = T => y0 - (Math.min(200, Math.max(0, T)) / 200) * h;
   const pts = cv => {
@@ -186,55 +186,58 @@ function curveTwo(curTt, label) {
   s += line(pts(2100), '#e8543f');
   s += '<circle cx="' + mapX(curTt) + '" cy="' + mapY(tempAt(4200, curTt)) + '" r="4.5" fill="#3f8cff"/>';
   s += '<circle cx="' + mapX(curTt) + '" cy="' + mapY(tempAt(2100, curTt)) + '" r="4.5" fill="#e8543f"/>';
-  s += oText(x0 + w / 2, y0 + 20, '加热时间 / min', { anchor: 'middle', size: 10.5, fill: '#8493a8' });
+  s += oText(x0 + w / 2, y0 + 19, '加热时间 / min', { anchor: 'middle', size: 10.5, fill: '#8493a8' });
   s += oText(x0 - 8, y0 - h / 2, 'T/℃', { anchor: 'end', size: 10.5, fill: '#8493a8' });
-  s += oText(x0 + 4, y0 - h - 8, label, { size: 11, fill: '#5b6c86', weight: 600 });
+  s += oText(x0, y0 - h - 9, label, { size: 11, fill: '#5b6c86', weight: 600 });
   return s;
 }
 function speedScene() {
   const c = optCalc();
-  const by = 300;
+  const by = 300;                                        /* 台面高度 */
+  const w = 112, top = by - 140;
   let s = svgOpen();
+  /* 单只烧杯 + 温度计 + 加热器；标签一律放在杯下，避免压住液面与读数 */
   const mk = (x, liq, tval, col, cval) => {
     let g = '';
-    g += '<path d="M' + x + ' ' + (by - 130) + ' L' + x + ' ' + by + ' L' + (x + 112) + ' ' + by + ' L' + (x + 112) + ' ' + (by - 130) + '" fill="none" stroke="#8aa4c4" stroke-width="2.2"/>';
-    g += '<rect x="' + (x + 3) + '" y="' + (by - 84) + '" width="106" height="81" fill="' + col + '"/>';
-    g += oText(x + 56, by + 20, liq + ' · ' + c.mass + ' g', { anchor: 'middle', size: 11.5, fill: '#5b6c86', weight: 600 });
-    g += oText(x + 56, by + 38, 'c = ' + cval, { anchor: 'middle', size: 10.5, fill: '#8493a8' });
-    /* 温度计：0~200 ℃ 用 20~200 段映射液柱 */
-    const tx = x + 56, tTop = by - 196, tBot = by - 8;
+    g += '<path d="M' + x + ' ' + top + ' L' + x + ' ' + by + ' L' + (x + w) + ' ' + by + ' L' + (x + w) + ' ' + top + '" fill="none" stroke="#8aa4c4" stroke-width="2.2"/>';
+    g += '<rect x="' + (x + 3) + '" y="' + (by - 80) + '" width="' + (w - 6) + '" height="77" fill="' + col + '"/>';
+    /* 温度计：液柱按 20~200 ℃ 映射，玻璃泡压到杯底附近 */
+    const tx = x + w / 2, tTop = by - 232, tBot = by - 28;
     const ratio = Math.max(0, Math.min(1, (tval - 20) / 180));
     const colTop = tBot - (tBot - tTop) * ratio;
     g += '<rect x="' + (tx - 8) + '" y="' + tTop + '" width="16" height="' + (tBot - tTop) + '" rx="8" fill="#f7fafd" stroke="#8aa4c4" stroke-width="1.6"/>';
-    g += '<circle cx="' + tx + '" cy="' + (tBot + 10) + '" r="10" fill="#e8543f" stroke="#c23a28" stroke-width="1.4"/>';
+    g += '<circle cx="' + tx + '" cy="' + (tBot + 8) + '" r="9" fill="#e8543f" stroke="#c23a28" stroke-width="1.4"/>';
     g += '<rect x="' + (tx - 3) + '" y="' + colTop + '" width="6" height="' + (tBot - colTop) + '" rx="3" fill="#e8543f"/>';
-    g += oText(tx, tTop - 10, tval + ' ℃', { anchor: 'middle', size: 12.5, fill: '#e8543f', weight: 700 });
+    g += oText(tx, tTop - 12, tval + ' ℃', { anchor: 'middle', size: 12.5, fill: '#e8543f', weight: 700 });
+    g += oText(x + w / 2, by + 22, liq + ' · ' + c.mass + ' g', { anchor: 'middle', size: 11.5, fill: '#5b6c86', weight: 600 });
+    g += oText(x + w / 2, by + 40, 'c = ' + cval, { anchor: 'middle', size: 10.5, fill: '#8493a8' });
     if (O.act.heat) {
-      g += '<rect x="' + (x + 20) + '" y="' + (by - 6) + '" width="72" height="9" rx="3" fill="#f2a13c" stroke="#c1791f"/>';
-      g += oText(x + 56, by + 56, 'P = ' + c.P + ' W', { anchor: 'middle', size: 10.5, fill: '#c1791f' });
+      g += '<rect x="' + (x + 20) + '" y="' + (by - 7) + '" width="' + (w - 40) + '" height="8" rx="3" fill="#f2a13c" stroke="#c1791f"/>';
+      g += oText(x + w / 2, by + 58, 'P = ' + c.P + ' W', { anchor: 'middle', size: 10.5, fill: '#c1791f' });
     }
     return g;
   };
-  s += '<line x1="330" y1="' + by + '" x2="600" y2="' + by + '" stroke="#c3d1e0" stroke-width="3"/>';
-  s += mk(340, '水', c.tw, 'rgba(63,140,255,.22)', '4.2×10³ J/(kg·℃)');
+  s += '<line x1="320" y1="' + by + '" x2="600" y2="' + by + '" stroke="#c3d1e0" stroke-width="3"/>';
+  s += mk(330, '水', c.tw, 'rgba(63,140,255,.22)', '4.2×10³ J/(kg·℃)');
   s += mk(468, '食用油', c.to, 'rgba(242,161,60,.20)', '≈2.1×10³ J/(kg·℃)');
   s += curveTwo(c.tt, '温度—时间图像');
+  /* 左上角信息区（x 40~300、y 60~290 空着，正好放热量与升温对比） */
   if (!O.act.heat && c.tt <= 0) {
-    s += oText(465, 60, '点操作栏「同时给水和油加热」', { anchor: 'middle', size: 12.5, fill: '#8493a8' });
-    s += oText(465, 150, '同样加热，谁升温快？', { anchor: 'middle', size: 12, fill: '#8493a8' });
-    s += oText(310, 500, '质量相同、加热功率相同：比较两杯液体升温快慢', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
+    s += oText(172, 120, '点操作栏「同时给水和油加热」', { anchor: 'middle', size: 12.5, fill: '#8493a8' });
+    s += oText(172, 150, '同样加热，谁升温快？', { anchor: 'middle', size: 12, fill: '#8493a8' });
+    s += oText(310, 496, '质量相同、加热功率相同：比较两杯液体升温快慢', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
     return s;
   }
+  s += oText(172, 96, 'Q = Pt = ' + c.Q + ' J（两杯相同）', { anchor: 'middle', size: 11.5, fill: '#5b6c86' });
+  s += oText(172, 118, 'Δt = Q / (c·m)：c 越大，Δt 越小', { anchor: 'middle', size: 11, fill: '#8493a8' });
   if (O.act.observe) {
-    s += oText(465, 96, '升高温度对比', { anchor: 'middle', size: 11.5, fill: '#5b6c86', weight: 600 });
-    s += oText(465, 120, '水 Δt = ' + c.dtw + ' ℃（蓝线）', { anchor: 'middle', size: 11.5, fill: '#3f8cff', weight: 600 });
-    s += oText(465, 142, '油 Δt = ' + c.dto + ' ℃（橙线）', { anchor: 'middle', size: 11.5, fill: '#e8543f', weight: 600 });
+    s += oText(172, 168, '升高温度对比', { anchor: 'middle', size: 11.5, fill: '#5b6c86', weight: 600 });
+    s += oText(172, 192, '水 Δt = ' + c.dtw + ' ℃（蓝线）', { anchor: 'middle', size: 11.5, fill: '#3f8cff', weight: 600 });
+    s += oText(172, 214, '油 Δt = ' + c.dto + ' ℃（橙线）', { anchor: 'middle', size: 11.5, fill: '#e8543f', weight: 600 });
   } else {
-    s += oText(465, 120, '点「读两支温度计」', { anchor: 'middle', size: 12, fill: '#8493a8' });
+    s += oText(172, 180, '点「读两支温度计」', { anchor: 'middle', size: 12, fill: '#8493a8' });
   }
-  s += oText(465, 200, 'Q = Pt = ' + c.Q + ' J（两杯相同）', { anchor: 'middle', size: 11.5, fill: '#5b6c86' });
-  s += oText(465, 222, 'Δt = Q / (c·m)：c 越大，Δt 越小', { anchor: 'middle', size: 11, fill: '#8493a8' });
-  s += oText(310, 500, c.boiling ? '水已到 100 ℃（沸腾，温度不再升高），油还在继续升温' : '质量相同、吸热相同：食用油升温约为水的 2 倍，说明水的比热容更大', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
+  s += oText(310, 496, c.boiling ? '水已到 100 ℃（沸腾，温度不再升高），油还在继续升温' : '质量相同、吸热相同：食用油升温约为水的 2 倍，说明水的比热容更大', { anchor: 'middle', size: 11.5, fill: '#4b5f74' });
   return s;
 }
 export { thermoScene, meltScene, boilScene, heatScene, speedScene };
