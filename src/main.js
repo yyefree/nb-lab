@@ -100,6 +100,13 @@ initBackKey([
   ['#qs-mask', () => qsClose()],
   ['#cf-mask', () => closeConsole()],
   ['#drawer', () => closeDrawer()],
+  /* v5.124 属性面板也算一层（鸿蒙/安卓真机都复现过：面板开着按返回直接弹「再按一次退出」，
+     面板还留在屏幕上）。关闭路径与面板右上 ✕ 完全一致：清选中 → 重画 → 重绘面板。 */
+  ['#chem-inspector', () => { C.sel = null; renderChem(); renderInspector(); }],
+  ['#phy-inspector', () => {
+    P.sel = null; P.selWire = null; P.selPt = null; P.selMulti = [];
+    renderPhy(); renderPhyInspector();
+  }],
   /* v5.119 内联折叠面板也算一层：先收起，再谈退出。
      第三项是各自的「是否展开」判定（实验记录/电表读数用 collapsed 反向语义）。 */
   ['#mch-dtable', () => $('#mch-dtable').classList.remove('on')],
@@ -273,7 +280,7 @@ initLibToggles();
 
 /* ---------------- 对外挂载：便于脚本驱动、二次开发与自动化测试 ---------------- */
 window.NB = {
-  version: 'v20270101-123226',
+  version: 'v20270102-125026',
   errors: NB_ERRORS,
   license: { status: lcStatus, allow: lcAllow, activate: lcActivate, clear: lcClear, gate: lcGate, deviceCode: lcDeviceCode, open: lcOpenPanel, panel: lcPanelHTML, refresh: lcRefreshUI, LC },
   state: { C, P, DT, EXP, TB, CONSOLE, M, O },

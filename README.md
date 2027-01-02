@@ -1,4 +1,4 @@
-# 物化实验室 · v20270101-123226
+# 物化实验室 · v20270102-125026
 
 网页版虚拟实验台，对标 NB 实验室（NOBOOK）的**初中化学**、**初中物理·电学**、**初中物理·力学**与**初中物理·光与热**四大模块：
 左侧画布自由拼装器材、右侧器材/药品架拖放取用、顶部实验库一键搭建、步骤引导与自动评分、资料面板随时查阅。
@@ -6,7 +6,17 @@
 - 零依赖：纯原生 ES Module + CSS，不需要 npm install、不需要构建工具链
 - 双形态：`index.html`（多文件工程，便于二次开发）+ `dist/物化实验室.html`（单文件，可直接双击打开）
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
-- 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`（鸿蒙包自 2026-12-27 起停止产出）
+- 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`；`app/harmony` 为 **鸿蒙（HarmonyOS 26 / ArkTS）外壳**，网页整包进 rawfile 离线加载，可编出签名 HAP，详见 `app/harmony/README.md`
+
+## 更新 · v5.124：鸿蒙手机竖屏三处缺陷修复 + 返回层级补齐（手机 / 平板双端重测）
+
+- 上一批只在平板（MatePad Pro 13，2880×1920）上验收过，手机（Mate 90 Pro，1280×2832 竖屏，DPR 3.5）一上真机就暴露三处排版问题，本批全部修好并用签名包在两端重测。
+- **① 顶栏被系统状态栏压住**：「物化」logo 与激活页签叠成「物12化学实验室」，右上「光热实验」被电量图标盖住。根因是壳开了沉浸式（`setWindowLayoutFullScreen(true)`），而网页顶栏没留顶部安全区。改法：壳（`entry/pages/Index.ets`）在 `onPageEnd` 后按 `getUIContext().px2vp(windowRect.width) <= 640` 判断窄窗，取 `getWindowAvoidArea(TYPE_SYSTEM).topRect.height` 注入 CSS 变量 `--nb-safe-top`（本次实测 39px），宽度变化时重算；平板/桌面注入 0，视觉零变化。CSS 侧必须在 `touch.css` **末尾**单独写 `@media (max-width:640px)`：`.topbar` 是纵向 flex 子项，`base.css` 有 `flex:0 0 var(--tb-h)`，**只改 height 不生效**（实测注入 39px 后 computed height 仍 96px）。
+- **② 手机顶栏第一行挤爆**：4 个页签 + 文件名超出屏幕。`#doc-title` 在手机隐藏，`.tabs` 改单行横滑（`flex:1 1 0;overflow-x:auto;flex-wrap:nowrap`），实测 4 个页签全部可见可点。
+- **③ 器材属性面板底部按钮被裁**：原来贴底抽屉 `max-height:72%`，被 `@media (max-width:880px)` 的 `calc(100% - 96px)` 覆盖成 205px（手机竖屏画布只有 301px 高），「放酒精灯加热 / 倒入其他容器 / 移出台面」全在卡外。改为 `calc(100% - 6px)`（实测 294px）+ 卡内 `overflow-y:auto`，全部动作按钮可见，滚动可达（`scrollTop` 实测到 91）。
+- **④ 返回键先关属性面板**：`initBackKey` 的 layers 补 `#chem-inspector` / `#phy-inspector`，关闭路径与面板右上 ✕ 一致（清选中 → 重画 → 重绘面板）。修掉手机和平板都复现的「面板开着按返回直接弹『再按一次退出』、面板还留在屏上」。
+- **双端实测**（签名包 `entry-default-signed.hap` 1.72 MB，`verify-app` 通过）：手机首屏 / 取用器材 / 属性面板 / 面板滚动 / 返回三层 / 页签切换 全部通过；平板首屏 / 取用器材 / 右侧浮卡（236×505 无裁切）/ 返回三层 / 物理电学页签（串并联电路 + 电流读数）/ 横屏 全部通过。
+- 未决：合成输入（CDP touch、`uitest drag`）在两端都抓不到器材拖拽的命中点（`interact.js` 要求 `pointerdown` 落在 `.item-g` 的可见描边上，落在透明区等于点空白），判定为注入手法问题、不算缺陷，真机手指复验待办；搜索只在当前分类内过滤；软键盘在模拟器注入环境下不弹出。
 
 ## 更新 · v5.122：物理热学补齐（比热容实验 + 热学题库 25 题 + 闯关两关）
 

@@ -203,6 +203,19 @@ body.act-more-on .act-more{display:flex}
   .cf-grid{grid-template-columns:1fr;gap:10px}
   .cf-acts button{min-height:36px;padding:8px 10px}
 
+  /* v5.124 手机竖屏实测修正（鸿蒙 Mate 90 Pro 1280×2832 / 平板 MatePad Pro 13）：
+     ① 顶栏原来贴着屏幕最上沿画，被系统状态栏（时间、电量）压住 ——
+        壳在手机宽度下把状态栏高度注入 --nb-safe-top，这里让顶栏整体下移并把高度补回来；
+     ② 4 个页签 + 文件名原来会把第一行挤爆、页签被裁在屏幕外 ——
+        文件名在手机上没有显示价值，隐藏；页签改成单行横滑（与顶部动作行同一降级口径）；
+     ③ 器材属性卡原来 max-height:72%，手机竖屏画布只有 ~320px 高，
+        卡片底部的「放酒精灯加热 / 倒入其他容器 / 移出台面」被切掉 ——
+        放宽到 88% 并让卡片自己纵向滚动（把手 ins-grip 留在顶部）。 */
+  .doc-title{display:none !important}
+  .tabs{min-width:0;flex:1 1 0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto}
+
   /* 3D 工具条的尺寸细节见下方 @media (max-width:880px) 统一规则 */
 }
 
@@ -432,4 +445,21 @@ body.act-more-on .act-more{display:flex}
   .float-log:not(.collapsed){bottom:46px}
   .float-log.collapsed{bottom:46px}   /* 两态同一线，触点 0 位移 */
   .dtable-wrap{bottom:46px;max-height:calc(100% - 88px)}
+}
+
+/* v5.124 手机竖屏顶栏避让系统状态栏（必须放文件最末尾）。
+   前面几处 .topbar 短规则（4.6 节的 padding、base.css 的 flex:0 0 var(--tb-h)）都会压住它：
+   顶栏是纵向 flex 的子项，flex-basis 才是真正生效的主尺寸，只改 height 不生效
+   —— 实测注入 39px 后 computed height 仍是 96px，就是这一条没压住。
+   壳（鸿蒙 entry/pages/Index.ets）只在 ≤640vp 窄窗注入 --nb-safe-top，平板/桌面取到 0px，视觉不变。 */
+@media (max-width:640px){
+  .topbar{height:calc(var(--tb-h) + var(--nb-safe-top,0px));
+    flex:0 0 calc(var(--tb-h) + var(--nb-safe-top,0px));
+    padding-top:calc(2px + var(--nb-safe-top,0px));box-sizing:border-box}
+  /* 属性面板：手机竖屏画布只有 ~300px 高，默认 72%（≈205px）只露得出四行属性，
+     底部「放酒精灯加热 / 倒入其他容器 / 移出台面」全在卡片外（实测 h=204 / scrollH=383）。
+     放到几乎占满画布 + 卡片内部纵向滚动；顶部把手（dragsheet.js）仍可往下拖收小。 */
+  .float-card{max-height:calc(100% - 6px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .float-card::-webkit-scrollbar{display:none}
 }

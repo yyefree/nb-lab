@@ -30,3 +30,7 @@ app/harmony/**/*.app
 app/harmony/.idea/
 # 自动签名产物（keystore 绝对路径 + 加密密码，绝不能入库）
 app/harmony/.sign/
+# DevEco 应用分析器 / 预览缓存
+app/harmony/.appanalyzer/
+# 临时调试探针（CDP 注入、截图中间产物）
+tools/tmp-*

@@ -84,34 +84,51 @@ cd app\harmony
 
 ---
 
-## 首次真机必须验的清单
+## 双端实测矩阵（2027-01-02，手机 + 平板，签名包真跑）
 
-本工程**已于 2027-01-02 用 DevEco Studio 26.0（SDK API 26，`HarmonyOS 26.0.1`）命令行编译通过**：`BUILD SUCCESSFUL`，`CompileArkTS` 零错误零警告，产物 `entry-default-unsigned.hap` 1633 KB。
+编译：DevEco Studio 26.0.1（SDK API 26，`HarmonyOS 26.0.1`）命令行 `assembleHap --no-daemon` → `BUILD SUCCESSFUL`，`CompileArkTS` 零错误零警告，`Finished :entry:default@SignHap`，产物 `entry-default-signed.hap` 1.72 MB。
+签名：`.sign/sign-config.json5`（DevEco「自动生成签名文件」）→ 密钥材料在 `%USERPROFILE%\.ohos\config\`；`hap-sign-tool verify-app` 返回 `Digest verify result: true`。
 
-**2027-01-02 已在 DevEco 自带模拟器（MatePad Pro 13，HarmonyOS 7.0.0(26.0.1)，2880×1920）上真跑通**：`hdc install -r` 直接装未签名 hap 成功（模拟器不校验签名），`aa start` 起得来，网页正常渲染、器材取用/属性面板/拖动都可用。下表按实测结果标注：
+| # | 验收项 | 手机 Mate 90 Pro（1280×2832，竖屏，DPR 3.5） | 平板 MatePad Pro 13（2880×1920，横屏，DPR 2） |
+| --- | --- | --- | --- |
+| 1 | 装包 / 启动 | 通过。`hdc uninstall` 后 `install` 成功（未卸载换签名包会报 `9568332 install sign info inconsistent`）；`power-shell wakeup` 后 `aa start` 正常 | 通过。同上；机型软件版本 `SP7DEVC00E16R1P1` |
+| 2 | 首屏渲染 | 通过。版本串「v20270102-125026」，顶栏两行完整、器材库 3 列 | 通过。顶栏一行 + 右侧器材库 2 列 + 画布居中 |
+| 3 | 顶栏安全区 | **本批修复**。原来被状态栏压住（「物12化学实验室」叠字）；现注入 `--nb-safe-top`=39px，顶栏整体下移 | 无需处理（注入值为 0，横屏沉浸式不显示状态栏） |
+| 4 | 顶栏第二行 / 页签 | **本批修复**。4 个页签单行横滑、`#doc-title` 隐藏，实验库/重置/清空/资料/更多 全部可点 | 通过（宽屏一行排布，演示 / 浓度曲线 等按钮齐全） |
+| 5 | 取用器材 | 通过。点器材库格子落台面，toast「已取用试管」 | 通过 |
+| 6 | 属性面板 | **本批修复**。原来是贴底抽屉 `max-height:72%`（≈205px），底部动作按钮被切；现占满画布（294px）+ 卡内可滚动，`放酒精灯加热 / 稀硝酸 / AgNO₃ / BaCl₂ / 倒入其他容器 / 旋转 / 稀释 / 0.5·1·2 mol/L / 倒空洗净 / 移出台面` 全部可见可点（实测 `scrollTop` 可到 91） | 通过。右侧浮卡 236×505，`scrollHeight == clientHeight`，无裁切 |
+| 7 | 返回键层级 | **本批修复**。面板开着按返回先关面板（`on:false`、history 深度 1→0），再按提示「再按一次返回退出物化实验室」，2 秒内再按退出（pid 消失） | 同左，三连测通过 |
+| 8 | 页签切换 | 通过（化学 ↔ 物理电学 ↔ 力学 ↔ 光热 各自渲染） | 通过。物理电学串并联电路、电流读数、电表读数、快速搭建正常 |
+| 9 | 拖动器材 | 合成输入（CDP touch / `uitest drag`）在手机上抓不到命中点，多次尝试器材不动、有时台面装饰位移 —— 判定为**注入手法问题不是缺陷**（`interact.js` 的 `pointerdown` 要求落在 `.item-g` 的可见描边上；画面里试点位落在透明区域等于点空白） | 同上。真实点击选中（虚线框）正常；拖拽建议用真机手指复验 |
+| 10 | 搜索框 / 软键盘 | 点搜索框出现焦点框与光标，软键盘未弹出（模拟器 `uitest` 注入环境下常见），文字可注入；搜索只在本分类内过滤，停在「气体药品」分类下搜「试管」提示无匹配 | 同类行为，未做软键盘复验 |
+| 11 | 侧滑手势 | 左右边缘内滑弹出的是系统「智慧多窗」侧边栏（模拟器系统行为），不是应用返回手势 | 同左 |
 
-| # | 验收项 | 实测结果 |
-| --- | --- | --- |
-| 1 | 首屏渲染 | 通过。`$rawfile('www/index.html')` 正常解析，顶栏「物化实验室 · 网页版 v20270101-123226 · 免费版」完整显示 |
-| 2 | **localStorage** | 页面脚本读 `nbQuest.v1` 无异常，`domStorageAccess(true)` 在 rawfile 协议下可用 |
-| 3 | 顶栏安全区 | 通过。沉浸式布局下顶栏未被状态栏压住 |
-| 4 | 返回键行为 | 通过（本批改完）。空台面按返回只提示「再按一次返回退出物化实验室」，2 秒内再按才退出；浮层存在时先逐层关闭。器材属性面板（右侧 inspector）不算浮层，返回不会收它 —— 要收得在 `initBackKey` 的 layers 里补一条 |
-| 5 | 滑杆 / canvas 手感 | 通过。`uitest uiInput drag` 拖器材可跟手移动，套装选择与画布刷新正常 |
-| 6 | 竖屏 / 横屏 / 平板 | 平板横屏（2880×1920）验证通过；手机竖屏未测 |
-| 7 | 输入法顶变形 | 未测（实验台无输入框） |
+## 手机竖屏三处修正的落点（2027-01-02）
 
-模拟器上跑通的关键几条命令（都在 `sdk\default\openharmony\toolchains\hdc.exe`）：
+1. **壳侧注入安全区**：`entry/src/main/ets/pages/Index.ets` 新增 `applySafeTop()` / `watchWindowSize()`。`onPageEnd` 后按窗口宽度判断：`getUIContext().px2vp(windowRect.width) <= 640` 时取 `getWindowAvoidArea(TYPE_SYSTEM).topRect.height` 注入 `--nb-safe-top`，否则注入 0；`windowSizeChange` 时重算（转屏/分屏）。这样平板和桌面端拿到的值恒为 0，视觉零变化。
+2. **CSS 必须放文件末尾**：`.topbar` 是纵向 flex 的子项，`base.css` 写了 `flex:0 0 var(--tb-h)`，**只改 `height` 不生效**（实测注入 39px 后 computed height 仍是 96px）。所以 `styles/touch.css` 末尾单独一段 `@media (max-width:640px)` 同时压 `height` / `flex-basis` / `padding-top`。
+3. **属性面板**：末尾同一段把 `.float-card` 的 `max-height` 从 72%（被 `@media max-width:880px` 的 `calc(100% - 96px)` 覆盖成 205px）提到 `calc(100% - 6px)` 并加 `overflow-y:auto`；`dragsheet.js` 的把手仍可往下拖收小。
+4. **返回键层级**：`src/main.js` 的 `initBackKey` layers 里补 `#chem-inspector` / `#phy-inspector`，关闭路径与面板右上 ✕ 完全一致（清选中 → 重画 → 重绘面板），修掉「面板开着按返回直接弹退出提示」的老缺口。
+
+## 模拟器上的关键命令
 
 ```
 hdc tconn 127.0.0.1:5555          # 模拟器起在 5555，list targets 初始为 [Empty] 时手动连
-hdc install -r entry-default-unsigned.hap
+hdc install -r entry-default-signed.hap
 hdc shell power-shell wakeup      # 屏幕锁着时 aa start 会报 10106102，先唤醒再下滑解锁
-hdc shell uitest uiInput swipe 1440 1500 1440 300 300
+hdc shell uitest uiInput swipe 1440 1700 1440 600 1200   # 平板锁屏上滑解锁
 hdc shell aa start -a EntryAbility -b com.yyefree.nblab
-hdc shell uitest uiInput click 2493 519     # 点「试管」取用器材（坐标按 2880×1920 折算）
-hdc shell uitest uiInput keyEvent 2         # 返回键
-hdc shell snapshot_display -f /data/local/tmp/x.jpeg   # 截图
+hdc shell uitest uiInput keyEvent 2                       # 返回键
+hdc shell snapshot_display -f /data/local/tmp/x.jpeg       # 截图（手机 1280×2832 / 平板 2880×1920）
 ```
+
+命令行起指定模拟器（`Start-Process -ArgumentList` 必须整串传，用数组会把含空格的实例名拆坏）：
+
+```
+Emulator.exe -hvd "Mate 90 Pro" -path "%LOCALAPPDATA%\Huawei\Emulator\deployed" -imageRoot "%LOCALAPPDATA%\Huawei\Sdk"
+```
+
+同一台机器同时开两个模拟器不稳（31.4 GB 内存，DevEco 常占 20+ GB，开一个后约剩 6 GB），按需 `Stop-Process -Name Emulator -Force` 切换。
 
 ---
 

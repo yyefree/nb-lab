@@ -2,6 +2,7 @@ import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { common } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'NbLab';
@@ -36,6 +37,7 @@ struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
   private bridge: ShellBridge = new ShellBridge();
   private lastExitAt: number = 0;
+  private sizeWatcher: boolean = false;
   @State loadFailed: boolean = false;
 
   aboutToAppear(): void {
@@ -48,6 +50,57 @@ struct Index {
       hilog.warn(DOMAIN, TAG, 'debug access not set: %{public}s', err.message);
     }
     this.bridge.onExit = () => this.askExit();
+  }
+
+  /**
+   * 手机竖屏顶栏避让系统状态栏。
+   *
+   * 为什么需要：EntryAbility 开了沉浸式（setWindowLayoutFullScreen(true)），网页铺满整块屏幕，
+   * 鸿蒙手机的状态栏（时间/电量）画在网页上面，会压住网页顶栏的「物化」logo 与页签。
+   * 平板的状态栏在沉浸式下不显示，所以这个缺陷只在手机竖屏暴露。
+   *
+   * 做法：把状态栏高度（vp）注入成 CSS 变量 --nb-safe-top，styles/touch.css 的 ≤640px 档
+   * 用它给顶栏补高度。只在窄窗口（≤640vp，即手机竖屏）注入，平板/大窗保持 0，视觉不变。
+   */
+  private applySafeTop(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      window.getLastWindow(ctx).then((win: window.Window) => {
+        const rect = win.getWindowProperties().windowRect;
+        let topVp = 0;
+        if (this.getUIContext().px2vp(rect.width) <= 640) {
+          const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+          topVp = Math.round(this.getUIContext().px2vp(area.topRect.height));
+        }
+        this.controller.runJavaScript(
+          `document.documentElement.style.setProperty('--nb-safe-top','${topVp}px')`
+        ).catch((e: BusinessError) => {
+          hilog.warn(DOMAIN, TAG, 'inject safe top failed: %{public}s', e.message);
+        });
+      }).catch((e: BusinessError) => {
+        hilog.warn(DOMAIN, TAG, 'window not ready for safe top: %{public}s', e.message);
+      });
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'safe top skipped: %{public}s', err.message);
+    }
+  }
+
+  /** 屏幕旋转/分屏会改变宽度，重新判断一次是否需要注入安全区（只绑定一次监听）。 */
+  private watchWindowSize(): void {
+    if (this.sizeWatcher) return;
+    this.sizeWatcher = true;
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      window.getLastWindow(ctx).then((win: window.Window) => {
+        win.on('windowSizeChange', () => this.applySafeTop());
+      }).catch((e: BusinessError) => {
+        hilog.warn(DOMAIN, TAG, 'windowSizeChange not bound: %{public}s', e.message);
+      });
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'size watcher skipped: %{public}s', err.message);
+    }
   }
 
   private retry(): void {
@@ -120,6 +173,9 @@ struct Index {
         .onPageEnd((event: OnPageEndEvent) => {
           hilog.info(DOMAIN, TAG, 'page end: %{public}s', event.url ?? '');
           this.loadFailed = false;
+          // 页面加载完再注入才有 document 可写；绑定监听放在这里同样只做一次
+          this.watchWindowSize();
+          this.applySafeTop();
         })
         .onErrorReceive(() => {
           // 只标记失败并给出重试入口，不吞掉错误：原始错误由 ArkWeb 自己打在 hilog 里
