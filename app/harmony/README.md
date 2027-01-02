@@ -48,14 +48,19 @@ app/harmony/
 3. **打开工程**：DevEco → `File → Open` → 选这个 `app/harmony` 目录（不是仓库根）。
    首次打开会跑 ohpm 安装依赖、生成 `.hvigor`，都在 `.gitignore` 里。
    `local.properties`（指向本机 `hwsdk.dir`）也由 IDE 生成，**不要入库**。
-4. **签名**：`File → Project Structure → Signing Configs` → 勾 `Automatically generate signature`。
-   需要账号已完成实名；DevEco 会自动申请 `.p12` / `.cer` / `.p7b` 并把这些路径写回 `build-profile.json5`。
-   **证书文件不要入库**（当前 `build-profile.json5` 里 `signingConfigs` 是空数组，就是等这一步来填）。
+4. **签名**（**2027-01-02 已实测完成**）：`File → Project Structure → 签名配置` → 勾 `自动生成签名文件` → 团队选自己的开发者账号 → `应用` → `确定`。前要先**连上设备**（模拟器算），否则会报"缺少设备导致无法新建 profile 文件"。
+   - DevEco 26 不再把签名写进 `build-profile.json5`（那里 `signingConfigs` 仍可保持空数组），而是单独落 `app/harmony/.sign/sign-config.json5`：keystore / cert / profile 的绝对路径 + 加密后的密码。
+   - 密钥材料在 `%USERPROFILE%\.ohos\config\`：`default_harmony_*.p12`、`.cer`、`.csr`、`.p7b`。
+   - **`.sign/` 与 `%USERPROFILE%\.ohos\config` 都不入库**（已加进 `.gitignore`：里面是本机绝对路径和加密密码，公开库尤其不能进）。
+   - 生成的是 debug 证书，链为 `Huawei CBG Root CA G2 → Huawei CBG Developer Relations CA G2 → 开发者证书`，profile 绑定已连设备的 UDID——**换设备或加真机要重做一次**。
    > 没有账号时**无法用 SDK 自带证书顶替**：SDK 的 `toolchains/lib/` 里只有 OpenHarmony 开源测试证书（`OpenHarmony.p12` 等），华为模拟器与华为设备都不认这条证书链，本地自签装不上。
-5. **出包**：`Build → Build Hap(s)/APP(s) → Build Hap(s)`，产物在
-   `entry/build/default/outputs/default/entry-default-signed.hap`。
-6. **装到设备**：`hdc install entry/build/default/outputs/default/entry-default-signed.hap`
-   （真机必须签名；**模拟器实测可以直接装未签名包**，`hdc install -r entry-default-unsigned.hap` 返回 `install bundle successfully`）。
+5. **出包**：`Build → Build Hap(s)/APP(s) → Build Hap(s)`，或下面命令行 `assembleHap`。配好签名后两个产物都会出：
+   `entry-default-unsigned.hap`（1.68 MB）和 `entry-default-signed.hap`（1.71 MB）。hvigor 日志里出现 `Finished :entry:default@SignHap` 就说明真的签了。
+6. **装到设备**：
+   - 签名包：`hdc install entry-default-signed.hap` → `install bundle successfully`（实测）。
+   - **签名包与未签名包互相覆盖会失败**：设备上原有未签名版时再装签名版报 `code:9568332 install sign info inconsistent`，必须先 `hdc uninstall com.yyefree.nblab` 再装（实测）。
+   - 校验：`java -jar sdk\default\openharmony\toolchains\lib\hap-sign-tool.jar verify-app -inFile entry-default-signed.hap -outCertChain c.cer -outProfile p.p7b` → `verify-app success`。
+   - 设备侧确认：`hdc shell bm dump -n com.yyefree.nblab` 里能看到 `appProvisionType: debug` 与 `appIdentifier`（华为分配的 App ID）。
 
    用 DevEco 自带模拟器验收时还有两道前置：先在 Device Manager 里**同意两份协议**（`tools/emulator/agreement/` 下的 HarmonyOS SDK 协议与软件服务协议，落地在 `%LOCALAPPDATA%\Huawei\Emulator26.0\.emu_config`），再**下载对应机型的系统镜像**（GB 级，需登录账号）。本机（ASUS）2027-01-02 已建好 4 个实例（Mate 90 Pro / Mate X8 / MatePad Pro 13 / MateBook Pro），镜像落在 `%LOCALAPPDATA%\Huawei\Sdk\system-image\HarmonyOS-7.0.1\`。
 
@@ -73,7 +78,9 @@ cd app\harmony
 & "$ds\tools\hvigor\bin\hvigorw.bat" --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
 ```
 
-产物：`entry/build/default/outputs/default/entry-default-unsigned.hap`。
+配好 `.sign/` 后同一条命令会连签名一起做（日志末尾 `SignHap` + `BUILD SUCCESSFUL`）。
+
+产物：`entry/build/default/outputs/default/` 下 `entry-default-unsigned.hap` 与 `entry-default-signed.hap`（签名配置齐全时才有后者）。
 
 ---
 

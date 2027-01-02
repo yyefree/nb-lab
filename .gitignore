@@ -28,3 +28,5 @@ app/harmony/local.properties
 app/harmony/**/*.hap
 app/harmony/**/*.app
 app/harmony/.idea/
+# 自动签名产物（keystore 绝对路径 + 加密密码，绝不能入库）
+app/harmony/.sign/
