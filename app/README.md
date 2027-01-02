@@ -1,6 +1,8 @@
 # 物化实验室 · 安装包（Android）
 
-网页本体始终是 `dist/物化实验室.html`（单文件、离线）。`app/android/` 只是一个原生外壳，把这份 HTML 装进 WebView，从而得到桌面图标和系统级全屏。鸿蒙包自 2026-12-27 起停止产出。
+网页本体始终是 `dist/物化实验室.html`（单文件、离线）。`app/android/` 是一个原生外壳，把这份 HTML 装进 WebView，从而得到桌面图标和系统级全屏。`app/harmony/` 是给 HarmonyOS NEXT 的同类外壳（ArkWeb），细节见 `app/harmony/README.md`。
+
+> 关于鸿蒙：**HarmonyOS 4.x 及以下仍兼容安卓包**，直接装 `apk/NB-Lab.apk` 即可，不需要额外工程；只有「纯血鸿蒙」NEXT（5.0 起，已移除 AOSP 兼容层）必须走 `app/harmony/` 出 `.hap`。该工程目前是**待编译的骨架**（开发机无 DevEco SDK），首次真机验收清单见其 README。
 
 ```
 app/
@@ -12,6 +14,11 @@ app/
 │   ├─ build.ps1                             一键构建
 │   ├─ versionStamp.txt                      当日构建序号（yyyyMMdd:seq）
 │   └─ versionCode.txt                       当前 versionCode（由 build.ps1 回写，仅作参考）
+└─ harmony/   HarmonyOS NEXT 外壳（ArkWeb，待装 DevEco 后编译）
+    ├─ AppScope/app.json5                    包名 / versionCode / versionName
+    ├─ entry/src/main/ets/pages/Index.ets    ArkWeb 容器 + 返回键 + 失败重试
+    ├─ entry/src/main/resources/rawfile/www/ ← 由 tools/sync-harmony-www.mjs 同步 dist
+    └─ README.md                             构建、签名与真机验收清单
 ```
 
 ## Android（已可直接安装）
@@ -57,7 +64,7 @@ App 每次启动会静默向局域网服务拉一次 `update.json`，比较 `ver
 链路：
 
 1. `tools/lanserve.mjs` 提供 `/update.json`，内容由 `app/android/versionCode.txt`、`versionName.txt`、`install/NB-Lab.apk` 的实时大小动态拼出，无需手工维护
-2. `Updater.java`：默认源 `http://192.168.1.2:5200/update.json`，3 秒超时；30 分钟内不重复检查；下载到外部私有目录 `Android/data/com.nblab.lab/files/update/nb-update.apk`
+2. `Updater.java`：默认源 `http://<局域网 IP>:5200/update.json`，3 秒超时；30 分钟内不重复检查；下载到外部私有目录 `Android/data/com.nblab.lab/files/update/nb-update.apk`
 3. `ApkProvider.java`：把该文件以 `content://com.nblab.lab.apk/update/nb-update.apk` 交给系统安装器（targetSdk 35 下不能用 `file://`）
 4. manifest 已声明 `INTERNET`、`REQUEST_INSTALL_PACKAGES`，并开 `usesCleartextTraffic="true"`（HTTP 明文在 targetSdk 28+ 默认被禁，不开连不上更新源）
 

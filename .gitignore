@@ -15,3 +15,15 @@ app/android/versionCode.txt
 keys/
 # 界面自检截图
 shots/
+
+# 鸿蒙工程：网页包由 tools/sync-harmony-www.mjs 同步，构建产物不入库
+app/harmony/entry/src/main/resources/rawfile/www/*
+!app/harmony/entry/src/main/resources/rawfile/www/.gitkeep
+app/harmony/**/build/
+app/harmony/.hvigor/
+app/harmony/.preview/
+app/harmony/**/oh_modules/
+app/harmony/**/.cxx/
+app/harmony/local.properties
+app/harmony/**/*.hap
+app/harmony/**/*.app

@@ -59,6 +59,9 @@ const SUITE = [
   { key: 'probe616dist', title: '返回键层级退出 + 光热报告数据（dist）', cmd: 'tools/probe616.mjs', args: ['dist'], opt: 'dist', serial: true },
   { key: 'probe617dev', title: '报告跨台锚定（dev）', cmd: 'tools/probe617.mjs', serial: true },
   { key: 'probe617dist', title: '报告跨台锚定（dist）', cmd: 'tools/probe617.mjs', args: ['dist'], opt: 'dist', serial: true },
+  { key: 'probe622dev', title: '热学补齐专项（比热容/热学题库/闯关，41 项）', cmd: 'tools/probe622-heat.mjs', serial: true },
+  /* 纯静态、不碰浏览器：鸿蒙外壳工程的配置与引用自查（不含 ArkTS 编译） */
+  { key: 'harmonyLint', title: '鸿蒙 NEXT 外壳静态自查（45 项）', cmd: 'tools/harmony-lint.mjs' },
 ];
 
 const list = SUITE.filter(s => (!ONLY || s.key.includes(ONLY)) && !(flag('skip-dist') && s.opt === 'dist'));

@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "物化实验室入口模块（ArkWeb 容器）",
+  "main": "",
+  "author": "yyefree",
+  "license": "MIT",
+  "dependencies": {}
+}

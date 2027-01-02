@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "nblab",
+  "version": "1.0.0",
+  "description": "物化实验室 —— HarmonyOS NEXT 外壳工程（网页包为 dist 单文件，离线运行）",
+  "main": "",
+  "author": "yyefree",
+  "license": "MIT",
+  "dependencies": {}
+}

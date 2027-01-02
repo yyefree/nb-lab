@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "物化实验室（离线化学 / 物理虚拟实验台）"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "物化实验室主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "物化实验室"
+    },
+    {
+      "name": "reason_internet",
+      "value": "检查更新与授权码校验时需要联网，实验本身完全离线"
+    },
+    {
+      "name": "reason_net_info",
+      "value": "判断当前是否有网络，避免离线时反复尝试检查更新"
+    }
+  ]
+}
