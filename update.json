@@ -5,7 +5,18 @@
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
   "size": 686048,
   "sha256": "cd5895803e14cedf4282a85b29995e30b6720dbe15f2b06a1ffc677704f4a696",
-  "note": "物化实验室 4.48：网页内核升级到 v20270102-125026，与鸿蒙正式签名包同源；本版一并发布安卓 APK（v4.48 / 2027010201）与鸿蒙 HAP（1.0.0）」",
+  "note": "物化实验室 4.48：网页内核 v20270102-125026；本版一并发布安卓 APK（v4.48 / 2027010201）与鸿蒙 HAP（1.0.1，见 harmony 段）」",
   "channel": "atomgit",
-  "published": "2027-01-02 15:02"
+  "published": "2027-01-02 15:02",
+  "harmony": {
+    "versionCode": 1000001,
+    "versionName": "1.0.1",
+    "url": "https://atomgit.com/oYiFei123456/nb-lab/releases/download/harmony-v1.0.1/nblab-harmony-v1.0.1-release.hap",
+    "urlFallback": "https://github.com/yyefree/nb-lab/releases/download/harmony-v1.0.1/nblab-harmony-v1.0.1-release.hap",
+    "page": "https://atomgit.com/oYiFei123456/nb-lab/releases/tag/harmony-v1.0.1",
+    "size": 1715400,
+    "sha256": "2cd9c46cc0b5cadfadab795a15ef7c897268c9a538024ac1568e19bfeceed6fa",
+    "note": "鸿蒙 1.0.1：资料面板新增「检查更新」——读本清单的 harmony 段比对 versionCode，有新版本弹窗显示版本号/大小/说明，点「去下载」用浏览器打开发行版页。鸿蒙不允许应用内静默安装 HAP（系统接口 INSTALL_BUNDLE），下载后请手动安装或经应用市场更新。",
+    "published": "2027-01-02 16:25"
+  }
 }

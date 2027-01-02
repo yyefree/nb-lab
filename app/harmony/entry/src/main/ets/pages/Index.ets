@@ -1,25 +1,61 @@
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { common } from '@kit.AbilityKit';
-import { window } from '@kit.ArkUI';
+import { bundleManager, common, Want } from '@kit.AbilityKit';
+import { window, promptAction } from '@kit.ArkUI';
+import { http } from '@kit.NetworkKit';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'NbLab';
 /* Web 调试开关：只有本地调试构建才打开。发布包（HAP 已上架发行版）必须保持 false，
-   否则 ArkWeb 会为调试留出端口与额外检查，既拖慢首屏也把调试面暴露给本机。 */
+   否则 ArkWeb 会为调试留出端口与额外检查，既拖慢首屏也把调试面暴露到本机。 */
 const WEB_DEBUG: boolean = false;
+
+/* 升级清单：与安卓端共用仓库根的 update.json，安卓读顶层字段，鸿蒙读 harmony 段。
+   AtomGit 的 raw 只认 /api/v5/repos/<user>/<repo>/raw/<path>?ref=<branch> 这一种形态，
+   其它域名形态会 404/418；GitHub raw 作备用。 */
+const UPDATE_URL: string = 'https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/update.json?ref=main';
+const UPDATE_URL_BACKUP: string = 'https://raw.githubusercontent.com/yyefree/nb-lab/main/update.json';
+const RELEASE_PAGE: string = 'https://atomgit.com/oYiFei123456/nb-lab/releases';
+
+interface HarmonyUpdate {
+  versionCode: number;
+  versionName: string;
+  url: string;
+  page: string;
+  size: number;
+  sha256: string;
+  note: string;
+}
+
+interface UpdateManifest {
+  harmony?: HarmonyUpdate;
+}
 
 /**
  * 提供给网页的壳桥，名字与安卓端保持一致：window.NBAndroid
  * 网页 src/app/backkey.js 在浮层全部关完后会调 NBAndroid.exit()，
  * 这里接到和「退无可退」同一套节奏上，返回键/侧滑手势/网页回调三条路行为一致。
+ *
+ * version()/checkUpdate() 让网页 src/main.js 的 bindUpdateEntry() 认得这颗桥：
+ * 它只要求 window.NBAndroid 上有 checkUpdate 函数，就会把「检查更新」按钮显示出来，
+ * 按钮文案用 version() 的返回值拼在末尾，所以网页侧不需要为鸿蒙另开分支。
  */
 class ShellBridge {
   onExit: () => void = () => { };
+  onCheck: () => void = () => { };
+  versionName: string = '';
 
   exit(): void {
     this.onExit();
+  }
+
+  version(): string {
+    return this.versionName;
+  }
+
+  checkUpdate(): void {
+    this.onCheck();
   }
 }
 
@@ -55,6 +91,8 @@ struct Index {
       }
     }
     this.bridge.onExit = () => this.askExit();
+    this.bridge.onCheck = () => this.doCheckUpdate();
+    this.bridge.versionName = this.selfVersionName();
   }
 
   /**
@@ -161,6 +199,139 @@ struct Index {
     return true;
   }
 
+  /* ---------------- 应用内升级检查 ---------------- */
+
+  /**
+   * 为什么只能「检查 + 引导下载」而不能像安卓那样自己装：
+   * 装 HAP 要走 @ohos.bundle.installer，那是系统接口、需要 ohos.permission.INSTALL_BUNDLE，
+   * 普通应用与 app_gallery 分发包都拿不到。鸿蒙的正规升级路径是应用市场统一推送，
+   * 侧载场景下只能把用户送到下载页，由用户自己确认安装。
+   */
+
+  /** 自身版本号，读不到的降级成 0 / 空串（不影响实验台本体）。 */
+  private selfVersionCode(): number {
+    try {
+      return bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionCode;
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'self version code unavailable: %{public}s', err.message);
+      return 0;
+    }
+  }
+
+  private selfVersionName(): string {
+    try {
+      return bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  private toast(msg: string): void {
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: msg, duration: 2000 });
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'toast failed: %{public}s', err.message);
+    }
+  }
+
+  /** 用浏览器打开下载页：鸿蒙没有「代装」权限，只能把用户交到能下载的地方。 */
+  private openReleasePage(uri: string): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const want: Want = {
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: uri
+      };
+      ctx.startAbility(want).catch((e: BusinessError) => {
+        hilog.warn(DOMAIN, TAG, 'open page failed: %{public}s', e.message);
+        this.toast('没有可用浏览器，请手动打开 ' + RELEASE_PAGE);
+      });
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'open page skipped: %{public}s', err.message);
+      this.toast('没有可用浏览器，请手动打开 ' + RELEASE_PAGE);
+    }
+  }
+
+  private fetchManifest(url: string): Promise<string> {
+    return new Promise<string>((resolve: (v: string) => void, reject: (e: Error) => void) => {
+      const req = http.createHttp();
+      req.request(url, {
+        method: http.RequestMethod.GET,
+        expectDataType: http.HttpDataType.STRING,
+        connectTimeout: 8000,
+        readTimeout: 8000,
+        header: { 'Accept': 'application/json, text/plain, */*' }
+      }).then((resp: http.HttpResponse) => {
+        req.destroy();
+        if (resp.responseCode === 200 && typeof resp.result === 'string') {
+          resolve(resp.result);
+        } else {
+          reject(new Error('HTTP ' + resp.responseCode));
+        }
+      }).catch((e: BusinessError) => {
+        req.destroy();
+        reject(new Error(e.message));
+      });
+    });
+  }
+
+  private doCheckUpdate(): void {
+    this.toast('正在检查更新…');
+    this.fetchManifest(UPDATE_URL)
+      .catch(() => this.fetchManifest(UPDATE_URL_BACKUP))
+      .then((text: string) => this.handleManifest(text))
+      .catch((e: Error) => {
+        hilog.warn(DOMAIN, TAG, 'check update failed: %{public}s', e.message);
+        this.toast('检查更新失败，请稍后再试');
+      });
+  }
+
+  private handleManifest(text: string): void {
+    let mf: UpdateManifest | null = null;
+    try {
+      mf = JSON.parse(text) as UpdateManifest;
+    } catch (e) {
+      this.toast('升级清单格式不对');
+      return;
+    }
+    const h: HarmonyUpdate | undefined = mf?.harmony;
+    if (!h || typeof h.versionCode !== 'number') {
+      this.toast('清单里还没有鸿蒙版本信息');
+      return;
+    }
+    const localCode = this.selfVersionCode();
+    const localName = this.selfVersionName();
+    if (h.versionCode <= localCode) {
+      this.toast('已是最新版本 v' + localName);
+      return;
+    }
+    const sizeMb = (h.size / 1048576).toFixed(1);
+    const msg = '当前 v' + localName + '，最新 v' + h.versionName + '（' + sizeMb + ' MB）。\n\n'
+      + (h.note ?? '') + '\n\n鸿蒙不允许应用内静默安装：点「去下载」会打开下载页，下载后请手动安装。';
+    try {
+      this.getUIContext().getPromptAction().showDialog({
+        title: '发现新版本 v' + h.versionName,
+        message: msg,
+        buttons: [{ text: '稍后', color: '#5b6c86' }, { text: '去下载', color: '#1a6fe8' }]
+      }).then((res: promptAction.ShowDialogSuccessResponse) => {
+        if (res.index === 1) {
+          this.openReleasePage(h.page || h.url || RELEASE_PAGE);
+        }
+      }).catch((e: BusinessError) => {
+        hilog.warn(DOMAIN, TAG, 'update dialog failed: %{public}s', e.message);
+        this.toast('发现新版本 v' + h.versionName + '，请打开 ' + RELEASE_PAGE);
+      });
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'update dialog skipped: %{public}s', err.message);
+      this.toast('发现新版本 v' + h.versionName + '，请打开 ' + RELEASE_PAGE);
+    }
+  }
+
   build() {
     Stack() {
       Web({ src: $rawfile('www/index.html'), controller: this.controller })
@@ -170,7 +341,7 @@ struct Index {
         .javaScriptProxy({
           object: this.bridge,
           name: 'NBAndroid',
-          methodList: ['exit'],
+          methodList: ['exit', 'version', 'checkUpdate'],
           controller: this.controller
         })
         .width('100%')
