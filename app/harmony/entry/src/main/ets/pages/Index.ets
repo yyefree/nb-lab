@@ -1,9 +1,23 @@
 import { webview } from '@kit.ArkWeb';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { common } from '@kit.AbilityKit';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'NbLab';
+
+/**
+ * 提供给网页的壳桥，名字与安卓端保持一致：window.NBAndroid
+ * 网页 src/app/backkey.js 在浮层全部关完后会调 NBAndroid.exit()，
+ * 这里接到和「退无可退」同一套节奏上，返回键/侧滑手势/网页回调三条路行为一致。
+ */
+class ShellBridge {
+  onExit: () => void = () => { };
+
+  exit(): void {
+    this.onExit();
+  }
+}
 
 /**
  * 唯一页面：一个铺满屏幕的 ArkWeb 容器，加载 rawfile/www/index.html。
@@ -20,6 +34,8 @@ const TAG: string = 'NbLab';
 @Component
 struct Index {
   private controller: webview.WebviewController = new webview.WebviewController();
+  private bridge: ShellBridge = new ShellBridge();
+  private lastExitAt: number = 0;
   @State loadFailed: boolean = false;
 
   aboutToAppear(): void {
@@ -31,6 +47,7 @@ struct Index {
       const err = e as BusinessError;
       hilog.warn(DOMAIN, TAG, 'debug access not set: %{public}s', err.message);
     }
+    this.bridge.onExit = () => this.askExit();
   }
 
   private retry(): void {
@@ -44,8 +61,34 @@ struct Index {
   }
 
   /**
-   * 返回键：与安卓端一致，先让网页消费（网页内若有可后退的历史就先退一格），
-   * 退到底了再交回系统，由系统退出应用。
+   * 退应用：与安卓端节奏一致，第一次按只提示「再按一次返回退出物化实验室」，
+   * 2 秒内再按一次才真正退出，避免学生按错一下就把整个实验台关掉。
+   */
+  private askExit(): void {
+    const now = Date.now();
+    if (now - this.lastExitAt < 2000) {
+      this.lastExitAt = 0;
+      try {
+        const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+        ctx.terminateSelf();
+      } catch (e) {
+        const err = e as BusinessError;
+        hilog.error(DOMAIN, TAG, 'terminateSelf failed: %{public}s', err.message);
+      }
+      return;
+    }
+    this.lastExitAt = now;
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: '再按一次返回退出物化实验室', duration: 2000 });
+    } catch (e) {
+      const err = e as BusinessError;
+      hilog.warn(DOMAIN, TAG, 'toast failed: %{public}s', err.message);
+    }
+  }
+
+  /**
+   * 返回键：与安卓端一致，先让网页消费（网页首屏有哨兵记录，accessBackward 恒为真，
+   * 有浮层时 popstate 会逐层关闭），退到底了网页回调 NBAndroid.exit() 回到 askExit()。
    */
   onBackPress(): boolean {
     try {
@@ -56,7 +99,8 @@ struct Index {
     } catch (e) {
       // 页面还没加载完时控制器会抛错，忽略即可
     }
-    return false;
+    this.askExit();
+    return true;
   }
 
   build() {
@@ -65,6 +109,12 @@ struct Index {
         .javaScriptAccess(true)
         .domStorageAccess(true)
         .fileAccess(true)
+        .javaScriptProxy({
+          object: this.bridge,
+          name: 'NBAndroid',
+          methodList: ['exit'],
+          controller: this.controller
+        })
         .width('100%')
         .height('100%')
         .onPageEnd((event: OnPageEndEvent) => {

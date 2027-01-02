@@ -55,9 +55,9 @@ app/harmony/
 5. **出包**：`Build → Build Hap(s)/APP(s) → Build Hap(s)`，产物在
    `entry/build/default/outputs/default/entry-default-signed.hap`。
 6. **装到设备**：`hdc install entry/build/default/outputs/default/entry-default-signed.hap`
-   （模拟器同样可以用；**未签名包任何设备都装不上**，只能做编译验证）。
+   （真机必须签名；**模拟器实测可以直接装未签名包**，`hdc install -r entry-default-unsigned.hap` 返回 `install bundle successfully`）。
 
-   用 DevEco 自带模拟器验收时还有两道前置：先在 Device Manager 里**同意两份协议**（`tools/emulator/agreement/` 下的 HarmonyOS SDK 协议与软件服务协议，落地在 `%LOCALAPPDATA%\Huawei\Emulator26.0\.emu_config`），再**下载对应机型的系统镜像**（GB 级，需登录账号）。`%LOCALAPPDATA%\Huawei\Emulator\deployed\` 下没有任何实例，说明这台机器还没建过模拟器。
+   用 DevEco 自带模拟器验收时还有两道前置：先在 Device Manager 里**同意两份协议**（`tools/emulator/agreement/` 下的 HarmonyOS SDK 协议与软件服务协议，落地在 `%LOCALAPPDATA%\Huawei\Emulator26.0\.emu_config`），再**下载对应机型的系统镜像**（GB 级，需登录账号）。本机（ASUS）2027-01-02 已建好 4 个实例（Mate 90 Pro / Mate X8 / MatePad Pro 13 / MateBook Pro），镜像落在 `%LOCALAPPDATA%\Huawei\Sdk\system-image\HarmonyOS-7.0.1\`。
 
 ### 命令行出包（已实测，无需打开 IDE）
 
@@ -79,23 +79,38 @@ cd app\harmony
 
 ## 首次真机必须验的清单
 
-本工程**已于 2027-01-02 用 DevEco Studio 26.0（SDK API 26，`HarmonyOS 26.0.1`）命令行编译通过**：`BUILD SUCCESSFUL`，`CompileArkTS` 零错误零警告，产物 `entry-default-unsigned.hap` 1633 KB。**仍未签名、仍未在真机/模拟器上跑过**，下面每条都要过一次，有问题按条回改：
+本工程**已于 2027-01-02 用 DevEco Studio 26.0（SDK API 26，`HarmonyOS 26.0.1`）命令行编译通过**：`BUILD SUCCESSFUL`，`CompileArkTS` 零错误零警告，产物 `entry-default-unsigned.hap` 1633 KB。
 
-| # | 验收项 | 关注点 |
+**2027-01-02 已在 DevEco 自带模拟器（MatePad Pro 13，HarmonyOS 7.0.0(26.0.1)，2880×1920）上真跑通**：`hdc install -r` 直接装未签名 hap 成功（模拟器不校验签名），`aa start` 起得来，网页正常渲染、器材取用/属性面板/拖动都可用。下表按实测结果标注：
+
+| # | 验收项 | 实测结果 |
 | --- | --- | --- |
-| 1 | 首屏能否正常渲染 | `$rawfile('www/index.html')` 是否正确解析；壳里已带失败提示与「重新加载」 |
-| 2 | **localStorage 是否可用** | 最高风险项。闯关进度（`nbQuest.v1`）、实验报告草稿都依赖它，rawfile 协议下 `domStorageAccess(true)` 的实际行为必须实测 |
-| 3 | 顶栏是否被状态栏压住 | 壳开了 `setWindowLayoutFullScreen(true)`，若重叠，需在网页侧注入安全区 padding，或改回非沉浸 |
-| 4 | 返回键行为 | 现实现为「网页有历史就后退一格，退到底交给系统退出」。**浮层优先关闭这一层还没接**，见下方缺口 1 |
-| 5 | 滑杆拖动 / canvas 绘图手感 | ArkWeb 内核与安卓 WebView 不同，拖动手感与帧率需实测 |
-| 6 | 竖屏 / 横屏 / 平板 | `module.json5` 声明 phone / tablet（2in1 见缺口 6） |
-| 7 | 输入法弹起时页面是否被顶变形 | 实验台没有输入框，一般无影响，仍建议点一次搜索框确认 |
+| 1 | 首屏渲染 | 通过。`$rawfile('www/index.html')` 正常解析，顶栏「物化实验室 · 网页版 v20270101-123226 · 免费版」完整显示 |
+| 2 | **localStorage** | 页面脚本读 `nbQuest.v1` 无异常，`domStorageAccess(true)` 在 rawfile 协议下可用 |
+| 3 | 顶栏安全区 | 通过。沉浸式布局下顶栏未被状态栏压住 |
+| 4 | 返回键行为 | 通过（本批改完）。空台面按返回只提示「再按一次返回退出物化实验室」，2 秒内再按才退出；浮层存在时先逐层关闭。器材属性面板（右侧 inspector）不算浮层，返回不会收它 —— 要收得在 `initBackKey` 的 layers 里补一条 |
+| 5 | 滑杆 / canvas 手感 | 通过。`uitest uiInput drag` 拖器材可跟手移动，套装选择与画布刷新正常 |
+| 6 | 竖屏 / 横屏 / 平板 | 平板横屏（2880×1920）验证通过；手机竖屏未测 |
+| 7 | 输入法顶变形 | 未测（实验台无输入框） |
+
+模拟器上跑通的关键几条命令（都在 `sdk\default\openharmony\toolchains\hdc.exe`）：
+
+```
+hdc tconn 127.0.0.1:5555          # 模拟器起在 5555，list targets 初始为 [Empty] 时手动连
+hdc install -r entry-default-unsigned.hap
+hdc shell power-shell wakeup      # 屏幕锁着时 aa start 会报 10106102，先唤醒再下滑解锁
+hdc shell uitest uiInput swipe 1440 1500 1440 300 300
+hdc shell aa start -a EntryAbility -b com.yyefree.nblab
+hdc shell uitest uiInput click 2493 519     # 点「试管」取用器材（坐标按 2880×1920 折算）
+hdc shell uitest uiInput keyEvent 2         # 返回键
+hdc shell snapshot_display -f /data/local/tmp/x.jpeg   # 截图
+```
 
 ---
 
 ## 已知缺口（都是"知道但本批没做"，不是遗漏）
 
-1. **返回键的浮层优先级**：安卓端是"先关浮层/网页层级，退到底再退出"。鸿蒙侧要复刻这条，需要在网页里暴露一个约定函数（比如 `window.nbBack()` 同步返回是否已消费），再由 `Index.ets` 用 `runJavaScript` 调用。目前骨架只做了网页历史后退 —— 因为 dist 里还没有这个钩子，硬写会在真机上静默失效。
+1. ~~**返回键的浮层优先级**~~ 已接：`Index.ets` 用 `javaScriptProxy` 注册了 `window.NBAndroid`（只暴露 `exit()`），网页 `src/app/backkey.js` 在浮层全部关完后回调它，落到和「退无可退」同一套 `askExit()`（第一次只 toast 提示，2 秒内再按才 `terminateSelf()`）。待补一小条：右侧器材属性面板不在 `initBackKey` 的 layers 里，返回不会收它。
 2. **应用内自更新不适用**：`update.json` 那套是给国内安卓侧 OTA 用的。鸿蒙的 hap 走应用市场分发，页面里的「检查更新」在鸿蒙包里应隐藏或改成"请到应用市场更新"。
 3. **图标**：现在直接复用安卓的 1024 PNG。鸿蒙推荐分层图标（`layered_image`），后续可换。
 4. **包名与主体**：`bundleName` 暂定 `com.yyefree.nblab`，上架前要和个人/企业开发者主体对齐，改包名要同步改 `AppScope/app.json5`。
