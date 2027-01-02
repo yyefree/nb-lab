@@ -148,3 +148,49 @@ Emulator.exe -hvd "Mate 90 Pro" -path "%LOCALAPPDATA%\Huawei\Emulator\deployed" 
 - 鸿蒙 `versionCode` 是**整数**，从 `1000000` 起，每次发版 +1（脚本 `--bump` 处理）。
 - `versionName` 用普通 semver（`1.0.0` 起），保存在 `versionName.txt`。
 - 网页自身的版本仍是打包时间戳 `vYYYYMMDD-HHMMSS`，同步脚本会把它打印出来对照，避免"网页改了但 hap 没重打"。
+
+---
+
+## 发布签名（release，2027-01-02 实测通过）
+
+调试签名（`.sign/` 里 DevEco 自动生成的）只认固定调试设备，不能外发。要给别人装必须走发布证书 + 发布 Profile：
+
+1. AGC 建应用拿到 **APP ID**，包名 `com.yyefree.nblab`，支持设备勾手机 + 平板。
+2. 本地生成发布密钥与 CSR（`keytool` 或 DevEco 自带 `jbr\bin\keytool.exe`，EC secp256r1 / `SHA256withECDSA` / 3650 天），密钥材料放仓库外（本文档不记录路径与口令）。
+3. AGC「证书」上传 CSR 建**发布证书**，再「Profile」建**发布**类型 Profile 并绑定该证书与应用。
+4. 命令行按 release 出包（`-p buildMode=release`），产物 `entry-default-unsigned.hap`。
+5. 用 `hap-sign-tool.jar` 做本地发布签名：
+
+```
+java -jar tools\hap-sign-tool.jar sign-app -mode localSign ^
+  -keyAlias <alias> -keyPwd <pwd> -keystorePwd <pwd> -signAlg SHA256withECDSA ^
+  -appCertFile <发布证书.cer> -profileFile <发布 Profile.p7b> -keystoreFile <发布密钥.p12> ^
+  -inFile entry-default-unsigned.hap -outFile <正式包>.hap -signCode 1
+```
+
+6. 校验：`verify-app -inFile <正式包>.hap -outCertChain c.cer -outProfile p.p7b`，输出里出现 `profile type is: release` 与 `Digest verify result: true` 才算正式包。
+
+发布包已在 HarmonyOS 7.0 平板模拟器上 `hdc uninstall` → `install -r` → `aa start` 跑通；正式包发到 GitHub Releases（`harmony-v<网页版本>` 标签），仓库本身不存二进制。
+
+## 模拟器提速实测（2027-01-02）
+
+结论先说：**慢不在软件模拟**。`bcdedit` 为 `hypervisorlaunchtype Auto`，Hyper-V 平台全开，DevEco 日志有 `Windows Hypervisor Platform accelerator is operational` —— WHPX 硬件加速本来就是生效的。慢主要来自"启动时镜像签名校验 + 13.2 寸 2880×1920 大画布渲染 + hdc 每条命令都是一个 RPC"。
+
+启动耗时构成（冷启，`Log\Emulator.log` 实测）：`userdata.img` 校验 1.3 s、`sys_prod.img` 9.6 s、`system.img` 24–49 s，其余是客户机启动，合计 60–80 s。
+
+保留的四条措施：
+
+| 措施 | 效果 |
+| --- | --- |
+| `-bootMode snapshot` 快照启动 | 冷启 60–80 s → **9.1 s**（前提：上一次用 `-stop` 正常关停；改 `config.ini` 会让快照失效退回冷启） |
+| 电源计划切"高性能"（`powercfg /setactive 8c5e7fda-…`） | 避免 CPU 降频拖慢启动与渲染 |
+| Defender 排除 Emulator / Sdk / DevEco / 工程目录 | 少一层实时扫描开销 |
+| 脚本场景加 `-noWindow` | 不画宿主窗口，批量跑截图/点击时更省 |
+
+稳态开销（4 核 4 GB、2880×1920）：`aa start` 0.2–1.1 s、`snapshot_display` 0.4–0.6 s、`uitest uiInput click` 约 0.38 s。这是 hdc RPC 的固有成本，不是卡死。
+
+试过但不推荐的两种改法（都已在实机验证后还原）：
+
+- **压分辨率**：把实例改成 1920×1280 后屏幕操作确实降到 0.24–0.33 s，但客户机密度没跟着按比例变，dp 被压小，顶栏按钮挤成一列、`更多` 被裁 —— 布局不再代表平板，已还原 2880×1920 / density 320。
+- **堆核数内存**：改 8 核 8 GB 后冷启反而 80 s 起、单条操作 0.7–2.2 s，不如华为默认的 4 核 4 GB，已还原。
+- 要改分辨率请用 `Emulator.exe -screen "宽 高 密度 寸"` 让像素与密度一起变，别只改 `config.ini` 的宽高。
