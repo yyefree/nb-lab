@@ -13,7 +13,7 @@
     "versionName": "1.0.1",
     "url": "https://atomgit.com/oYiFei123456/nb-lab/releases/download/harmony-v1.0.1/nblab-harmony-v1.0.1-release.hap",
     "urlFallback": "https://github.com/yyefree/nb-lab/releases/download/harmony-v1.0.1/nblab-harmony-v1.0.1-release.hap",
-    "page": "https://atomgit.com/oYiFei123456/nb-lab/releases/tag/harmony-v1.0.1",
+    "page": "https://atomgit.com/oYiFei123456/nb-lab/releases/harmony-v1.0.1",
     "size": 1715400,
     "sha256": "2cd9c46cc0b5cadfadab795a15ef7c897268c9a538024ac1568e19bfeceed6fa",
     "note": "鸿蒙 1.0.1：资料面板新增「检查更新」——读本清单的 harmony 段比对 versionCode，有新版本弹窗显示版本号/大小/说明，点「去下载」用浏览器打开发行版页。鸿蒙不允许应用内静默安装 HAP（系统接口 INSTALL_BUNDLE），下载后请手动安装或经应用市场更新。",
