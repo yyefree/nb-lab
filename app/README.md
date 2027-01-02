@@ -27,7 +27,7 @@ app/
 
 - 包名 `com.nblab.lab`，`minSdk 24`（Android 7.0+），`targetSdk 35`
 - 桌面名称「物化实验室」，图标为蓝底白 NB
-- 用调试证书自签名（`nb-debug.keystore`，口令都是 `android`），手机装的时候需要允许「安装未知来源应用」
+- 用调试证书自签名（`nb-debug.keystore`，口令见构建机本地说明，不入库），手机装的时候需要允许「安装未知来源应用」
 - 横屏为主（`sensorLandscape`），系统栏全隐，屏幕常亮
 
 ### 版本号规则（2026-12-27 起）

@@ -8,7 +8,7 @@ const QR = require('qrcode');
 
 const root = path.resolve(import.meta.dirname, '..');
 const ver = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version.replace(/\./g, '.');
-const url = 'http://192.168.1.2:5200/';
+const url = 'http://127.0.0.1:5200/';
 
 const qr = await QR.toDataURL(url, { margin: 1, width: 260, color: { dark: '#0d1117', light: '#ffffff' } });
 

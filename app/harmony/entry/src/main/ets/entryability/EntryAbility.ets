@@ -31,9 +31,14 @@ export default class EntryAbility extends UIAbility {
       }
       windowStage.getMainWindow()
         .then((win: window.Window) => {
-          win.setWindowLayoutFullScreen(true);
+          /* 这两个 API 都返回 Promise：不接 catch 的话失败会变成未处理拒绝，hilog 里只剩一行警告 */
+          win.setWindowLayoutFullScreen(true).catch((e: Error) => {
+            hilog.warn(DOMAIN, TAG, 'fullscreen skipped: %{public}s', e.message);
+          });
           if (!IS_PC) {
-            win.setWindowSystemBarEnable(['status']);
+            win.setWindowSystemBarEnable(['status']).catch((e: Error) => {
+              hilog.warn(DOMAIN, TAG, 'system bar skipped: %{public}s', e.message);
+            });
           }
           hilog.info(DOMAIN, TAG, 'layout ready');
         })

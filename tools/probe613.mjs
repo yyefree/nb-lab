@@ -96,19 +96,28 @@ check('窄屏选中器材后属性面板出现', cardOn);
 const gripOn = await ev(`!!document.querySelector('#chem-inspector > .ins-grip')`);
 check('属性面板顶部把手存在', gripOn);
 const h0 = await ev(`Math.round(document.querySelector('#chem-inspector').getBoundingClientRect().height)`);
+const boxH = await ev(`(function(){var e=document.querySelector('#chem-inspector');return e.parentElement?e.parentElement.clientHeight:0})()`);
+const capH = Math.max(160, Math.min(Math.round(844 * 0.72), boxH - 6));
 /* 用 CDP 触摸事件模拟从把手往上拖 180px */
-const gr = await ev(`(function(){var e=document.querySelector('#chem-inspector > .ins-grip').getBoundingClientRect();return {x:Math.round(e.left+e.width/2),y:Math.round(e.top+11)}})()`);
-await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: gr.x, y: gr.y }] });
-for (let i = 1; i <= 6; i++) {
-  await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: gr.x, y: gr.y - i * 30 }] });
-  await wait(40);
-}
-await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-await wait(350);
-const h1 = await ev(`Math.round(document.querySelector('#chem-inspector').getBoundingClientRect().height)`);
-check('往上拖后变高', h1 > h0 + 60, `${h0} → ${h1}px`);
-const capped = await ev(`(function(){var e=document.querySelector('#chem-inspector');return Math.round(e.getBoundingClientRect().height) <= Math.round(window.innerHeight*0.72)+2})()`);
-check('高度不超过 72% 视口', capped, `${h1} / 上限 ${Math.round(844 * 0.72)}`);
+const dragGrip = async (dy) => {
+  const p = await ev(`(function(){var e=document.querySelector('#chem-inspector > .ins-grip');if(!e) return null;var r=e.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+11)}})()`);
+  if (!p) return -1;
+  await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+  for (let i = 1; i <= 6; i++) {
+    await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p.x, y: p.y - i * (dy / 6) }] });
+    await wait(40);
+  }
+  await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await wait(350);
+  return ev(`Math.round(document.querySelector('#chem-inspector').getBoundingClientRect().height)`);
+};
+const h1 = await dragGrip(180);
+/* 卡片上限是「画布容器高 − 6」：手机上画布只有 320px，初始半屏(314) 本身就是上限，
+   此时再往上拖只能停在上限、不会更高。断言改成「不变矮且不越上限」，真正的"拖高"能力
+   在下面「先收起再拖」里验（96 → 276）。 */
+check('往上拖后到上限且不越界', h1 >= h0 - 2 && h1 <= capH + 2, `${h0} → ${h1}px（上限 ${capH}）`);
+const capped = await ev(`(function(){var e=document.querySelector('#chem-inspector');return Math.round(e.getBoundingClientRect().height) <= Math.min(Math.round(window.innerHeight*0.72), (e.parentElement?e.parentElement.clientHeight:0) - 6)+2})()`);
+check('高度同时不超过 72% 视口与容器高', capped, `${h1} / 上限 ${capH}`);
 /* 轻点把手 → 收起 */
 const gripPt = () => ev(`(function(){var e=document.querySelector('#chem-inspector > .ins-grip');if(!e) return null;var r=e.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+11)}})()`);
 const tapGrip = async () => {
@@ -127,6 +136,9 @@ check('轻点把手后收起', h2 < 140, `${h1} → ${h2}px`);
 await tapGrip();
 const h3 = await ev(`Math.round(document.querySelector('#chem-inspector').getBoundingClientRect().height)`);
 check('再轻点回到半屏', h3 > 200, `${h2} → ${h3}px`);
+/* 半屏态再往上拖 60px：这时离上限还有余量，拖动应当真的变高（这才是"拖动调高度"的主用例） */
+const h4 = await dragGrip(60);
+check('半屏态往上拖后变高', h4 > h3 + 20, `${h3} → ${h4}px`);
 check('面板内容仍可见（重绘后把手补回）', await ev(`!!document.querySelector('#chem-inspector > .ins-grip') && document.querySelector('#chem-inspector').textContent.trim().length > 0`));
 check('收起后画布仍可交互', await ev(`!!document.querySelector('#chem-stage') && document.querySelector('#chem-stage').getBoundingClientRect().height > 100`));
 

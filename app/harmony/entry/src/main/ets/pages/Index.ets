@@ -6,6 +6,9 @@ import { window } from '@kit.ArkUI';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'NbLab';
+/* Web 调试开关：只有本地调试构建才打开。发布包（HAP 已上架发行版）必须保持 false，
+   否则 ArkWeb 会为调试留出端口与额外检查，既拖慢首屏也把调试面暴露给本机。 */
+const WEB_DEBUG: boolean = false;
 
 /**
  * 提供给网页的壳桥，名字与安卓端保持一致：window.NBAndroid
@@ -42,12 +45,14 @@ struct Index {
 
   aboutToAppear(): void {
     // 调试期打开 Web 调试开关（DevEco 里可在日志面板 / chrome 系调试器审查网页）。
-    // 正式发布前建议改为 false，避免调试端口暴露。
-    try {
-      webview.WebviewController.setWebDebuggingAccess(true);
-    } catch (e) {
-      const err = e as BusinessError;
-      hilog.warn(DOMAIN, TAG, 'debug access not set: %{public}s', err.message);
+    // 发布包里 WEB_DEBUG 为 false，不会留下调试端口。
+    if (WEB_DEBUG) {
+      try {
+        webview.WebviewController.setWebDebuggingAccess(true);
+      } catch (e) {
+        const err = e as BusinessError;
+        hilog.warn(DOMAIN, TAG, 'debug access not set: %{public}s', err.message);
+      }
     }
     this.bridge.onExit = () => this.askExit();
   }
@@ -177,9 +182,12 @@ struct Index {
           this.watchWindowSize();
           this.applySafeTop();
         })
-        .onErrorReceive(() => {
-          // 只标记失败并给出重试入口，不吞掉错误：原始错误由 ArkWeb 自己打在 hilog 里
-          this.loadFailed = true;
+        .onErrorReceive((event: OnErrorReceiveEvent) => {
+          // 只认主文档失败：子资源（图标等）取不到不该把整页盖成「加载失败」，
+          // 之前任何一次子资源报错都会弹出重试浮层。
+          if (event.request.isMainFrame()) {
+            this.loadFailed = true;
+          }
         })
 
       if (this.loadFailed) {

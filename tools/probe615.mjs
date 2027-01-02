@@ -36,13 +36,13 @@ check('光热台：顶栏实验名 = 当前模型名（光的反射）', opt && 
 /* ③ 手动改名保护 */
 const manual = await p.ev(`(() => {
   const el = document.querySelector('#doc-title');
-  el.textContent = '皇上的实验 A';
+  el.textContent = '我的实验 A';
   el.dispatchEvent(new Event('blur'));
   NB.api.mechPick('lever', {});
   NB.api.optPick('mirror', {});
   return { title: el.textContent, manual: NB.api.docTitleIsManual(), stored: NB.api.docTitleGet() };
 })()`);
-check('双击改名后换模型不被自动覆盖', manual && manual.title === '皇上的实验 A' && manual.manual === true && manual.stored === '皇上的实验 A', JSON.stringify(manual));
+check('双击改名后换模型不被自动覆盖', manual && manual.title === '我的实验 A' && manual.manual === true && manual.stored === '我的实验 A', JSON.stringify(manual));
 
 /* ④ 清标记后恢复自动同步 */
 const auto = await p.ev(`(() => {

@@ -24,8 +24,8 @@ import java.security.MessageDigest;
  * 自更新：从远端清单取 update.json，比对 versionCode，下载新版 APK 后交给
  * 系统安装器。整套只用系统 API，无第三方依赖。
  *
- * 更新源以国内可达为准：默认先走 AtomGit（仓库 apk/ 目录 + 根 update.json），
- * 取不到再回退局域网（开发机 5200）；也可用 setManifestUrl() 指定单一源覆盖。
+ * 更新源以国内可达为准：默认走 AtomGit（仓库 apk/ 目录 + 根 update.json）；
+ * 开发期可用 setManifestUrl() 指定任意单一源覆盖（本仓库不再内置任何内网地址）。
  *
  * update.json 形如：
  * { "versionCode":2026123003, "versionName":"4.25",
@@ -41,18 +41,16 @@ public final class Updater {
     /** AtomGit 主源（国内）：raw 走 API v5，文本与二进制均返回原始字节 */
     private static final String MANIFEST_ATOMGIT =
             "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/update.json?ref=main";
-    /** 局域网兜底（开发机 5200 端口发 update.json） */
-    private static final String MANIFEST_LAN = "http://192.168.1.2:5200/update.json";
     private static final String PREF = "nblab";
     private static final String KEY_URL = "update_manifest";
 
     private Updater() {}
 
-    /** 候选清单地址：用户自填优先，否则 AtomGit → 局域网 */
+    /** 候选清单地址：用户自填优先，否则只用 AtomGit（内网源由 setManifestUrl 临时指定，不写死在代码里） */
     public static String[] manifestUrls(Context ctx) {
         String s = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_URL, null);
         if (s != null && s.trim().length() > 0) return new String[] { s.trim() };
-        return new String[] { MANIFEST_ATOMGIT, MANIFEST_LAN };
+        return new String[] { MANIFEST_ATOMGIT };
     }
 
     public static String manifestUrl(Context ctx) {

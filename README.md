@@ -8,6 +8,16 @@
 - 桌面 / 平板 / 手机自适应（窄屏自动切换紧凑布局）
 - 原生安装包：`app/android` 下提供 **Android APK**（可直装），详见 `app/README.md`；`app/harmony` 为 **鸿蒙（HarmonyOS 26 / ArkTS）外壳**，网页整包进 rawfile 离线加载，可编出签名 HAP，详见 `app/harmony/README.md`
 
+## 更新 · v5.125：全面代码审查（双端外壳 + 公开库卫生 + 自检断言修正）
+
+- 审查范围：`src/` 70 模块 2.08 万行、`styles/` 12 个、鸿蒙 ArkTS 外壳 2 页、安卓外壳 3 个 Java 类、`tools/` 48 个脚本；详见 `代码审查报告-v5.125.md`。
+- **公开库清洗**：`Updater.java` 里写死的局域网源（`192.168.1.2:5200`，明文 HTTP）删除，候选源收敛为 AtomGit + 用户自填；`README` / `tools/legacy/*` 的内网地址一并泛化。理由不只是隐私——明文清单没带 `sha256` 时，被改的 `url` 会一路装进设备。
+- **私人称呼清理**：`probe615.mjs` 断言里的私人称呼改成通用表述（复跑仍 PASS）。
+- **鸿蒙外壳三处**：① 发布包里 `setWebDebuggingAccess(true)` 改为由 `WEB_DEBUG=false` 常量门控（原注释自己写着"发布前建议关"，而 release HAP 已发布）；② `onErrorReceive` 只认主帧，子资源失败不再给整页盖「加载失败 / 请跑 sync-harmony-www」的误导提示；③ `EntryAbility` 的 `setWindowLayoutFullScreen` / `setWindowSystemBarEnable` 补 `.catch`，失败原因能落 hilog。
+- **自检修红一项并修正**：`probe613dist` 的「往上拖后变高 — 314 → 314px」不是事件没到（实测 pointerdown 1 / pointermove 6 / pointercancel 0，`touch-action:none` 生效），而是上限本身：面板上限为"画布容器高 − 6"，手机竖屏容器 320px → 上限 314px，初始半屏就是上限。断言改为「到上限且不越界」，另加「半屏态拖 60px 应真的变高」（224 → 284px）；`probe613` 18 → 19 项全过。
+- 验证：`harmony-lint` 99/99、`audit613` 0/0、`audit610` 0 问题、`audit612` 运行时 10/10、`runall` **38 项失败 0**（218 s）；`hvigor assembleHap -p buildMode=release` BUILD SUCCESSFUL，release 签名 `verify-app` → `profile type is: release`。网页版本号与 dist 未动；release HAP 已重出（`release/物化实验室-鸿蒙-v20270102-125026-release-r2.hap`）。
+- 未覆盖：模拟器本轮起不来（`Emulator.exe` 不驻留），新 HAP 未做平板装机复验；数理公式只抽核了热学与物理数据表。
+
 ## 更新 · v5.124：鸿蒙手机竖屏三处缺陷修复 + 返回层级补齐（手机 / 平板双端重测）
 
 - 上一批只在平板（MatePad Pro 13，2880×1920）上验收过，手机（Mate 90 Pro，1280×2832 竖屏，DPR 3.5）一上真机就暴露三处排版问题，本批全部修好并用签名包在两端重测。
@@ -169,9 +179,9 @@
 
 ## 更新 · v5.105：Android 自动升级改走 AtomGit 国内源（GitHub 作兜底）
 
-- **背景**：App 面向国内使用，原来唯一的更新源是局域网 `http://192.168.1.2:5200/update.json`，手机/平板离开家里 Wi-Fi 就永远「检查更新失败」
+- **背景**：App 面向国内使用，原来唯一的更新源是局域网里临时搭的静态服务（开发机 5200 端口），手机/平板离开家里 Wi-Fi 就永远「检查更新失败」
 - **新主源（AtomGit）**：`https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/update.json?ref=main`，APK 走 `…/raw/apk/NB-Lab.apk?ref=main`。AtomGit 的 raw 通道是 API v5 路径（`/api/v5/repos/<user>/<repo>/raw/<path>?ref=<branch>`），实测返回**原始字节**：文本是 UTF-8 原文，APK 是二进制且与本地 md5 一致；`raw.atomgit.com` 与 `atomgit.com/<user>/<repo>/raw/main/…` 两种写法都**取不到**（404 / WAF 418），不要用
-- **多源回退**：`Updater.manifestUrls()` 返回候选列表——用户自填（`setManifestUrl`）> AtomGit > 局域网；逐个试，全失败才报错。APK 下载也支持 `urlFallback`（清单里指向 GitHub raw），主地址断了自动换备用
+- **多源回退**：`Updater.manifestUrls()` 返回候选列表——用户自填（`setManifestUrl`）> AtomGit（v5.125 起不再内置内网地址）；逐个试，全失败才报错。APK 下载也支持 `urlFallback`（清单里指向 GitHub raw），主地址断了自动换备用
 - **抗缓存**：请求清单时自动追加 `_t=<毫秒时间戳>` 与 `Cache-Control: no-cache`，避免 CDN/运营商缓存把新版本挡住；超时从 3s 放宽到 6s（首包国内 CDN 有冷启动）
 - **下载健壮性**：`.part` 临时文件 → 校验写入完成再改名；失败自动清理残留，不再留半截 APK
 - **发布产物进仓库**：`apk/NB-Lab.apk`（当前版本，OTA 下载地址就是它）+ 根目录 `update.json`（`versionCode / versionName / url / urlFallback / size / note / channel / published`）

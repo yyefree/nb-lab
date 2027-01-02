@@ -39,7 +39,7 @@ const server = http.createServer((req, res) => {
     const vc = Number(readNum('versionCode.txt') || 0);
     const vn = readNum('versionName.txt') || '1.0';
     const size = fs.existsSync(apk) ? fs.statSync(apk).size : 0;
-    const host = req.headers.host || '192.168.1.2:' + port;
+    const host = req.headers.host || '127.0.0.1:' + port;
     const body = JSON.stringify({
       versionCode: vc,
       versionName: vn,
@@ -69,5 +69,5 @@ const server = http.createServer((req, res) => {
 server.listen(port, '0.0.0.0', () => {
   console.log('局域网安装服务已启动：');
   console.log('  本机   http://127.0.0.1:' + port + '/');
-  console.log('  平板   http://192.168.1.2:' + port + '/');
+  console.log('  平板   http://<本机局域网IP>:' + port + '/');
 });
