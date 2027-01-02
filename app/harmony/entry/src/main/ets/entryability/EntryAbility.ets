@@ -1,9 +1,12 @@
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
+import { deviceInfo } from '@kit.BasicServicesKit';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'NbLab';
+/* 2in1（PC）不支持 setWindowSystemBarEnable，编译期会报 "This API is unavailable to 2in1"，按设备类型跳过 */
+const IS_PC: boolean = deviceInfo.deviceType === '2in1';
 
 /**
  * 物化实验室 · HarmonyOS NEXT 外壳
@@ -29,7 +32,9 @@ export default class EntryAbility extends UIAbility {
       windowStage.getMainWindow()
         .then((win: window.Window) => {
           win.setWindowLayoutFullScreen(true);
-          win.setWindowSystemBarEnable(['status']);
+          if (!IS_PC) {
+            win.setWindowSystemBarEnable(['status']);
+          }
           hilog.info(DOMAIN, TAG, 'layout ready');
         })
         .catch((e: Error) => {

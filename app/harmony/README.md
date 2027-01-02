@@ -24,7 +24,8 @@ app/harmony/
 │       └── resources/
 │           ├── base/{element,profile,media}
 │           └── rawfile/www/index.html          # ← 网页包，由脚本同步，不入库
-├── build-profile.json5               # 工程级：compatibleSdkVersion 5.0.0(12)
+├── build-profile.json5               # 工程级：compatibleSdkVersion / targetSdkVersion 5.0.0(12)
+├── hvigor/hvigor-config.json5        # hvigor 配置（命令行构建必需）
 ├── hvigorfile.ts / oh-package.json5
 ├── versionCode.txt / versionName.txt  # 鸿蒙侧版本号（整数 code，独立于安卓）
 └── README.md
@@ -48,15 +49,30 @@ app/harmony/
    **证书文件不要入库**（当前 `build-profile.json5` 里 `signingConfigs` 是空数组，就是等这一步来填）。
 5. **出包**：`Build → Build Hap(s)/APP(s) → Build Hap(s)`，产物在
    `entry/build/default/outputs/default/entry-default-signed.hap`。
-   命令行等价：`hvigorw assembleHap --mode module -p product=default`。
 6. **装到设备**：`hdc install entry/build/default/outputs/default/entry-default-signed.hap`
-   （模拟器同样可以用，未签名包只能跑模拟器/预览器）。
+   （模拟器同样可以用；**未签名包任何设备都装不上**，只能做编译验证）。
+
+### 命令行出包（已实测，无需打开 IDE）
+
+DevEco 26.0 自带全部工具链（`hvigorw` / `node` / `jbr` / `hdc`），可直接命令行编：
+
+```powershell
+$ds = "C:\Program Files\Huawei\DevEco Studio"
+$env:DEVECO_SDK_HOME = "$ds\sdk"
+$env:NODE_HOME       = "$ds\tools\node"
+$env:JAVA_HOME       = "$ds\jbr"                 # 必须设，否则 PackageHap 阶段报 spawn java ENOENT
+$env:Path            = "$ds\jbr\bin;$ds\tools\node;$env:Path"
+cd app\harmony
+& "$ds\tools\hvigor\bin\hvigorw.bat" --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
+```
+
+产物：`entry/build/default/outputs/default/entry-default-unsigned.hap`。
 
 ---
 
 ## 首次真机必须验的清单
 
-本工程**尚未编译、尚未真机运行**（开发机上没有 DevEco 与 HarmonyOS SDK），下面每条都要过一次，有问题按条回改：
+本工程**已于 2027-01-02 用 DevEco Studio 26.0（SDK API 26，`HarmonyOS 26.0.1`）命令行编译通过**：`BUILD SUCCESSFUL`，`CompileArkTS` 零错误零警告，产物 `entry-default-unsigned.hap` 1633 KB。**仍未签名、仍未在真机/模拟器上跑过**，下面每条都要过一次，有问题按条回改：
 
 | # | 验收项 | 关注点 |
 | --- | --- | --- |
@@ -65,7 +81,7 @@ app/harmony/
 | 3 | 顶栏是否被状态栏压住 | 壳开了 `setWindowLayoutFullScreen(true)`，若重叠，需在网页侧注入安全区 padding，或改回非沉浸 |
 | 4 | 返回键行为 | 现实现为「网页有历史就后退一格，退到底交给系统退出」。**浮层优先关闭这一层还没接**，见下方缺口 1 |
 | 5 | 滑杆拖动 / canvas 绘图手感 | ArkWeb 内核与安卓 WebView 不同，拖动手感与帧率需实测 |
-| 6 | 竖屏 / 横屏 / 平板 / 2in1 | `module.json5` 已声明 phone / tablet / 2in1 三类设备 |
+| 6 | 竖屏 / 横屏 / 平板 | `module.json5` 声明 phone / tablet（2in1 见缺口 6） |
 | 7 | 输入法弹起时页面是否被顶变形 | 实验台没有输入框，一般无影响，仍建议点一次搜索框确认 |
 
 ---
@@ -77,6 +93,7 @@ app/harmony/
 3. **图标**：现在直接复用安卓的 1024 PNG。鸿蒙推荐分层图标（`layered_image`），后续可换。
 4. **包名与主体**：`bundleName` 暂定 `com.yyefree.nblab`，上架前要和个人/企业开发者主体对齐，改包名要同步改 `AppScope/app.json5`。
 5. **上架资质**：鸿蒙应用市场发布需开发者实名认证；教育类应用通常还要软件著作权等材料 —— 和安卓备案是两条独立的线，别混在一起办。
+6. **2in1（鸿蒙 PC）暂不支持**：`setWindowSystemBarEnable` 在 2in1 上编译即报 `This API is unavailable to 2in1`，本批把 `deviceTypes` 收为 phone / tablet。要支持 PC 需单独分支（PC 上不做状态栏裁剪），后续再开。
 
 ---
 
