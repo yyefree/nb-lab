@@ -1,11 +1,11 @@
 {
-  "versionCode": 2027010103,
-  "versionName": "4.47",
+  "versionCode": 2027010201,
+  "versionName": "4.48",
   "url": "https://atomgit.com/api/v5/repos/oYiFei123456/nb-lab/raw/apk/NB-Lab.apk?ref=main",
   "urlFallback": "https://raw.githubusercontent.com/yyefree/nb-lab/main/apk/NB-Lab.apk",
-  "size": 694240,
-  "sha256": "f2552ff30942aab2b8b45e67d83be4617cc9d67ea6777b7999519678a46a3941",
-  "note": "物化实验室 4.47：热学补齐批次的代码审查修正——比热容实验台场景排版重排（温度读数/公式/曲线标签不再互压），并按物理合理性给食用油升温加了 200 ℃ 教学上限（原极端参数会算出 705 ℃ 的荒谬读数），水 100 ℃ 沸腾、油 200 ℃ 冒烟两处上限统一由模型导给场景与读数。",
+  "size": 686048,
+  "sha256": "cd5895803e14cedf4282a85b29995e30b6720dbe15f2b06a1ffc677704f4a696",
+  "note": "物化实验室 4.48：网页内核升级到 v20270102-125026，与鸿蒙正式签名包同源；本版一并发布安卓 APK（v4.48 / 2027010201）与鸿蒙 HAP（1.0.0）」",
   "channel": "atomgit",
-  "published": "2027-01-01 12:33"
+  "published": "2027-01-02 15:02"
 }
