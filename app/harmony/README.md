@@ -24,8 +24,8 @@ app/harmony/
 │       └── resources/
 │           ├── base/{element,profile,media}
 │           └── rawfile/www/index.html          # ← 网页包，由脚本同步，不入库
-├── build-profile.json5               # 工程级：compatibleSdkVersion / targetSdkVersion 5.0.0(12)
-├── hvigor/hvigor-config.json5        # hvigor 配置（命令行构建必需）
+├── build-profile.json5               # 工程级：compatibleSdkVersion 26.0.0 / targetSdkVersion 26.0.1
+├── hvigor/hvigor-config.json5        # hvigor 配置（modelVersion 必须与所用 SDK 对齐）
 ├── hvigorfile.ts / oh-package.json5
 ├── versionCode.txt / versionName.txt  # 鸿蒙侧版本号（整数 code，独立于安卓）
 └── README.md
@@ -36,6 +36,9 @@ app/harmony/
 ## 构建步骤
 
 1. **装 DevEco Studio**（5.0 及以上，带 HarmonyOS NEXT SDK / API 12+），登录华为开发者账号。
+   > **本工程当前按 DevEco Studio 26.0.1 + SDK API 26（`HarmonyOS 26.0.1`）配置**：`hvigor/hvigor-config.json5` 与 `oh-package.json5` 的 `modelVersion` 为 `26.0.1`，`build-profile.json5` 为 `compatibleSdkVersion 26.0.0` / `targetSdkVersion 26.0.1`。
+   > 这三处必须**与本机实际安装的 SDK 版本一致**：`modelVersion` 写老版本（如 `5.0.0`）时，DevEco 会直接判定"不是 HarmonyOS 项目"并拒绝打开；SDK 版本写成本机没装的那一档时，打开工程即报"工程同步失败"。
+   > 代价：按 26 配置出的包只能装在 HarmonyOS 26 及以上设备。若要兼容 HarmonyOS 5.x 设备，需在本机补装对应 API 12/5.0 的 SDK，再把这四处一起下调。
 2. **同步网页包**（在仓库根目录）：
    ```powershell
    node tools/build.mjs                  # 先产出 dist
@@ -44,13 +47,17 @@ app/harmony/
    发新版时加 `--bump`，会把 `versionCode` +1 再同步。
 3. **打开工程**：DevEco → `File → Open` → 选这个 `app/harmony` 目录（不是仓库根）。
    首次打开会跑 ohpm 安装依赖、生成 `.hvigor`，都在 `.gitignore` 里。
+   `local.properties`（指向本机 `hwsdk.dir`）也由 IDE 生成，**不要入库**。
 4. **签名**：`File → Project Structure → Signing Configs` → 勾 `Automatically generate signature`。
    需要账号已完成实名；DevEco 会自动申请 `.p12` / `.cer` / `.p7b` 并把这些路径写回 `build-profile.json5`。
    **证书文件不要入库**（当前 `build-profile.json5` 里 `signingConfigs` 是空数组，就是等这一步来填）。
+   > 没有账号时**无法用 SDK 自带证书顶替**：SDK 的 `toolchains/lib/` 里只有 OpenHarmony 开源测试证书（`OpenHarmony.p12` 等），华为模拟器与华为设备都不认这条证书链，本地自签装不上。
 5. **出包**：`Build → Build Hap(s)/APP(s) → Build Hap(s)`，产物在
    `entry/build/default/outputs/default/entry-default-signed.hap`。
 6. **装到设备**：`hdc install entry/build/default/outputs/default/entry-default-signed.hap`
    （模拟器同样可以用；**未签名包任何设备都装不上**，只能做编译验证）。
+
+   用 DevEco 自带模拟器验收时还有两道前置：先在 Device Manager 里**同意两份协议**（`tools/emulator/agreement/` 下的 HarmonyOS SDK 协议与软件服务协议，落地在 `%LOCALAPPDATA%\Huawei\Emulator26.0\.emu_config`），再**下载对应机型的系统镜像**（GB 级，需登录账号）。`%LOCALAPPDATA%\Huawei\Emulator\deployed\` 下没有任何实例，说明这台机器还没建过模拟器。
 
 ### 命令行出包（已实测，无需打开 IDE）
 

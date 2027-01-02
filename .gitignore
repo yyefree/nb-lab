@@ -27,3 +27,4 @@ app/harmony/**/.cxx/
 app/harmony/local.properties
 app/harmony/**/*.hap
 app/harmony/**/*.app
+app/harmony/.idea/
